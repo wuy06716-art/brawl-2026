@@ -1,8 +1,1 @@
-{
-  "version": 2,
-  "functions": {
-    "api/brawl.js": {
-      "maxDuration": 30
-    }
-  }
-}
+{  "version": 2,  "functions": {    "api/brawl.js": {      "maxDuration": 30    }  }}
