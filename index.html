@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>玩家战绩 · 荒野乱斗</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
   <style>
     :root {
@@ -745,6 +747,68 @@
       margin-top: 4px;
     }
 
+
+    /* ========== v9 RANK TREND CHART (分段段位配色 + 点上方标注 + 左右滑动与缩放) ========== */
+    .elo-chart-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .elo-zoom-btns {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .elo-zoom-btn {
+      border: 1px solid var(--border);
+      background: #f8f9fc;
+      color: var(--text-sec);
+      border-radius: 7px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .elo-zoom-btn:active { background: var(--purple-light); color: var(--purple); }
+    .elo-scroll-box {
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #ffffff 0%, #f8faff 100%);
+      border: 1px solid #eef2f7;
+      padding: 6px 4px 2px;
+      touch-action: pan-y;
+    }
+    .elo-canvas-inner {
+      height: 220px;
+      min-width: 100%;
+      position: relative;
+    }
+    .elo-legend-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+    .elo-leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .elo-leg-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
   </style>
 </head>
 <body>
@@ -924,13 +988,35 @@
         <div id="seasonKpiStrip" class="kpi-strip" style="padding-bottom:2px;"></div>
       </div>
 
-      <!-- NEW: 当前赛季排位分数走势图 -->
+      <!-- 本季排位分数走势图（参考样式：点上方标注 + 段位分段配色 + 左右滑动与缩放） -->
       <div class="w-card">
-        <div class="card-hd">
-          <div class="card-title">本季排位分数走势 <span id="sTrendBadge" class="card-badge">实时追踪</span></div>
-          <span id="sTrendSpan" style="font-size:11px; color:var(--text-muted);">每次打完自动描点</span>
+        <div class="card-hd" style="margin-bottom:6px;">
+          <div class="card-title">本季排位分数走势 <span id="sTrendBadge" class="card-badge">分变即描点</span></div>
+          <span id="sTrendSpan" style="font-size:11px; color:var(--text-muted);">左右拖动 · 缩放</span>
         </div>
-        <div class="chart-h"><canvas id="seasonEloChart"></canvas></div>
+        <div class="elo-chart-toolbar">
+          <div class="elo-zoom-btns">
+            <button type="button" class="elo-zoom-btn" onclick="zoomSeasonElo(1.25)">放大 +</button>
+            <button type="button" class="elo-zoom-btn" onclick="zoomSeasonElo(0.8)">缩小 -</button>
+            <button type="button" class="elo-zoom-btn" onclick="resetSeasonEloZoom()">重置</button>
+          </div>
+          <span style="font-size:10px; color:var(--text-muted);">捏合/滚轮缩放 · 拖移平移</span>
+        </div>
+        <div id="eloScrollBox" class="elo-scroll-box">
+          <div id="eloCanvasInner" class="elo-canvas-inner">
+            <canvas id="seasonEloChart"></canvas>
+          </div>
+        </div>
+        <div class="elo-legend-strip">
+          <span class="elo-leg-item"><i class="elo-leg-dot" style="background:#d97742;"></i>青铜</span>
+          <span class="elo-leg-item"><i class="elo-leg-dot" style="background:#94a3b8;"></i>白银</span>
+          <span class="elo-leg-item"><i class="elo-leg-dot" style="background:#eab308;"></i>黄金</span>
+          <span class="elo-leg-item"><i class="elo-leg-dot" style="background:#0ea5e9;"></i>钻石</span>
+          <span class="elo-leg-item"><i class="elo-leg-dot" style="background:#c026d3;"></i>神话</span>
+          <span class="elo-leg-item"><i class="elo-leg-dot" style="background:#e11d48;"></i>传奇</span>
+          <span class="elo-leg-item"><i class="elo-leg-dot" style="background:#7e22ce;"></i>大师</span>
+          <span class="elo-leg-item"><i class="elo-leg-dot" style="background:#2563eb;"></i>职业</span>
+        </div>
       </div>
 
       <!-- 视觉重构：本季主力英雄（带头像 + 彩色胜率进度条） -->
@@ -1722,12 +1808,94 @@
       }
     }
 
+    // 按荒野乱斗排位分数段对应排位段位色（传奇段位用醒目的红色 #e11d48）
+    function getEloSegmentColor(elo) {
+      const v = Number(elo || 0);
+      if (v >= 11500) return '#2563eb'; // 职业 Pro（蓝）
+      if (v >= 10000) return '#7e22ce'; // 大师 Masters（深紫）
+      if (v >= 6000)  return '#e11d48'; // 传奇 Legendary（红）
+      if (v >= 4500)  return '#c026d3'; // 神话 Mythic（品红/紫）
+      if (v >= 3000)  return '#0ea5e9'; // 钻石 Diamond（天蓝）
+      if (v >= 2000)  return '#eab308'; // 黄金 Gold（金黄）
+      if (v >= 1000)  return '#94a3b8'; // 白银 Silver（银灰）
+      return '#d97742';                 // 青铜 Bronze（铜棕）
+    }
+
+    function getEloRankLabel(elo) {
+      const v = Number(elo || 0);
+      if (v >= 11500) return '职业';
+      if (v >= 10000) return '大师';
+      if (v >= 6000)  return '传奇';
+      if (v >= 4500)  return '神话';
+      if (v >= 3000)  return '钻石';
+      if (v >= 2000)  return '黄金';
+      if (v >= 1000)  return '白银';
+      return '青铜';
+    }
+
+    let eloScaleFactor = 1;
+
+    function zoomSeasonElo(factor) {
+      const ch = charts.seasonElo;
+      if (ch && typeof ch.zoom === 'function') {
+        ch.zoom(factor, 'default');
+      }
+      const inner = document.getElementById('eloCanvasInner');
+      const box = document.getElementById('eloScrollBox');
+      if (inner && box) {
+        eloScaleFactor = Math.max(1, Math.min(3.5, Number((eloScaleFactor * factor).toFixed(2))));
+        const baseW = box.clientWidth || 340;
+        inner.style.width = eloScaleFactor === 1 ? '100%' : `${Math.round(baseW * eloScaleFactor)}px`;
+        if (ch) ch.resize();
+      }
+    }
+
+    function resetSeasonEloZoom() {
+      eloScaleFactor = 1;
+      const inner = document.getElementById('eloCanvasInner');
+      if (inner) inner.style.width = '100%';
+      const ch = charts.seasonElo;
+      if (ch) {
+        if (typeof ch.resetZoom === 'function') ch.resetZoom();
+        ch.resize();
+      }
+    }
+
+    // 在每个数据点上方绘制清爽数字标注（仿参考图样式）
+    const pointValueLabelPlugin = {
+      id: 'pointValueLabelPlugin',
+      afterDatasetsDraw(chart) {
+        if (chart.canvas.id !== 'seasonEloChart') return;
+        const { ctx } = chart;
+        const meta = chart.getDatasetMeta(0);
+        const dataset = chart.data.datasets[0];
+        if (!meta || !meta.data || !dataset) return;
+
+        ctx.save();
+        ctx.font = '700 10px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+
+        meta.data.forEach((pt, i) => {
+          const val = dataset.data[i];
+          if (typeof val !== 'number' || pt.skip) return;
+          const color = getEloSegmentColor(val);
+          ctx.fillStyle = color;
+          ctx.fillText(fmtNum(val), pt.x, pt.y - 7);
+        });
+        ctx.restore();
+      },
+    };
+
     function renderSeasonEloChart(cs) {
       if (typeof Chart === 'undefined' || !cs) return;
       destroyChart('seasonElo');
-      const trend = [...(cs.eloTrend || [])];
 
-      // 如果只有 1 个快照点且本季最高分高于当前分，把“本季峰值”作为一个参考点一起绘出，让曲线更有层次
+      if (window.ChartZoom && !Chart.registry.plugins.get('zoom')) {
+        try { Chart.register(window.ChartZoom); } catch (_) {}
+      }
+
+      const trend = [...(cs.eloTrend || [])];
       let labels = trend.map((t) => t.label);
       let values = trend.map((t) => t.elo);
       if (values.length === 1 && typeof cs.peakElo === 'number' && cs.peakElo > values[0]) {
@@ -1738,37 +1906,93 @@
         values = [cs.currentElo];
       }
 
+      const inner = document.getElementById('eloCanvasInner');
+      const box = document.getElementById('eloScrollBox');
+      if (inner && box) {
+        const minPerPt = 58;
+        const neededW = values.length * minPerPt;
+        const boxW = box.clientWidth || 340;
+        const baseW = Math.max(boxW, neededW);
+        inner.style.width = `${Math.round(baseW * eloScaleFactor)}px`;
+      }
+
       document.getElementById('sTrendBadge').textContent = `${values.length} 个采样点`;
-      const minV = values.length ? Math.floor((Math.min(...values) - 120) / 50) * 50 : 0;
-      const maxV = values.length ? Math.ceil((Math.max(...values) + 120) / 50) * 50 : 6000;
+      const minV = values.length ? Math.floor((Math.min(...values) - 180) / 50) * 50 : 0;
+      const maxV = values.length ? Math.ceil((Math.max(...values) + 220) / 50) * 50 : 6500;
+
+      const segColors = values.map((v) => getEloSegmentColor(v));
 
       charts.seasonElo = new Chart(document.getElementById('seasonEloChart'), {
         type: 'line',
+        plugins: [pointValueLabelPlugin],
         data: {
           labels: labels.length ? labels : ['暂无数据'],
           datasets: [{
             label: '排位分数',
             data: values.length ? values : [0],
-            borderColor: '#6b5ce7',
-            backgroundColor: 'rgba(107, 92, 231, 0.14)',
             borderWidth: 2.5,
+            tension: 0.36,
             fill: true,
-            tension: 0.35,
-            pointRadius: 4.5,
+            segment: {
+              borderColor: (ctx) => {
+                const v0 = values[ctx.p0DataIndex] ?? 0;
+                const v1 = values[ctx.p1DataIndex] ?? v0;
+                return getEloSegmentColor(Math.max(v0, v1));
+              },
+              backgroundColor: (ctx) => {
+                const v0 = values[ctx.p0DataIndex] ?? 0;
+                const v1 = values[ctx.p1DataIndex] ?? v0;
+                const c = getEloSegmentColor(Math.max(v0, v1));
+                return c + '24';
+              },
+            },
+            backgroundColor: 'rgba(107, 92, 231, 0.12)',
+            pointRadius: 3.5,
+            pointHoverRadius: 5.5,
             pointBackgroundColor: '#ffffff',
-            pointBorderColor: '#6b5ce7',
-            pointBorderWidth: 2.5,
+            pointBorderColor: segColors,
+            pointBorderWidth: 1.8,
           }],
         },
         options: {
-          responsive: true, maintainAspectRatio: false,
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          interaction: { mode: 'nearest', axis: 'x', intersect: false },
           plugins: {
             legend: { display: false },
-            tooltip: { callbacks: { label: (ctx) => ` ${fmtNum(ctx.parsed.y)} 分` } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const v = ctx.parsed.y;
+                  return ` ${fmtNum(v)} 分 (${getEloRankLabel(v)})`;
+                },
+              },
+            },
+            zoom: {
+              pan: { enabled: true, mode: 'x', threshold: 4 },
+              zoom: {
+                wheel: { enabled: true },
+                pinch: { enabled: true },
+                mode: 'x',
+              },
+            },
           },
           scales: {
-            x: { ticks: { color: '#8b95a7', maxTicksLimit: 6, font: { size: 10 } }, grid: { display: false } },
-            y: { suggestedMin: Math.max(0, minV), suggestedMax: maxV, ticks: { color: '#8b95a7', font: { size: 10 } }, grid: { color: '#edf0f5' } },
+            x: {
+              ticks: { color: '#8b95a7', maxTicksLimit: 7, font: { size: 10 }, maxRotation: 0 },
+              grid: { display: false },
+            },
+            y: {
+              suggestedMin: Math.max(0, minV),
+              suggestedMax: maxV,
+              ticks: {
+                color: '#8b95a7',
+                font: { size: 10 },
+                callback: (v) => fmtNum(v),
+              },
+              grid: { color: '#edf1f7' },
+            },
           },
         },
       });
