@@ -2,7 +2,7 @@
   "version": 2,
   "functions": {
     "api/brawl.js": {
-      "maxDuration": 15
+      "maxDuration": 30
     }
   }
 }

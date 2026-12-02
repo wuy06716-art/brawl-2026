@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>2026 荒野乱斗 · 年度战报与全维数据中心</title>
+  <title>荒野乱斗 · 个人排位日志与年度战报</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
   <style>
     :root {
-      --bg-0: #080b14;
-      --bg-1: #111627;
-      --bg-2: #19223b;
+      --bg-0: #070a12;
+      --bg-1: #101626;
+      --bg-2: #172038;
       --border: rgba(255, 255, 255, 0.1);
       --text-main: #f4f7ff;
       --text-sub: #94a3b8;
@@ -19,462 +19,347 @@
       --hyper: #b84dff;
       --rose: #ff4d6d;
       --green: #22c55e;
-      --radius: 20px;
+      --radius: 18px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at 12% 8%, rgba(184, 77, 255, 0.16), transparent 36%),
-                  radial-gradient(circle at 88% 16%, rgba(34, 211, 238, 0.14), transparent 34%),
-                  radial-gradient(circle at 50% 92%, rgba(245, 183, 0, 0.10), transparent 42%),
-                  var(--bg-0);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(184, 77, 255, 0.15), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(34, 211, 238, 0.13), transparent 34%),
+        radial-gradient(circle at 50% 92%, rgba(245, 183, 0, 0.09), transparent 42%),
+        var(--bg-0);
       color: var(--text-main);
       min-height: 100vh;
       line-height: 1.55;
       overflow-x: hidden;
     }
 
-    .container {
-      max-width: 1040px;
-      margin: 0 auto;
-      padding: 24px 16px 72px;
-    }
+    .app-shell { max-width: 980px; margin: 0 auto; padding: 14px 14px 80px; }
 
-    /* Landing */
-    .hero { text-align: center; padding: 32px 0 22px; }
-    .badge-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: rgba(245, 183, 0, 0.12);
-      border: 1px solid rgba(245, 183, 0, 0.35);
-      color: var(--gold);
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.8px;
-      margin-bottom: 16px;
-    }
-    .hero h1 {
-      font-size: clamp(28px, 5.5vw, 46px);
-      font-weight: 900;
-      letter-spacing: -0.02em;
-      background: linear-gradient(120deg, #ffffff 10%, #ffd54f 52%, #38bdf8 95%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      margin-bottom: 10px;
-    }
-    .hero p { color: var(--text-sub); font-size: 15px; max-width: 600px; margin: 0 auto; }
-
-    .search-panel {
-      margin: 26px auto 0;
-      max-width: 580px;
-      background: rgba(17, 22, 39, 0.88);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(16px);
-      border-radius: 24px;
-      padding: 24px;
-      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.48);
-    }
-
-    .field-group { margin-bottom: 14px; text-align: left; }
-    .field-label {
+    /* Top Brand & Primary Dual-Module Switcher */
+    .topbar {
       display: flex;
       justify-content: space-between;
-      font-size: 13px;
-      color: var(--text-sub);
-      margin-bottom: 6px;
-    }
-
-    .input-box {
-      width: 100%;
-      padding: 13px 16px;
-      border-radius: 14px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(8, 11, 20, 0.8);
-      color: var(--text-main);
-      font-size: 16px;
-      font-weight: 600;
-      outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-    .input-box:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(245, 183, 0, 0.18); }
-
-    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
-    .btn {
-      border: none;
-      border-radius: 13px;
-      padding: 12px 16px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.15s ease, opacity 0.15s ease, background 0.2s;
-      display: inline-flex;
       align-items: center;
-      justify-content: center;
-      gap: 6px;
-      white-space: nowrap;
-    }
-    .btn:active { transform: scale(0.98); }
-    .btn-primary { background: linear-gradient(135deg, #f5b700, #ff8c00); color: #111; }
-    .btn-secondary { background: rgba(255, 255, 255, 0.08); color: var(--text-main); border: 1px solid rgba(255, 255, 255, 0.14); }
-    .btn-secondary:hover { background: rgba(255, 255, 255, 0.14); }
-    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 10px; }
-    .btn-ghost { background: transparent; color: var(--text-sub); font-size: 13px; padding: 8px 12px; margin-top: 8px; }
-    .btn-ghost:hover { color: var(--text-main); }
-
-    .error-banner {
-      display: none;
-      margin-top: 14px;
-      padding: 12px 14px;
-      border-radius: 12px;
-      background: rgba(255, 77, 109, 0.14);
-      border: 1px solid rgba(255, 77, 109, 0.4);
-      color: #ffb3c1;
-      font-size: 13px;
-      text-align: left;
-    }
-
-    .json-drawer { display: none; margin-top: 14px; text-align: left; }
-    .json-drawer textarea {
-      width: 100%;
-      min-height: 110px;
-      border-radius: 12px;
-      border: 1px solid rgba(255,255,255,0.14);
-      background: rgba(8, 11, 20, 0.9);
-      color: #cbd5e1;
-      padding: 10px 12px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-      resize: vertical;
-    }
-
-    /* Main Workspace */
-    #appView { display: none; animation: fadeIn 0.35s ease; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-
-    .top-bar {
-      display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 16px;
-      background: rgba(17, 22, 39, 0.88);
+      gap: 10px;
+      padding: 12px 14px;
+      background: rgba(16, 22, 38, 0.9);
       border: 1px solid var(--border);
       border-radius: 18px;
-      margin-bottom: 18px;
-      position: sticky;
-      top: 10px;
-      z-index: 20;
       backdrop-filter: blur(14px);
+      position: sticky;
+      top: 8px;
+      z-index: 30;
+      margin-bottom: 18px;
     }
 
-    .nav-tabs {
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 16px;
+      letter-spacing: -0.01em;
+    }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold), var(--cyan));
+      box-shadow: 0 0 12px var(--gold);
+    }
+
+    .module-tabs {
       display: inline-flex;
       background: rgba(255, 255, 255, 0.06);
       padding: 4px;
       border-radius: 12px;
       gap: 4px;
-      flex-wrap: wrap;
     }
-    .nav-tab {
+    .module-btn {
       border: none;
       background: transparent;
       color: var(--text-sub);
       padding: 8px 14px;
       border-radius: 9px;
       font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .nav-tab.active { background: var(--gold); color: #111; }
-
-    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-
-    /* Cards & Layout */
-    .report-card {
-      background: linear-gradient(160deg, rgba(25, 34, 59, 0.92), rgba(13, 18, 32, 0.96));
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 26px 22px;
-      position: relative;
-      overflow: hidden;
-      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.34);
-      margin-bottom: 18px;
-    }
-    .report-card::before {
-      content: "";
-      position: absolute;
-      top: 0; left: 0; right: 0;
-      height: 3px;
-      background: linear-gradient(90deg, var(--gold), var(--cyan), var(--hyper));
-      opacity: 0.85;
-    }
-    .card-kicker {
-      font-size: 11px;
       font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 1.5px;
-      color: var(--cyan);
-      margin-bottom: 6px;
-    }
-    .card-title { font-size: clamp(20px, 3.6vw, 26px); font-weight: 800; margin-bottom: 16px; }
-    .story-hidden { display: none !important; }
-
-    .sub-toolbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .story-progress { display: flex; gap: 6px; margin-bottom: 14px; }
-    .progress-seg {
-      flex: 1;
-      height: 4px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.14);
       cursor: pointer;
+      transition: all 0.18s;
     }
-    .progress-seg.done { background: var(--gold); }
-    .progress-seg.active { background: var(--cyan); }
+    .module-btn.active { background: var(--gold); color: #111; }
 
-    /* Player Header */
-    .player-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
-    .avatar-wrap {
-      width: 74px;
-      height: 74px;
-      border-radius: 18px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 2px solid var(--gold);
-      overflow: hidden;
-      flex-shrink: 0;
+    .user-chip {
       display: flex;
       align-items: center;
-      justify-content: center;
-      font-size: 26px;
-      font-weight: 800;
-    }
-    .avatar-wrap img { width: 100%; height: 100%; object-fit: cover; }
-    .player-name { font-size: 26px; font-weight: 900; line-height: 1.2; }
-    .player-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; font-size: 12px; color: var(--text-sub); }
-    .meta-tag { background: rgba(255, 255, 255, 0.07); padding: 3px 10px; border-radius: 8px; }
-
-    /* Stats Grid */
-    .stat-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
-      gap: 12px;
-    }
-    .stat-box {
-      background: rgba(8, 11, 20, 0.56);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 16px;
-      padding: 15px;
-    }
-    .stat-label { font-size: 12px; color: var(--text-sub); margin-bottom: 5px; }
-    .stat-val { font-size: 22px; font-weight: 800; color: var(--text-main); }
-    .stat-val.gold { color: var(--gold); }
-    .stat-val.cyan { color: var(--cyan); }
-    .stat-val.hyper { color: var(--hyper); }
-    .stat-val.green { color: var(--green); }
-    .stat-val.rose { color: var(--rose); }
-    .stat-sub { font-size: 12px; color: var(--text-sub); margin-top: 4px; }
-
-    .persona-box {
-      margin-top: 16px;
-      padding: 18px 20px;
-      border-radius: 16px;
-      background: linear-gradient(125deg, rgba(184, 77, 255, 0.16), rgba(34, 211, 238, 0.12));
-      border: 1px solid rgba(184, 77, 255, 0.35);
-    }
-    .persona-title { font-size: 19px; font-weight: 800; color: #f3e8ff; margin-bottom: 6px; }
-    .persona-desc { font-size: 14px; color: #cbd5e1; }
-
-    .bar-track {
-      height: 14px;
-      border-radius: 99px;
-      overflow: hidden;
-      display: flex;
-      background: rgba(255,255,255,0.08);
-      margin: 14px 0 10px;
-    }
-    .bar-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--text-sub); }
-    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
-
-    .brawler-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-    .brawler-item {
-      background: rgba(8, 11, 20, 0.65);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 16px;
-      padding: 14px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .brawler-item.rank-1 {
-      border-color: rgba(245, 183, 0, 0.55);
-      background: linear-gradient(135deg, rgba(245, 183, 0, 0.12), rgba(8, 11, 20, 0.72));
-    }
-    .brawler-img {
-      width: 60px;
-      height: 60px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.05);
-      object-fit: contain;
-      flex-shrink: 0;
-    }
-    .brawler-name { font-size: 16px; font-weight: 800; }
-    .brawler-stats { font-size: 12px; color: var(--text-sub); margin-top: 3px; }
-
-    .fun-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
-
-    .form-dots { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-    .form-dot {
-      width: 26px; height: 26px; border-radius: 8px; font-size: 12px; font-weight: 800;
-      display: inline-flex; align-items: center; justify-content: center;
-    }
-    .form-dot.win { background: rgba(34, 197, 94, 0.22); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45); }
-    .form-dot.loss { background: rgba(255, 77, 109, 0.2); color: #fda4af; border: 1px solid rgba(255, 77, 109, 0.4); }
-    .form-dot.draw { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.4); }
-
-    .poster-card {
-      max-width: 440px;
-      margin: 0 auto;
-      background: radial-gradient(circle at top right, rgba(184, 77, 255, 0.28), transparent 45%),
-                  radial-gradient(circle at bottom left, rgba(245, 183, 0, 0.22), transparent 45%),
-                  #0d1222;
-      border: 1px solid rgba(245, 183, 0, 0.45);
-      border-radius: 24px;
-      padding: 24px 20px;
-    }
-    .poster-footer {
-      margin-top: 16px;
-      padding-top: 12px;
-      border-top: 1px dashed rgba(255, 255, 255, 0.16);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      gap: 8px;
       font-size: 12px;
       color: var(--text-sub);
     }
 
-    .story-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; gap: 12px; }
-
-    /* Charts Grid */
-    .charts-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 18px;
-      margin-bottom: 18px;
-    }
-    .chart-card {
-      background: rgba(17, 22, 39, 0.88);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 20px;
-    }
-    .chart-title { font-size: 15px; font-weight: 800; margin-bottom: 12px; color: #e2e8f0; }
-    .chart-wrap { position: relative; height: 260px; width: 100%; }
-
-    /* Filter & Table */
-    .filter-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 14px;
+    /* Buttons & Inputs */
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 15px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
       align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s, background 0.2s, opacity 0.2s;
+      white-space: nowrap;
     }
-    .filter-input {
-      flex: 1;
-      min-width: 170px;
-      padding: 9px 13px;
-      border-radius: 11px;
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, #f5b700, #ff8c00); color: #111; }
+    .btn-cyan { background: linear-gradient(135deg, #22d3ee, #3b82f6); color: #08101c; }
+    .btn-secondary { background: rgba(255, 255, 255, 0.08); color: var(--text-main); border: 1px solid rgba(255, 255, 255, 0.13); }
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.14); }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 9px; }
+
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
       border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(8, 11, 20, 0.8);
+      background: rgba(7, 10, 18, 0.85);
       color: var(--text-main);
-      font-size: 13px;
+      font-size: 14px;
       outline: none;
     }
-    .filter-select {
-      padding: 9px 12px;
-      border-radius: 11px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: #0d1324;
-      color: var(--text-main);
-      font-size: 13px;
-      outline: none;
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--gold); }
+    .textarea { min-height: 76px; resize: vertical; font-family: inherit; }
+
+    /* Cards & Grids */
+    .card {
+      background: linear-gradient(160deg, rgba(23, 32, 56, 0.9), rgba(12, 17, 30, 0.96));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 18px;
+      margin-bottom: 16px;
+      position: relative;
+      overflow: hidden;
     }
-    .table-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.08); }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 640px; }
-    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
-    th { background: rgba(255, 255, 255, 0.05); color: var(--text-sub); font-weight: 700; font-size: 12px; }
-    tr:hover td { background: rgba(255, 255, 255, 0.03); }
-    .tbl-brawler { display: flex; align-items: center; gap: 10px; font-weight: 700; }
-    .tbl-brawler img { width: 34px; height: 34px; object-fit: contain; border-radius: 8px; background: rgba(255,255,255,0.05); }
-    .pill {
+    .card-accent::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, var(--gold), var(--cyan), var(--hyper));
+    }
+
+    .kicker {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+    .section-title { font-size: 20px; font-weight: 800; margin-bottom: 14px; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+    }
+    .stat-box {
+      background: rgba(7, 10, 18, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 13px;
+    }
+    .stat-label { font-size: 12px; color: var(--text-sub); margin-bottom: 4px; }
+    .stat-val { font-size: 22px; font-weight: 900; }
+    .stat-sub { font-size: 11px; color: var(--text-sub); margin-top: 3px; }
+
+    .c-gold { color: var(--gold); }
+    .c-cyan { color: var(--cyan); }
+    .c-hyper { color: var(--hyper); }
+    .c-green { color: var(--green); }
+    .c-rose { color: var(--rose); }
+
+    /* Auth Box */
+    .auth-wrap { max-width: 480px; margin: 28px auto; }
+    .auth-mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; color: var(--text-sub); margin-bottom: 5px; }
+    .alert {
+      display: none;
+      margin-top: 12px;
+      padding: 11px 13px;
+      border-radius: 11px;
+      font-size: 13px;
+      background: rgba(255, 77, 109, 0.14);
+      border: 1px solid rgba(255, 77, 109, 0.4);
+      color: #ffb3c1;
+    }
+
+    /* Sub-tabs inside Ranked Hub */
+    .sub-tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .sub-tab {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-sub);
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sub-tab.active { background: rgba(34, 211, 238, 0.16); border-color: var(--cyan); color: #e0f2fe; }
+
+    /* Date Chips */
+    .date-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin: 12px 0;
+    }
+    .date-chip {
+      flex-shrink: 0;
+      padding: 7px 12px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-sub);
+      font-size: 12px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .date-chip.active {
+      background: rgba(245, 183, 0, 0.18);
+      border-color: var(--gold);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    /* Battle Log Item */
+    .log-list { display: flex; flex-direction: column; gap: 10px; }
+    .log-item {
+      background: rgba(7, 10, 18, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-left: 4px solid var(--text-sub);
+      border-radius: 13px;
+      padding: 12px 14px;
+    }
+    .log-item.victory { border-left-color: var(--green); }
+    .log-item.defeat { border-left-color: var(--rose); }
+    .log-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+    .badge {
       display: inline-block;
       padding: 2px 8px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
     }
-    .pill-hyper { background: rgba(184, 77, 255, 0.22); color: #e9d5ff; border: 1px solid rgba(184, 77, 255, 0.45); }
-    .pill-gold { background: rgba(245, 183, 0, 0.2); color: #fde047; }
-    .pill-muted { background: rgba(148, 163, 184, 0.15); color: #94a3b8; }
+    .badge-ranked { background: rgba(184, 77, 255, 0.22); color: #e9d5ff; border: 1px solid rgba(184, 77, 255, 0.45); }
+    .badge-ladder { background: rgba(245, 183, 0, 0.18); color: #fde047; }
+    .badge-win { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .badge-loss { background: rgba(255, 77, 109, 0.2); color: #fda4af; }
+    .badge-mvp { background: rgba(34, 211, 238, 0.2); color: #67e8f9; }
 
-    /* Battlelog Cards */
-    .log-list { display: flex; flex-direction: column; gap: 10px; }
-    .log-item {
-      background: rgba(8, 11, 20, 0.65);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-left: 4px solid var(--text-sub);
-      border-radius: 14px;
-      padding: 13px 15px;
-    }
-    .log-item.win { border-left-color: var(--green); }
-    .log-item.loss { border-left-color: var(--rose); }
-    .log-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-    .log-teams {
+    .log-detail { font-size: 12px; color: #cbd5e1; display: flex; flex-wrap: wrap; gap: 10px; }
+
+    /* Charts */
+    .charts-2col {
       display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      gap: 8px;
-      align-items: center;
-      font-size: 12px;
-      color: #cbd5e1;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
     }
-    .team-col { display: flex; flex-direction: column; gap: 3px; }
-    .team-col.right { text-align: right; }
-    .me-highlight { color: var(--gold); font-weight: 800; }
+    .chart-box {
+      background: rgba(7, 10, 18, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 15px;
+      padding: 14px;
+    }
+    .chart-h { height: 220px; position: relative; }
+
+    /* Wrapped Specific */
+    .brawler-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+    }
+    .brawler-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(7, 10, 18, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .brawler-card.top1 { border-color: rgba(245, 183, 0, 0.55); background: linear-gradient(135deg, rgba(245, 183, 0, 0.12), rgba(7, 10, 18, 0.72)); }
+    .brawler-card img { width: 52px; height: 52px; object-fit: contain; flex-shrink: 0; }
+
+    .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.08); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 520px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+    th { background: rgba(255, 255, 255, 0.05); color: var(--text-sub); font-size: 12px; }
+
+    .poster-card {
+      max-width: 430px;
+      margin: 0 auto;
+      background:
+        radial-gradient(circle at top right, rgba(184, 77, 255, 0.28), transparent 45%),
+        radial-gradient(circle at bottom left, rgba(245, 183, 0, 0.22), transparent 45%),
+        #0d1222;
+      border: 1px solid rgba(245, 183, 0, 0.5);
+      border-radius: 22px;
+      padding: 22px 18px;
+    }
+
+    .season-card {
+      background: rgba(7, 10, 18, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 15px;
+      padding: 15px;
+      margin-bottom: 12px;
+    }
+
+    .hidden { display: none !important; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal {
+      width: 100%;
+      max-width: 500px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #101626;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 18px;
+      padding: 20px;
+    }
 
     .toast {
       position: fixed;
-      bottom: 24px;
+      bottom: 22px;
       left: 50%;
       transform: translateX(-50%);
       background: #1e293b;
       color: #fff;
       padding: 10px 18px;
       border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.18);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.25s;
@@ -482,224 +367,344 @@
     }
     .toast.show { opacity: 1; }
 
-    .note-box { margin-top: 20px; font-size: 12px; color: var(--text-sub); text-align: center; opacity: 0.85; }
-
-    @media (max-width: 640px) {
-      .btn-row, .fun-row { grid-template-columns: 1fr; }
-      .report-card { padding: 20px 15px; }
-      .log-teams { grid-template-columns: 1fr; text-align: left; }
-      .team-col.right { text-align: left; border-top: 1px dashed rgba(255,255,255,0.1); padding-top: 6px; }
+    @media (max-width: 600px) {
+      .topbar { justify-content: center; }
+      .stat-val { font-size: 19px; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <!-- Landing -->
-    <section id="landingView">
-      <div class="hero">
-        <div class="badge-pill">BRAWL STARS · 2026 WRAPPED &amp; ANALYTICS PRO</div>
-        <h1>荒野乱斗 · 年度战报与全维数据中心</h1>
-        <p>输入玩家标签，直连官方 API 实时生成：6 页沉浸式年度报告、五维战力图表、全英雄练度表、战队排名与近期 25 场实战明细。</p>
+  <div class="app-shell">
+    <!-- TOP BAR: 清晰拆分「个人排位日志」与「年终总结」两大模块 -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>BRAWL TRACKER PRO</span>
       </div>
 
-      <div class="search-panel">
-        <div class="field-group">
-          <div class="field-label">
-            <span>玩家标签（游戏内头像下方 #标签）</span>
-            <span>支持国际服</span>
+      <div class="module-tabs">
+        <button id="navRanked" class="module-btn active" onclick="switchMainModule('ranked')">个人排位中心</button>
+        <button id="navWrapped" class="module-btn" onclick="switchMainModule('wrapped')">年终总结</button>
+      </div>
+
+      <div id="topUserArea" class="user-chip">
+        <button class="btn btn-secondary btn-sm" onclick="enterDemoMode()">演示体验</button>
+      </div>
+    </header>
+
+    <!-- ============================================================
+         MODULE 1: 个人 ID 登录 & 每日排位战况 + 赛季报告日志
+         ============================================================ -->
+    <section id="moduleRanked">
+      <!-- 未登录态：ID + 口令登录 / 首次绑定 -->
+      <div id="authSection" class="auth-wrap">
+        <div class="card card-accent">
+          <div class="kicker">PERSONAL RANKED HUB</div>
+          <div class="section-title">使用你的游戏 ID 登录</div>
+          <p style="font-size:13px; color:var(--text-sub); margin-bottom:16px;">
+            绑定后后台每 30 分钟自动拉取并去重保存你的对局与排位分快照，每天 00:00–24:00 战况一局不漏，赛季末自动生成排位报告日志。
+          </p>
+
+          <div class="auth-mode-tabs">
+            <button id="btnModeLogin" class="btn btn-primary" onclick="setAuthMode('login')">已有 ID 登录</button>
+            <button id="btnModeRegister" class="btn btn-secondary" onclick="setAuthMode('register')">首次绑定并开启追踪</button>
           </div>
-          <input id="tagInput" class="input-box" type="text" placeholder="例如 #2PP 或 #8P2L9Q..." autocomplete="off" />
-        </div>
 
-        <div class="field-group">
-          <div class="field-label">
-            <span>年初大约总杯数（可选，用于估算 2026 涨杯）</span>
-            <span>可留空</span>
+          <div class="field">
+            <label>国际服玩家标签（游戏主页头像下方，如 #2PP）</label>
+            <input id="authTag" class="input" type="text" placeholder="例如 #8P2L9Q..." autocomplete="off" />
           </div>
-          <input id="startTrophiesInput" class="input-box" type="number" min="0" placeholder="例如 45000" />
-        </div>
+          <div class="field">
+            <label id="pinLabel">个人口令 PIN（4~16 位数字或字母）</label>
+            <input id="authPin" class="input" type="password" placeholder="输入个人口令" />
+          </div>
 
-        <div class="btn-row">
-          <button id="fetchBtn" class="btn btn-primary" onclick="fetchPlayerReport()">生成战报与数据</button>
-          <button class="btn btn-secondary" onclick="loadDemoReport()">预览完整示例</button>
-        </div>
+          <button id="authSubmitBtn" class="btn btn-primary" style="width:100%; margin-top:6px;" onclick="submitAuth()">登录排位中心</button>
 
-        <div id="errorBox" class="error-banner"></div>
+          <div id="authAlert" class="alert"></div>
 
-        <div style="text-align:center;">
-          <button class="btn btn-ghost" onclick="toggleJsonDrawer()">或粘贴本地抓取的 JSON 数据离线渲染 ▾</button>
-        </div>
-
-        <div id="jsonDrawer" class="json-drawer">
-          <textarea id="jsonInput" placeholder='粘贴 /api/brawl 或 scripts/fetch_brawl.py 导出的 JSON'></textarea>
-          <button class="btn btn-secondary" style="width:100%; margin-top:8px;" onclick="loadFromJson()">解析 JSON 生成全部页面</button>
+          <div style="margin-top:16px; padding-top:14px; border-top:1px dashed rgba(255,255,255,0.12); text-align:center;">
+            <span style="font-size:12px; color:var(--text-sub); display:block; margin-bottom:8px;">还没配好 Supabase？可以先一键体验全套真实交互：</span>
+            <button class="btn btn-secondary" style="width:100%;" onclick="enterDemoMode()">进入完整演示模式（含每日排位日志 &amp; 年终总结）</button>
+          </div>
         </div>
       </div>
 
-      <p class="note-box">
-        支持通过网址参数 <code>?tag=你的标签</code> 一键直达专属页面 · 支持保存 PNG 海报、导出完整 JSON 与英雄表格 CSV。
-      </p>
+      <!-- 已登录态：排位主看板 -->
+      <div id="rankedDashboard" class="hidden">
+        <!-- 玩家头部条 -->
+        <div class="card card-accent">
+          <div class="row-between">
+            <div style="display:flex; align-items:center; gap:13px;">
+              <img id="dashAvatar" src="" alt="" style="width:54px; height:54px; border-radius:14px; border:2px solid var(--gold); background:rgba(255,255,255,0.06);" onerror="this.style.visibility='hidden';" />
+              <div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span id="dashName" style="font-size:20px; font-weight:900;">-</span>
+                  <span id="dashTag" class="badge badge-ranked">#TAG</span>
+                  <span id="demoPill" class="badge badge-ladder hidden">演示数据</span>
+                </div>
+                <div id="dashMeta" style="font-size:12px; color:var(--text-sub); margin-top:3px;">-</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="syncNowBtn" class="btn btn-cyan btn-sm" onclick="manualSync()">↻ 立即同步战绩</button>
+              <button class="btn btn-secondary btn-sm" onclick="logout()">退出登录</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 子导航：每日排位战况 / 排位赛季报告日志 -->
+        <div class="sub-tabs">
+          <button id="subTabDaily" class="sub-tab active" onclick="switchRankedSub('daily')">每日战况与日志 (00:00–24:00)</button>
+          <button id="subTabSeason" class="sub-tab" onclick="switchRankedSub('season')">排位赛季报告日志</button>
+        </div>
+
+        <!-- 子页 A：每日 0–24 点排位战况 -->
+        <div id="rankedSubDaily">
+          <div class="card">
+            <div class="row-between">
+              <div>
+                <div class="kicker">DAILY RANKED LOG (BEIJING TIME 00:00 - 24:00)</div>
+                <div class="section-title" style="margin-bottom:4px;">每日排位战况</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <button class="btn btn-secondary btn-sm" onclick="shiftDate(-1)">← 前一天</button>
+                <input id="datePicker" class="input" type="date" style="width:auto; padding:6px 10px; font-size:12px;" onchange="loadDashboard(this.value)" />
+                <button class="btn btn-secondary btn-sm" onclick="shiftDate(1)">后一天 →</button>
+                <select id="scopeSelect" class="select" style="width:auto; padding:6px 10px; font-size:12px;" onchange="loadDashboard()">
+                  <option value="ranked">仅看排位赛</option>
+                  <option value="all">看当天全部对局</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="activeDatesStrip" class="date-strip"></div>
+
+            <div id="dailyKpiGrid" class="stat-grid" style="margin-top:10px;"></div>
+
+            <!-- 当日复盘笔记 / 校准加减分 -->
+            <div style="margin-top:14px; padding:12px 14px; border-radius:13px; background:rgba(255,255,255,0.04); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+              <div style="font-size:12px; color:var(--text-sub);">
+                <strong style="color:#e2e8f0;">当日复盘备注：</strong>
+                <span id="dailyNotePreview">暂无备注（如果单日排位分变化有误差，也可点右侧手动校准）</span>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="openAdjustModal()">✎ 校准加减分 / 写复盘</button>
+            </div>
+          </div>
+
+          <!-- 当日常用英雄 & 队友 -->
+          <div id="dailyMiniSummary" class="charts-2col"></div>
+
+          <!-- 当日逐局日志 -->
+          <div class="card">
+            <div class="row-between" style="margin-bottom:12px;">
+              <div>
+                <div class="kicker">MATCH-BY-MATCH TIMELINE</div>
+                <div class="section-title" style="margin-bottom:0;" id="dailyLogTitle">当日对局明细日志</div>
+              </div>
+              <span id="dailyLogCount" style="font-size:12px; color:var(--text-sub);"></span>
+            </div>
+            <div id="dailyBattleList" class="log-list"></div>
+          </div>
+        </div>
+
+        <!-- 子页 B：排位赛季报告日志 -->
+        <div id="rankedSubSeason" class="hidden">
+          <div class="card card-accent">
+            <div class="row-between">
+              <div>
+                <div class="kicker">CURRENT SEASON PROGRESS</div>
+                <div class="section-title" style="margin-bottom:4px;" id="curSeasonTitle">本赛季排位实时统计</div>
+                <p style="font-size:12px; color:var(--text-sub);">赛季结束时（或随时）点击右侧按钮，即可将本赛季全部排位对局永久归档为一份排位报告日志。</p>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="openArchiveSeasonModal()">★ 生成/更新本赛季报告日志</button>
+            </div>
+            <div id="curSeasonKpis" class="stat-grid" style="margin-top:14px;"></div>
+          </div>
+
+          <div class="card">
+            <div class="kicker">SEASON ARCHIVE LOGS</div>
+            <div class="section-title">历史排位赛季报告日志</div>
+            <div id="seasonReportsList"></div>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <!-- Main App View -->
-    <section id="appView">
-      <div class="top-bar">
-        <div class="nav-tabs">
-          <button class="nav-tab active" data-tab="wrapped" onclick="switchTab('wrapped')">年度战报</button>
-          <button class="nav-tab" data-tab="dashboard" onclick="switchTab('dashboard')">数据图表</button>
-          <button class="nav-tab" data-tab="brawlers" onclick="switchTab('brawlers')">全英雄库</button>
-          <button class="nav-tab" data-tab="battlelog" onclick="switchTab('battlelog')">近期战绩</button>
-        </div>
-        <div class="top-actions">
-          <button class="btn btn-secondary btn-sm" onclick="copyShareLink()">复制分享链接</button>
-          <button class="btn btn-secondary btn-sm" onclick="exportPoster()">存海报</button>
-          <button class="btn btn-secondary btn-sm" onclick="exportJsonData()">导出 JSON</button>
-          <button class="btn btn-secondary btn-sm" onclick="resetHome()">换人查</button>
-        </div>
-      </div>
-
-      <!-- TAB 1: WRAPPED -->
-      <div id="tab-wrapped" class="tab-panel active">
-        <div class="sub-toolbar">
-          <div class="nav-tabs" style="padding:3px;">
-            <button id="btnStoryMode" class="nav-tab active" style="padding:6px 12px; font-size:12px;" onclick="setViewMode('story')">翻页卡片</button>
-            <button id="btnAllMode" class="nav-tab" style="padding:6px 12px; font-size:12px;" onclick="setViewMode('all')">长图总览</button>
+    <!-- ============================================================
+         MODULE 2: 年终总结报告（独立模块）
+         ============================================================ -->
+    <section id="moduleWrapped" class="hidden">
+      <div class="card card-accent">
+        <div class="row-between">
+          <div>
+            <div class="kicker">ANNUAL WRAPPED REPORT</div>
+            <div class="section-title" style="margin-bottom:4px;">荒野乱斗 · 年度总结报告</div>
+            <p style="font-size:12px; color:var(--text-sub);">汇总全年游玩时长、杯数增长、各赛季排位轨迹、最爱英雄、最佳队友及 24 小时活跃习惯。</p>
           </div>
-          <span id="fetchedAtLabel" style="font-size:12px; color:var(--text-sub);"></span>
-        </div>
-
-        <div id="storyProgress" class="story-progress"></div>
-
-        <article class="report-card" data-slide="0">
-          <div class="card-kicker">01 / PLAYER IDENTITY</div>
-          <div class="card-title">你的 2026 荒野档案</div>
-          <div id="slide1Content"></div>
-        </article>
-
-        <article class="report-card" data-slide="1">
-          <div class="card-kicker">02 / COMBAT DNA &amp; RANKED</div>
-          <div class="card-title">竞技基因与排位巅峰</div>
-          <div id="slide2Content"></div>
-        </article>
-
-        <article class="report-card" data-slide="2">
-          <div class="card-kicker">03 / SIGNATURE BRAWLERS</div>
-          <div class="card-title">年度本命英雄 TOP 3</div>
-          <div id="slide3Content"></div>
-        </article>
-
-        <article class="report-card" data-slide="3">
-          <div class="card-kicker">04 / ROSTER &amp; HYPERCHARGE</div>
-          <div class="card-title">英雄池与极限充能体检</div>
-          <div id="slide4Content"></div>
-        </article>
-
-        <article class="report-card" data-slide="4">
-          <div class="card-kicker">05 / RECENT 25 MATCHES</div>
-          <div class="card-title">近期 25 场实战手感雷达</div>
-          <div id="slide5Content"></div>
-        </article>
-
-        <article class="report-card" data-slide="5">
-          <div class="card-kicker">06 / 2026 WRAPPED CARD</div>
-          <div class="card-title" style="text-align:center;">2026 年度总结分享卡</div>
-          <div id="posterTarget" class="poster-card"></div>
-          <div style="text-align:center; margin-top:16px;">
-            <button class="btn btn-primary" onclick="exportPoster()">一键保存 PNG 海报</button>
-          </div>
-        </article>
-
-        <div id="storyNav" class="story-nav">
-          <button id="prevBtn" class="btn btn-secondary" onclick="changeSlide(-1)">← 上一页</button>
-          <span id="slideCounter" style="font-size:13px; color:var(--text-sub); font-weight:700;">1 / 6</span>
-          <button id="nextBtn" class="btn btn-primary" onclick="changeSlide(1)">下一页 →</button>
-        </div>
-      </div>
-
-      <!-- TAB 2: DASHBOARD & CHARTS -->
-      <div id="tab-dashboard" class="tab-panel">
-        <div id="dashboardTopKpis" class="stat-grid" style="margin-bottom:18px;"></div>
-
-        <div class="charts-grid">
-          <div class="chart-card">
-            <div class="chart-title">五维综合战力评估</div>
-            <div class="chart-wrap"><canvas id="radarChart"></canvas></div>
-          </div>
-          <div class="chart-card">
-            <div class="chart-title">英雄当前杯数段位分布</div>
-            <div class="chart-wrap"><canvas id="trophyDistChart"></canvas></div>
-          </div>
-          <div class="chart-card">
-            <div class="chart-title">英雄战力等级分布</div>
-            <div class="chart-wrap"><canvas id="powerDistChart"></canvas></div>
-          </div>
-          <div class="chart-card">
-            <div class="chart-title">近期 25 场各模式出战与胜率</div>
-            <div class="chart-wrap"><canvas id="modeWinChart"></canvas></div>
-          </div>
-        </div>
-
-        <div class="report-card" id="clubAndMilestoneCard"></div>
-      </div>
-
-      <!-- TAB 3: FULL BRAWLERS TABLE -->
-      <div id="tab-brawlers" class="tab-panel">
-        <div class="report-card">
-          <div class="sub-toolbar">
-            <div>
-              <div class="card-kicker">ALL BRAWLERS DATABASE</div>
-              <div class="card-title" style="margin-bottom:0;">全英雄杯数与练度明细</div>
-            </div>
-            <button class="btn btn-secondary btn-sm" onclick="exportBrawlersCsv()">导出表格 CSV</button>
-          </div>
-
-          <div class="filter-bar">
-            <input id="brawlerSearch" class="filter-input" type="text" placeholder="搜索英雄中英文名（如 麦乐迪 / Piper）..." oninput="renderBrawlerTable()" />
-            <select id="brawlerFilter" class="filter-select" onchange="renderBrawlerTable()">
-              <option value="all">全部英雄</option>
-              <option value="1k">历史 1000+ 杯</option>
-              <option value="hyper">已解锁极限充能</option>
-              <option value="max">满级 Lv.11</option>
-              <option value="unmax">未满级 (&lt;11)</option>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <input id="wrappedTagInput" class="input" type="text" placeholder="输入标签 #TAG" style="width:140px; padding:7px 10px; font-size:13px;" />
+            <select id="wrappedYearSelect" class="select" style="width:92px; padding:7px 8px; font-size:13px;">
+              <option value="2026" selected>2026 年</option>
+              <option value="2027">2027 年</option>
             </select>
-            <select id="brawlerSort" class="filter-select" onchange="renderBrawlerTable()">
-              <option value="highestTrophies">按历史最高杯排序</option>
-              <option value="trophies">按当前杯数排序</option>
-              <option value="maxWinStreak">按最长连胜排序</option>
-              <option value="power">按战力等级排序</option>
-              <option value="drop">按掉杯幅度排序</option>
-            </select>
+            <button class="btn btn-primary btn-sm" onclick="loadWrapped()">生成年度总结</button>
           </div>
+        </div>
+        <div id="wrappedAlert" class="alert"></div>
+      </div>
 
+      <div id="wrappedBody" class="hidden">
+        <!-- 顶部工具条 -->
+        <div class="row-between" style="margin-bottom:12px;">
+          <span id="wrappedTrackHint" style="font-size:12px; color:var(--text-sub);"></span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="btnOpenBaseline" class="btn btn-secondary btn-sm" onclick="openBaselineModal()">✎ 补录 1月1日基准 / 历史赛季</button>
+            <button class="btn btn-primary btn-sm" onclick="exportWrappedPoster()">⬇ 保存年度总结海报 PNG</button>
+          </div>
+        </div>
+
+        <!-- 1. 核心五大必看指标总览 -->
+        <div class="card card-accent">
+          <div class="kicker">01 / YEAR IN NUMBERS</div>
+          <div class="section-title" id="wrappedHeadline">你的 2026 年度核心战绩</div>
+          <div id="wrappedHeroKpis" class="stat-grid"></div>
+        </div>
+
+        <!-- 2. 每个赛季的排位赛情况 -->
+        <div class="card">
+          <div class="kicker">02 / RANKED SEASONS JOURNEY</div>
+          <div class="section-title">全年各赛季排位赛轨迹</div>
+          <div class="chart-box" style="margin-bottom:14px;">
+            <div class="chart-h"><canvas id="wrappedSeasonChart"></canvas></div>
+          </div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>#</th>
-                  <th>英雄</th>
-                  <th>当前杯 / 最高杯</th>
-                  <th>战力</th>
-                  <th>极限充能</th>
-                  <th>星徽 / 妙具</th>
-                  <th>最高连胜</th>
+                  <th>赛季</th>
+                  <th>巅峰段位</th>
+                  <th>最高 / 收官分</th>
+                  <th>排位场次</th>
+                  <th>排位胜率</th>
+                  <th>数据来源</th>
                 </tr>
               </thead>
-              <tbody id="brawlerTableBody"></tbody>
+              <tbody id="wrappedSeasonsTbody"></tbody>
             </table>
           </div>
         </div>
-      </div>
 
-      <!-- TAB 4: RECENT 25 BATTLELOG -->
-      <div id="tab-battlelog" class="tab-panel">
-        <div class="report-card">
-          <div class="card-kicker">RECENT 25 MATCHES</div>
-          <div class="card-title">近期对局流水与对手阵容</div>
-          <div id="battlelogSummary" class="stat-grid" style="margin-bottom:16px;"></div>
-          <div id="battlelogList" class="log-list"></div>
+        <!-- 3. 最爱玩的英雄 & 组队最多的队友 -->
+        <div class="card">
+          <div class="kicker">03 / SIGNATURE BRAWLERS &amp; BEST TEAMMATES</div>
+          <div class="section-title">年度最爱玩的英雄</div>
+          <div id="wrappedBrawlersGrid" class="brawler-mini-grid" style="margin-bottom:20px;"></div>
+
+          <div class="section-title" style="margin-top:8px;">全年组队最多的队友</div>
+          <div id="wrappedMatesList"></div>
+        </div>
+
+        <!-- 4. 进阶彩蛋维度：24小时作息 + 巅峰日/血压日 + 神图/克星图 -->
+        <div class="card">
+          <div class="kicker">04 / HABITS, MAPS &amp; HIGHLIGHTS</div>
+          <div class="section-title">你的荒野作息与年度名场面</div>
+          <div class="charts-2col">
+            <div class="chart-box">
+              <div style="font-size:13px; font-weight:800; margin-bottom:8px;">24 小时出战活跃分布（北京时间）</div>
+              <div class="chart-h"><canvas id="wrappedHourChart"></canvas></div>
+            </div>
+            <div class="chart-box">
+              <div style="font-size:13px; font-weight:800; margin-bottom:8px;">年度总杯数成长曲线</div>
+              <div class="chart-h"><canvas id="wrappedTrophyChart"></canvas></div>
+            </div>
+          </div>
+          <div id="wrappedHighlightsGrid" class="stat-grid"></div>
+        </div>
+
+        <!-- 5. 可导出的年度总结海报 -->
+        <div class="card">
+          <div class="kicker" style="text-align:center;">05 / SHAREABLE POSTER</div>
+          <div class="section-title" style="text-align:center;">年度总结分享卡</div>
+          <div id="wrappedPosterTarget" class="poster-card"></div>
+          <div style="text-align:center; margin-top:14px;">
+            <button class="btn btn-primary" onclick="exportWrappedPoster()">一键保存 PNG 海报</button>
+          </div>
         </div>
       </div>
     </section>
+  </div>
+
+  <!-- MODAL 1: 校准每日排位加减分与复盘日记 -->
+  <div id="adjustModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="row-between" style="margin-bottom:14px;">
+        <h3 style="font-size:17px;">校准当日排位分 &amp; 写复盘日记</h3>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('adjustModal')">关闭</button>
+      </div>
+      <div class="field">
+        <label>日期（北京时间）</label>
+        <input id="adjDateDisplay" class="input" type="text" readonly />
+      </div>
+      <div class="field">
+        <label>当日排位分净变化（例如 +340 或 -120，留空则恢复系统自动计算）</label>
+        <input id="adjEloInput" class="input" type="number" placeholder="例如 260 或 -85" />
+      </div>
+      <div class="field">
+        <label>今日复盘日记（记录手感、BP 心得、或者吐槽路人队友）</label>
+        <textarea id="adjNoteInput" class="textarea" placeholder="今天麦乐迪踢球手感爆棚，连赢 6 把冲上大师..."></textarea>
+      </div>
+      <button class="btn btn-primary" style="width:100%;" onclick="saveDailyAdjustment()">保存日志</button>
+    </div>
+  </div>
+
+  <!-- MODAL 2: 生成/归档赛季报告 -->
+  <div id="archiveModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="row-between" style="margin-bottom:14px;">
+        <h3 style="font-size:17px;">生成排位赛季报告日志</h3>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('archiveModal')">关闭</button>
+      </div>
+      <div class="field">
+        <label>赛季月份（YYYY-MM）</label>
+        <input id="arcSeasonKey" class="input" type="month" />
+      </div>
+      <div class="field">
+        <label>赛季标题</label>
+        <input id="arcSeasonTitle" class="input" type="text" placeholder="例如 2026年12月 排位赛季" />
+      </div>
+      <div class="field">
+        <label>赛季总结寄语（可选）</label>
+        <textarea id="arcSeasonNotes" class="textarea" placeholder="本赛季顺利打上大师，ban位基本锁死..."></textarea>
+      </div>
+      <button class="btn btn-primary" style="width:100%;" onclick="confirmArchiveSeason()">永久保存这份赛季报告</button>
+    </div>
+  </div>
+
+  <!-- MODAL 3: 补录 1月1日基准 & 过往历史赛季 -->
+  <div id="baselineModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="row-between" style="margin-bottom:12px;">
+        <h3 style="font-size:17px;">补录年初基准 &amp; 历史排位赛季</h3>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('baselineModal')">关闭</button>
+      </div>
+      <p style="font-size:12px; color:var(--text-sub); margin-bottom:12px;">
+        因为官方接口无法倒推开启云端追踪之前的历史对局，你可以在这里补录年初总杯数、前期大约游玩小时数及过往赛季排位段位，系统会自动与云端真实数据合并。
+      </p>
+      <div class="field">
+        <label>1月1日大约总杯数</label>
+        <input id="baseTrophies" class="input" type="number" placeholder="例如 48000" />
+      </div>
+      <div class="field">
+        <label>开启追踪前本年已玩小时数（可选）</label>
+        <input id="baseHours" class="input" type="number" step="0.5" placeholder="例如 180" />
+      </div>
+      <div class="field">
+        <label>过往排位赛季补录（每行一个，格式：月份,段位,最高分，例如：2026-09,传奇 III,8250）</label>
+        <textarea id="baseSeasonsText" class="textarea" style="min-height:110px;" placeholder="2026-09,传奇 III,8250&#10;2026-10,大师 I,9420&#10;2026-11,大师 II,10300"></textarea>
+      </div>
+      <button class="btn btn-primary" style="width:100%;" onclick="saveBaselineConfig()">保存并刷新年度总结</button>
+    </div>
   </div>
 
   <div id="toast" class="toast"></div>
@@ -715,7 +720,7 @@
     const BRAWLER_ZH = {
       SHELLY: '雪莉', COLT: '柯尔特', BULL: '公牛', BROCK: '布洛克', RICO: '瑞科',
       SPIKE: '斯派克', BARLEY: '巴利', JESSIE: '杰西', NITA: '妮塔', DYNAMIKE: '爆破麦克',
-      'EL PRIMO': '艾尔·普里莫', MORTIS: '莫提斯', CROW: '黑鸦', POCO: '波克', BO: '阿渤',
+      'EL PRIMO': '普里莫', MORTIS: '莫提斯', CROW: '黑鸦', POCO: '波克', BO: '阿渤',
       PIPER: '佩佩', PAM: '帕姆', TARA: '塔拉', DARRYL: '达里尔', PENNY: '潘妮',
       FRANK: '弗兰肯', GENE: '吉恩', TICK: '迪克', LEON: '里昂', ROSA: '罗莎',
       CARL: '卡尔', BIBI: '比比', '8-BIT': '8比特', SANDY: '沙迪', BEA: '贝亚',
@@ -728,1035 +733,854 @@
       BUSTER: '巴斯特', CHESTER: '切斯特', GRAY: '戈雷', MANDY: '曼迪', 'R-T': 'R-T',
       WILLOW: '薇洛', MAISIE: '麦茜', HANK: '汉克', CORDELIUS: '科迪琉斯', DOUG: '道格',
       PEARL: '珀尔', CHUCK: '查克', CHARLIE: '查莉', MICO: '米科', KIT: '凯特',
-      'LARRY & LAWRIE': '拉里与劳里', MELODIE: '麦乐迪', ANGELO: '安吉洛', DRACO: '德拉科',
+      'LARRY & LAWRIE': '拉里劳里', MELODIE: '麦乐迪', ANGELO: '安吉洛', DRACO: '德拉科',
       LILY: '莉莉', BERRY: '拜瑞', CLANCY: '克兰西', MOE: '莫', KENJI: '健次',
       SHADE: '谢德', JUJU: '珠珠', MEEPLE: '米普尔', OLLIE: '奥利', FINX: '芬克斯',
       LUMI: '露米', JAE_YONG: '载勇', KAZE: '风',
     };
 
-    const FAME_ZH = {
-      Earth: '地球名望', Lunar: '月球名望', Martian: '火星名望',
-      Saturnian: '土星名望', Solar: '太阳名望', Meteoric: '流星名望', Alien: '外星名望',
-    };
+    let authMode = 'login';
+    let sessionToken = localStorage.getItem('bs_session_token') || '';
+    let sessionTag = localStorage.getItem('bs_session_tag') || '';
+    let isDemo = false;
+    let dashData = null;
+    let wrappedData = null;
+    const charts = {};
 
-    let state = {
-      player: null,
-      battlelog: [],
-      club: null,
-      totalGameBrawlers: null,
-      fetchedAt: null,
-    };
-
-    let currentSlide = 0;
-    let viewMode = 'story';
-    const TOTAL_SLIDES = 6;
-    const chartInstances = {};
-
-    function trBrawlerShort(name) {
-      if (!name) return '未知';
-      return BRAWLER_ZH[name.toUpperCase()] || name;
+    function trB(name) { return name ? (BRAWLER_ZH[String(name).toUpperCase()] || name) : '未知'; }
+    function trM(mode) { return MODE_ZH[mode] || mode || '未知模式'; }
+    function fmtNum(n) { return Number(n || 0).toLocaleString('zh-CN'); }
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
-
-    function trMode(mode) { return MODE_ZH[mode] || mode || '未知模式'; }
-
-    function trFame(name) {
-      if (!name) return '暂无名望';
-      for (const [k, v] of Object.entries(FAME_ZH)) {
-        if (name.toLowerCase().includes(k.toLowerCase())) return `${v} (${name})`;
-      }
-      return name;
-    }
-
-    function parseNameColor(hexStr) {
-      if (!hexStr) return '#ffffff';
-      const clean = hexStr.replace(/^0x/i, '');
-      if (clean.length === 8) return `#${clean.slice(2)}`;
-      if (clean.length === 6) return `#${clean}`;
-      return '#ffffff';
-    }
-
-    function formatNum(n) { return Number(n || 0).toLocaleString('zh-CN'); }
-
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    }
-
-    function showToast(msg) {
+    function toast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.add('show');
-      setTimeout(() => el.classList.remove('show'), 2400);
+      setTimeout(() => el.classList.remove('show'), 2600);
+    }
+    function setAlert(id, msg) {
+      const el = document.getElementById(id);
+      if (!msg) { el.style.display = 'none'; return; }
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function formatCstTime(iso) {
+      if (!iso) return '--:--';
+      const d = new Date(new Date(iso).getTime() + 8 * 3600 * 1000);
+      return d.toISOString().slice(11, 16);
     }
 
-    function showError(msg) {
-      const box = document.getElementById('errorBox');
-      box.textContent = msg;
-      box.style.display = 'block';
-    }
-    function hideError() { document.getElementById('errorBox').style.display = 'none'; }
-    function toggleJsonDrawer() {
-      const el = document.getElementById('jsonDrawer');
-      el.style.display = el.style.display === 'block' ? 'none' : 'block';
+    function formatHoursMin(sec) {
+      const h = Math.floor((sec || 0) / 3600);
+      const m = Math.round(((sec || 0) % 3600) / 60);
+      return h > 0 ? `${h} 小时 ${m} 分` : `${m} 分钟`;
     }
 
-    async function fetchPlayerReport(overrideTag) {
-      hideError();
-      const tag = (overrideTag || document.getElementById('tagInput').value || '').trim();
-      if (!tag) {
-        showError('请先输入你的荒野乱斗玩家标签（例如 #2PP）');
-        return;
+    // ---------- 顶部双模块切换 ----------
+    function switchMainModule(mod) {
+      document.getElementById('navRanked').classList.toggle('active', mod === 'ranked');
+      document.getElementById('navWrapped').classList.toggle('active', mod === 'wrapped');
+      document.getElementById('moduleRanked').classList.toggle('hidden', mod !== 'ranked');
+      document.getElementById('moduleWrapped').classList.toggle('hidden', mod !== 'wrapped');
+      if (mod === 'wrapped') {
+        if (sessionTag && !document.getElementById('wrappedTagInput').value) {
+          document.getElementById('wrappedTagInput').value = sessionTag;
+        }
+        if (isDemo) renderWrapped(buildDemoWrapped());
+        else if (!wrappedData && sessionTag) loadWrapped();
       }
+    }
 
-      const btn = document.getElementById('fetchBtn');
-      const oldText = btn.textContent;
-      btn.textContent = '抓取数据中...';
+    function switchRankedSub(sub) {
+      document.getElementById('subTabDaily').classList.toggle('active', sub === 'daily');
+      document.getElementById('subTabSeason').classList.toggle('active', sub === 'season');
+      document.getElementById('rankedSubDaily').classList.toggle('hidden', sub !== 'daily');
+      document.getElementById('rankedSubSeason').classList.toggle('hidden', sub !== 'season');
+    }
+
+    // ---------- 登录与绑定 ----------
+    function setAuthMode(mode) {
+      authMode = mode;
+      document.getElementById('btnModeLogin').className = mode === 'login' ? 'btn btn-primary' : 'btn btn-secondary';
+      document.getElementById('btnModeRegister').className = mode === 'register' ? 'btn btn-primary' : 'btn btn-secondary';
+      document.getElementById('authSubmitBtn').textContent = mode === 'login' ? '登录排位中心' : '验证标签并开启云端自动追踪';
+      document.getElementById('pinLabel').textContent = mode === 'login' ? '个人口令 PIN' : '设置你的专属口令 PIN（4~16 位，请牢记）';
+      setAlert('authAlert', '');
+    }
+
+    async function submitAuth() {
+      setAlert('authAlert', '');
+      const tag = document.getElementById('authTag').value.trim();
+      const pin = document.getElementById('authPin').value.trim();
+      if (!tag || !pin) { setAlert('authAlert', '请填写玩家标签和个人口令。'); return; }
+
+      const btn = document.getElementById('authSubmitBtn');
+      const old = btn.textContent;
       btn.disabled = true;
+      btn.textContent = authMode === 'register' ? '正在验证并首次抓库...' : '登录中...';
 
       try {
-        const resp = await fetch(`/api/brawl?tag=${encodeURIComponent(tag)}`);
+        const resp = await fetch('/api/brawl?action=auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: authMode, tag, pin }),
+        });
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.error || `请求失败 (${resp.status})`);
-        loadDataIntoApp(data);
-        // 更新地址栏方便直接收藏或分享
-        if (window.location.protocol !== 'file:') {
-          const clean = (data.player.tag || tag).replace(/^#/, '');
-          window.history.replaceState({}, '', `?tag=${encodeURIComponent(clean)}`);
-        }
-      } catch (err) {
+
+        isDemo = false;
+        sessionToken = data.token;
+        sessionTag = data.tag;
+        localStorage.setItem('bs_session_token', sessionToken);
+        localStorage.setItem('bs_session_tag', sessionTag);
+        toast(data.isNew ? '绑定成功！已完成首次战绩入库' : '登录成功！');
+        showLoggedInState();
+        await loadDashboard();
+      } catch (e) {
         if (window.location.protocol === 'file:') {
-          showError('当前为本地直接打开 HTML 文件，浏览器无法调用 /api/brawl 后端。请先点「预览完整示例」体验，或部署到 Vercel 后在线查询！');
+          setAlert('authAlert', '本地直接双击打开无法连接云端接口，请先点击下方「进入完整演示模式」体验，或部署到 Vercel 后使用。');
         } else {
-          showError(err.message || '抓取失败，请检查 Vercel 环境变量 BRAWL_API_KEY。');
+          setAlert('authAlert', e.message);
         }
       } finally {
-        btn.textContent = oldText;
         btn.disabled = false;
+        btn.textContent = old;
       }
     }
 
-    function loadFromJson() {
-      hideError();
-      const raw = document.getElementById('jsonInput').value.trim();
-      if (!raw) { showError('请先粘贴 JSON 内容。'); return; }
+    function showLoggedInState() {
+      document.getElementById('authSection').classList.add('hidden');
+      document.getElementById('rankedDashboard').classList.remove('hidden');
+      document.getElementById('demoPill').classList.toggle('hidden', !isDemo);
+      document.getElementById('topUserArea').innerHTML = `
+        <span style="color:var(--gold); font-weight:800;">${esc(sessionTag)}</span>
+        ${isDemo ? '<button class="btn btn-secondary btn-sm" onclick="logout()">退出演示</button>' : ''}
+      `;
+    }
+
+    function logout() {
+      isDemo = false;
+      sessionToken = '';
+      sessionTag = '';
+      dashData = null;
+      wrappedData = null;
+      localStorage.removeItem('bs_session_token');
+      localStorage.removeItem('bs_session_tag');
+      document.getElementById('rankedDashboard').classList.add('hidden');
+      document.getElementById('authSection').classList.remove('hidden');
+      document.getElementById('topUserArea').innerHTML = `<button class="btn btn-secondary btn-sm" onclick="enterDemoMode()">演示体验</button>`;
+      toast('已退出登录');
+    }
+
+    // ---------- 每日排位看板加载与渲染 ----------
+    async function loadDashboard(overrideDate) {
+      if (isDemo) {
+        renderDashboard(buildDemoDashboard(overrideDate));
+        return;
+      }
+      if (!sessionToken) return;
+      const dateParam = overrideDate || document.getElementById('datePicker').value || '';
+      const scope = document.getElementById('scopeSelect').value || 'ranked';
       try {
-        const parsed = JSON.parse(raw);
-        if (parsed.player) {
-          loadDataIntoApp(parsed);
-        } else if (parsed.tag && parsed.brawlers) {
-          loadDataIntoApp({ player: parsed, battlelog: [], club: null, totalGameBrawlers: null, fetchedAt: new Date().toISOString() });
-        } else {
-          throw new Error('JSON 结构不符合官方 player 数据格式');
-        }
+        const qs = new URLSearchParams({ action: 'dashboard', scope });
+        if (dateParam) qs.set('date', dateParam);
+        const resp = await fetch(`/api/brawl?${qs.toString()}`, {
+          headers: { Authorization: `Bearer ${sessionToken}` },
+        });
+        const data = await resp.json();
+        if (resp.status === 401) { logout(); return; }
+        if (!resp.ok) throw new Error(data.error || '加载失败');
+        dashData = data;
+        renderDashboard(data);
       } catch (e) {
-        showError(`JSON 解析失败：${e.message}`);
+        toast(`加载失败：${e.message}`);
       }
     }
 
-    function loadDataIntoApp(payload) {
-      state = {
-        player: payload.player,
-        battlelog: Array.isArray(payload.battlelog) ? payload.battlelog : [],
-        club: payload.club || null,
-        totalGameBrawlers: payload.totalGameBrawlers || null,
-        fetchedAt: payload.fetchedAt || new Date().toISOString(),
-      };
-
-      document.getElementById('landingView').style.display = 'none';
-      document.getElementById('appView').style.display = 'block';
-      document.getElementById('fetchedAtLabel').textContent = `数据时间：${new Date(state.fetchedAt).toLocaleString('zh-CN')}`;
-
-      renderWrappedAndPoster();
-      renderDashboard();
-      renderBrawlerTable();
-      renderBattlelog();
-
-      currentSlide = 0;
-      setViewMode('story');
-      switchTab('wrapped');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function switchTab(tabName) {
-      document.querySelectorAll('.top-bar .nav-tab').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.tab === tabName);
-      });
-      document.querySelectorAll('.tab-panel').forEach((panel) => {
-        panel.classList.toggle('active', panel.id === `tab-${tabName}`);
-      });
-      if (tabName === 'dashboard') {
-        // 确保隐藏容器切换到可见后图表正确自适应尺寸
-        setTimeout(() => renderCharts(), 50);
+    async function manualSync() {
+      if (isDemo) { toast('演示模式下无需同步，真实上线后点击即可实时入库！'); return; }
+      const btn = document.getElementById('syncNowBtn');
+      btn.disabled = true;
+      btn.textContent = '同步中...';
+      try {
+        const resp = await fetch('/api/brawl?action=sync', {
+          headers: { Authorization: `Bearer ${sessionToken}` },
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || '同步失败');
+        toast(`同步完成！拉取 ${data.syncedBattles} 场对局并更新快照`);
+        await loadDashboard();
+      } catch (e) {
+        toast(`同步失败：${e.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '↻ 立即同步战绩';
       }
     }
 
-    function computePersona(stats) {
-      const { ratio3v3, highestTrophies, peakElo, hyperCount, maxStreak, winRate, totalWins } = stats;
-      if (peakElo >= 10000 || highestTrophies >= 80000) {
-        return { title: '🏆 赛场统治者 · 顶级战神', desc: '无论是杯数沉淀还是高端排位强度，你都已经站在金字塔尖。对你来说，上分不是运气，是肌肉记忆。' };
-      }
-      if (ratio3v3 >= 0.85 && totalWins >= 5000) {
-        return { title: '⚔️ 3v3 绝对核心 · 团队引擎', desc: `超过 ${(ratio3v3 * 100).toFixed(0)}% 的胜场来自 3v3 竞技模式。相比荒野决斗的勾心斗角，你更相信正面运营与精准走位。` };
-      }
-      if (hyperCount >= 45) {
-        return { title: '🟣 极限充能收藏家 · 练度拉满', desc: `手握 ${hyperCount} 个极限充能，BP 池深不可测。不管版本怎么更迭，你永远拿得出最顺手的版本答案。` };
-      }
-      if (maxStreak >= 20) {
-        return { title: '🔥 连胜收割机 · 手感发烫', desc: `打出过最高 ${maxStreak} 连胜的恐怖纪录！只要进入心流状态，对面三个人加起来都拦不住你。` };
-      }
-      if (ratio3v3 < 0.45) {
-        return { title: '🐺 荒野独行侠 · 决斗大师', desc: '毒圈是你最熟悉的战场。相比依赖随机路人队友，你更喜欢靠个人意识与细节把控全局。' };
-      }
-      if (winRate !== null && winRate >= 65) {
-        return { title: '⚡ 近期状态爆棚 · 上分机器', desc: `近期 25 场胜率高达 ${winRate.toFixed(0)}%，当前手感滚烫，趁热冲一波排位再合适不过！` };
-      }
-      return { title: '🌟 全能乱斗常青树', desc: '3v3 配合与单双排游刃有余，英雄池均衡扎实。2026 这一年，荒野乱斗的每一张地图都留下了你的高光瞬间。' };
+    function shiftDate(deltaDays) {
+      const cur = document.getElementById('datePicker').value || dashData?.todayCst || new Date().toISOString().slice(0, 10);
+      const d = new Date(`${cur}T12:00:00Z`);
+      d.setUTCDate(d.getUTCDate() + deltaDays);
+      loadDashboard(d.toISOString().slice(0, 10));
     }
 
-    function analyzeBattlelog(playerTag, logs) {
-      if (!Array.isArray(logs) || logs.length === 0) return null;
-      let wins = 0, losses = 0, draws = 0, mvpCount = 0, netTrophies = 0;
-      const modeStats = {};
-      const brawlerCount = {};
-      const teammateCount = {};
-      const recentDots = [];
+    function renderDashboard(data) {
+      dashData = data;
+      const p = data.profile;
+      const ds = data.daySummary;
 
-      const normTag = (t) => (t || '').toUpperCase().replace(/^#/, '');
-      const myTag = normTag(playerTag);
+      document.getElementById('dashAvatar').src = `https://cdn.brawlify.com/profile-icons/regular/${p.iconId || 28000000}.png`;
+      document.getElementById('dashName').textContent = p.name || p.tag;
+      document.getElementById('dashTag').textContent = p.tag;
+      document.getElementById('dashMeta').textContent =
+        `当前总杯 ${fmtNum(p.lastTrophies)} · 排位 ${p.lastRankedName || '未知'}${p.lastRankedElo ? ` (${p.lastRankedElo}分)` : ''} · 上次同步 ${p.lastSyncAt ? new Date(p.lastSyncAt).toLocaleString('zh-CN') : '-'}`;
 
-      for (const item of logs) {
-        const b = item.battle || {};
-        const mode = item.event?.mode || b.mode || 'unknown';
-        if (!modeStats[mode]) modeStats[mode] = { total: 0, wins: 0, losses: 0 };
-        modeStats[mode].total++;
+      document.getElementById('datePicker').value = data.selectedDate;
 
-        if (typeof b.trophyChange === 'number') netTrophies += b.trophyChange;
-
-        let outcome = 'draw';
-        if (b.result === 'victory') { wins++; modeStats[mode].wins++; outcome = 'win'; }
-        else if (b.result === 'defeat') { losses++; modeStats[mode].losses++; outcome = 'loss'; }
-        else if (typeof b.rank === 'number') {
-          if (b.rank <= 4) { wins++; modeStats[mode].wins++; outcome = 'win'; }
-          else { losses++; modeStats[mode].losses++; outcome = 'loss'; }
-        } else {
-          draws++;
-        }
-        recentDots.push(outcome);
-
-        if (b.starPlayer && normTag(b.starPlayer.tag) === myTag) mvpCount++;
-
-        if (Array.isArray(b.teams)) {
-          for (const team of b.teams) {
-            if (team.some((p) => normTag(p.tag) === myTag)) {
-              for (const p of team) {
-                if (normTag(p.tag) === myTag) {
-                  const bn = p.brawler?.name;
-                  if (bn) brawlerCount[bn] = (brawlerCount[bn] || 0) + 1;
-                } else if (p.tag) {
-                  const key = `${p.name || p.tag} (${p.tag})`;
-                  teammateCount[key] = (teammateCount[key] || 0) + 1;
-                }
-              }
-            }
-          }
-        } else if (Array.isArray(b.players)) {
-          const me = b.players.find((p) => normTag(p.tag) === myTag);
-          if (me?.brawler?.name) brawlerCount[me.brawler.name] = (brawlerCount[me.brawler.name] || 0) + 1;
-        }
+      // 快捷日期条
+      const strip = document.getElementById('activeDatesStrip');
+      const dates = data.activeDates || [];
+      if (!dates.some((x) => x.date === data.todayCst)) {
+        dates.unshift({ date: data.todayCst, total: 0, wins: 0, losses: 0 });
       }
-
-      const decided = wins + losses;
-      const winRate = decided > 0 ? (wins / decided) * 100 : 0;
-      const topModeEntry = Object.entries(modeStats).sort((a, b) => b[1].total - a[1].total)[0] || ['unknown', { total: 0 }];
-      const topBrawlerEntry = Object.entries(brawlerCount).sort((a, b) => b[1] - a[1])[0] || ['-', 0];
-      const bestMate = Object.entries(teammateCount).sort((a, b) => b[1] - a[1])[0] || null;
-
-      return {
-        total: logs.length, wins, losses, draws, winRate, mvpCount, netTrophies,
-        modeStats,
-        topMode: trMode(topModeEntry[0]), topModeCount: topModeEntry[1].total,
-        topBrawler: trBrawlerShort(topBrawlerEntry[0]), topBrawlerCount: topBrawlerEntry[1],
-        bestMate: bestMate && bestMate[1] >= 2 ? { label: bestMate[0], count: bestMate[1] } : null,
-        recentDots,
-      };
-    }
-
-    function renderWrappedAndPoster() {
-      const player = state.player;
-      const brawlers = Array.isArray(player.brawlers) ? player.brawlers : [];
-      const v3 = player['3vs3Victories'] || 0;
-      const solo = player.soloVictories || 0;
-      const duo = player.duoVictories || 0;
-      const totalWins = v3 + solo + duo;
-      const ratio3v3 = totalWins > 0 ? v3 / totalWins : 0;
-
-      const sortedByBest = [...brawlers].sort((a, b) => (b.highestTrophies - a.highestTrophies) || (b.trophies - a.trophies));
-      const top3 = sortedByBest.slice(0, 3);
-      const lowestBrawler = [...brawlers].sort((a, b) => a.trophies - b.trophies)[0];
-      const streakKing = [...brawlers].sort((a, b) => (b.maxWinStreak || 0) - (a.maxWinStreak || 0))[0];
-
-      const maxPowerCount = brawlers.filter((b) => b.power >= 11).length;
-      const tier1kCount = brawlers.filter((b) => (b.highestTrophies || 0) >= 1000).length;
-      const hyperCount = brawlers.reduce((acc, b) => acc + (Array.isArray(b.hyperCharges) ? b.hyperCharges.length : 0), 0);
-      const spCount = brawlers.reduce((acc, b) => acc + (Array.isArray(b.starPowers) ? b.starPowers.length : 0), 0);
-      const gadgetCount = brawlers.reduce((acc, b) => acc + (Array.isArray(b.gadgets) ? b.gadgets.length : 0), 0);
-      const avgTrophies = brawlers.length ? Math.round((player.trophies || 0) / brawlers.length) : 0;
-
-      const startInput = parseInt(document.getElementById('startTrophiesInput').value, 10);
-      const trophyDelta = !isNaN(startInput) && startInput > 0 ? (player.trophies || 0) - startInput : null;
-
-      const peakElo = player.highestAllTimeRankedElo || player.highestSeasonRankedElo || player.rankedElo || 0;
-      const peakRankName = player.highestAllTimeRankedRankName || player.highestSeasonRankedRankName || player.rankedRankName || '暂无公开排位记录';
-      const seasonRankName = player.highestSeasonRankedRankName || player.rankedRankName || '-';
-      const seasonElo = player.highestSeasonRankedElo || player.rankedElo || 0;
-
-      const logStats = analyzeBattlelog(player.tag, state.battlelog);
-      const persona = computePersona({
-        ratio3v3, highestTrophies: player.highestTrophies || 0, peakElo, hyperCount,
-        maxStreak: streakKing?.maxWinStreak || 0, winRate: logStats ? logStats.winRate : null, totalWins,
-      });
-
-      const iconId = player.icon?.id || 28000000;
-      const avatarUrl = `https://cdn.brawlify.com/profile-icons/regular/${iconId}.png`;
-      const nameColor = parseNameColor(player.nameColor);
-
-      document.getElementById('slide1Content').innerHTML = `
-        <div class="player-head">
-          <div class="avatar-wrap">
-            <img src="${avatarUrl}" alt="avatar" crossorigin="anonymous" onerror="this.style.display='none'; this.parentElement.textContent='★';" />
-          </div>
-          <div>
-            <div class="player-name" style="color:${nameColor}">${escapeHtml(player.name || '未知玩家')}</div>
-            <div class="player-meta">
-              <span class="meta-tag">${escapeHtml(player.tag || '')}</span>
-              <span class="meta-tag">战队：${escapeHtml(player.club?.name || '暂无战队')}</span>
-              ${player.fameTierName ? `<span class="meta-tag">${escapeHtml(trFame(player.fameTierName))}</span>` : ''}
-            </div>
-          </div>
+      strip.innerHTML = dates.map((d) => `
+        <div class="date-chip ${d.date === data.selectedDate ? 'active' : ''}" onclick="loadDashboard('${d.date}')">
+          <div>${d.date === data.todayCst ? '今天' : d.date.slice(5)}</div>
+          <div style="font-size:11px; opacity:0.85;">${d.total}局 · ${d.wins}胜${d.losses}负</div>
         </div>
-        <div class="stat-grid">
-          <div class="stat-box">
-            <div class="stat-label">当前总杯数</div>
-            <div class="stat-val gold">${formatNum(player.trophies)}</div>
-            <div class="stat-sub">${trophyDelta !== null ? `较年初估算 ${trophyDelta >= 0 ? '+' : ''}${formatNum(trophyDelta)} 杯` : `单英雄均杯 ${formatNum(avgTrophies)}`}</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">历史最高总杯数</div>
-            <div class="stat-val cyan">${formatNum(player.highestTrophies)}</div>
-            <div class="stat-sub">生涯巅峰印记</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">累计总胜场</div>
-            <div class="stat-val">${formatNum(totalWins)}</div>
-            <div class="stat-sub">估算约投入 ${Math.round((totalWins * 2 * 2.3) / 60)} 小时</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">总声望 / 千杯英雄</div>
-            <div class="stat-val hyper">${player.totalPrestigeLevel ? `Lv.${player.totalPrestigeLevel}` : `${tier1kCount} 位`}</div>
-            <div class="stat-sub">${player.totalPrestigeLevel ? `千杯英雄共 ${tier1kCount} 位` : '历史最高 ≥ 1000 杯'}</div>
-          </div>
+      `).join('');
+
+      // 当日核心 KPI（00:00-24:00）
+      const eloVal = ds.eloDelta === null || ds.eloDelta === undefined
+        ? '待记录'
+        : `${ds.eloDelta >= 0 ? '+' : ''}${ds.eloDelta} 分`;
+      const eloClass = ds.eloDelta === null ? '' : (ds.eloDelta >= 0 ? 'c-green' : 'c-rose');
+
+      document.getElementById('dailyKpiGrid').innerHTML = `
+        <div class="stat-box">
+          <div class="stat-label">${data.scope === 'ranked' ? '当日排位总局数' : '当日全部对局'}</div>
+          <div class="stat-val c-cyan">${ds.total} 局</div>
+          <div class="stat-sub">${ds.wins} 胜 · ${ds.losses} 负${ds.draws ? ` · ${ds.draws} 平` : ''}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">当日胜率</div>
+          <div class="stat-val ${ds.winRate >= 50 ? 'c-green' : 'c-rose'}">${ds.winRate}%</div>
+          <div class="stat-sub">全场最佳 MVP：${ds.mvpCount} 次</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">排位分净变化 ${ds.isEloOverridden ? '(已校准)' : ''}</div>
+          <div class="stat-val ${eloClass}">${eloVal}</div>
+          <div class="stat-sub">${ds.startElo !== null && ds.endElo !== null ? `${ds.startElo} → ${ds.endElo} ELO` : '可点下方手动校准当日分差'}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">当日实战耗时</div>
+          <div class="stat-val c-gold">${formatHoursMin(ds.durationSeconds)}</div>
+          <div class="stat-sub">统计区间：00:00 – 24:00</div>
         </div>
       `;
 
-      const p3 = totalWins ? (v3 / totalWins) * 100 : 33;
-      const ps = totalWins ? (solo / totalWins) * 100 : 33;
-      const pd = totalWins ? (duo / totalWins) * 100 : 34;
+      document.getElementById('dailyNotePreview').textContent =
+        ds.note || '暂无备注（如某天排位分没自动抓到差值，可点右侧校准或写复盘日记）';
 
-      document.getElementById('slide2Content').innerHTML = `
-        <div class="stat-grid">
-          <div class="stat-box">
-            <div class="stat-label">历史最高排位段位</div>
-            <div class="stat-val gold" style="font-size:19px;">${escapeHtml(peakRankName)}</div>
-            <div class="stat-sub">${peakElo ? `巅峰 ELO：${formatNum(peakElo)}` : '暂无排位数据'}</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">本季最高排位</div>
-            <div class="stat-val cyan" style="font-size:19px;">${escapeHtml(seasonRankName)}</div>
-            <div class="stat-sub">${seasonElo ? `赛季峰值：${formatNum(seasonElo)} ELO` : '继续冲分'}</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">3v3 竞技胜场</div>
-            <div class="stat-val">${formatNum(v3)}</div>
-            <div class="stat-sub">占比 ${p3.toFixed(1)}%</div>
-          </div>
-        </div>
-        <div class="bar-track">
-          <div style="width:${p3}%; background:var(--cyan);"></div>
-          <div style="width:${ps}%; background:var(--gold);"></div>
-          <div style="width:${pd}%; background:var(--hyper);"></div>
-        </div>
-        <div class="bar-legend">
-          <span><i class="dot" style="background:var(--cyan);"></i>3v3：${formatNum(v3)} (${p3.toFixed(1)}%)</span>
-          <span><i class="dot" style="background:var(--gold);"></i>单人决斗：${formatNum(solo)} (${ps.toFixed(1)}%)</span>
-          <span><i class="dot" style="background:var(--hyper);"></i>双人决斗：${formatNum(duo)} (${pd.toFixed(1)}%)</span>
-        </div>
-        <div class="persona-box">
-          <div class="persona-title">${persona.title}</div>
-          <div class="persona-desc">${persona.desc}</div>
-        </div>
+      // 当日英雄 & 队友小卡片
+      const bHtml = (ds.topBrawlers || []).length
+        ? ds.topBrawlers.map((b) => `<div class="row-between" style="font-size:13px; padding:5px 0; border-bottom:1px solid rgba(255,255,255,0.05);"><span>${esc(trB(b.name))}</span><span style="color:var(--text-sub);">${b.games}局 · <strong style="color:${b.winRate>=50?'var(--green)':'var(--rose)'}">${b.winRate}%</strong></span></div>`).join('')
+        : '<div style="font-size:12px; color:var(--text-sub);">当天暂无对局记录</div>';
+      const mHtml = (ds.topTeammates || []).length
+        ? ds.topTeammates.map((m) => `<div class="row-between" style="font-size:13px; padding:5px 0; border-bottom:1px solid rgba(255,255,255,0.05);"><span>${esc(m.name)}</span><span style="color:var(--text-sub);">${m.games}局 · <strong style="color:${m.winRate>=50?'var(--green)':'var(--rose)'}">${m.winRate}%</strong></span></div>`).join('')
+        : '<div style="font-size:12px; color:var(--text-sub);">当天以单排路人为主</div>';
+
+      document.getElementById('dailyMiniSummary').innerHTML = `
+        <div class="chart-box"><div style="font-size:13px; font-weight:800; margin-bottom:8px;">当日出战英雄</div>${bHtml}</div>
+        <div class="chart-box"><div style="font-size:13px; font-weight:800; margin-bottom:8px;">当日同队队友</div>${mHtml}</div>
       `;
 
-      document.getElementById('slide3Content').innerHTML = `
-        <div class="brawler-grid">
-          ${top3.map((b, idx) => {
-            const imgUrl = `https://cdn.brawlify.com/brawlers/borderless/${b.id}.png`;
-            const hasHyper = Array.isArray(b.hyperCharges) && b.hyperCharges.length > 0;
-            return `
-              <div class="brawler-item ${idx === 0 ? 'rank-1' : ''}">
-                <img class="brawler-img" src="${imgUrl}" alt="${escapeHtml(b.name)}" crossorigin="anonymous" onerror="this.style.visibility='hidden';" />
-                <div>
-                  <div style="font-size:11px; color:${idx === 0 ? 'var(--gold)' : 'var(--text-sub)'}; font-weight:700;">TOP ${idx + 1} 本命</div>
-                  <div class="brawler-name">${escapeHtml(trBrawlerShort(b.name))}</div>
-                  <div class="brawler-stats">
-                    最高 <strong style="color:#fff">${formatNum(b.highestTrophies)}</strong> 杯 · 当前 ${formatNum(b.trophies)} 杯<br/>
-                    战力 Lv.${b.power} ${hasHyper ? '· 🟣 极限充能' : ''} ${b.maxWinStreak ? `· ${b.maxWinStreak} 连胜` : ''}
-                  </div>
+      // 当日逐局日志列表
+      document.getElementById('dailyLogTitle').textContent = `${data.selectedDate} 对局流水（北京时间）`;
+      document.getElementById('dailyLogCount').textContent = `共 ${data.dayBattles.length} 场`;
+
+      const listEl = document.getElementById('dailyBattleList');
+      if (!data.dayBattles.length) {
+        listEl.innerHTML = `<div style="padding:24px; text-align:center; color:var(--text-sub); font-size:13px;">
+          ${data.selectedDate} 暂无${data.scope === 'ranked' ? '排位赛' : ''}入库记录。<br/>刚打完比赛可以点右上角「立即同步战绩」，或者切换上方日期查看其他天！
+        </div>`;
+      } else {
+        listEl.innerHTML = data.dayBattles.map((b) => {
+          const isWin = b.result === 'victory';
+          const mates = Array.isArray(b.teammates) && b.teammates.length
+            ? b.teammates.map((m) => `${esc(m.name)}(${esc(trB(m.brawler))})`).join(' / ')
+            : '单排';
+          return `
+            <div class="log-item ${b.result}">
+              <div class="log-meta">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span style="font-weight:800; color:var(--text-sub); font-size:12px;">${formatCstTime(b.battle_time)}</span>
+                  <span class="badge ${b.is_ranked ? 'badge-ranked' : 'badge-ladder'}">${b.is_ranked ? '排位赛' : '杯赛/其他'}</span>
+                  <strong>${esc(trM(b.mode))}</strong>
+                  <span style="font-size:12px; color:var(--text-sub);">· ${esc(b.map)}</span>
                 </div>
-              </div>`;
-          }).join('')}
-        </div>
-        <div class="fun-row">
-          <div class="stat-box">
-            <div class="stat-label">🔥 最长连胜之王</div>
-            <div class="stat-val gold" style="font-size:19px;">${streakKing ? escapeHtml(trBrawlerShort(streakKing.name)) : '-'}</div>
-            <div class="stat-sub">${streakKing?.maxWinStreak ? `历史最高 ${streakKing.maxWinStreak} 连胜` : '暂无连胜记录'}</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">🪑 冷板凳荣誉得主</div>
-            <div class="stat-val" style="font-size:19px; color:#cbd5e1;">${lowestBrawler ? escapeHtml(trBrawlerShort(lowestBrawler.name)) : '-'}</div>
-            <div class="stat-sub">${lowestBrawler ? `目前仅 ${formatNum(lowestBrawler.trophies)} 杯，明年记得带 TA 出场` : '-'}</div>
-          </div>
-        </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  ${b.is_star_player ? '<span class="badge badge-mvp">⭐ MVP</span>' : ''}
+                  <span class="badge ${isWin ? 'badge-win' : 'badge-loss'}">${isWin ? '胜利' : (b.result === 'defeat' ? '失败' : '平局')}${typeof b.trophy_change === 'number' ? ` ${b.trophy_change>=0?'+':''}${b.trophy_change}杯` : ''}</span>
+                </div>
+              </div>
+              <div class="log-detail">
+                <span>使用：<strong style="color:var(--gold);">${esc(trB(b.brawler_name))}</strong></span>
+                <span>队友：${mates}</span>
+                <span>耗时：${b.duration || 120}s</span>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      // 渲染赛季报告子页
+      const cs = data.currentSeason;
+      document.getElementById('curSeasonTitle').textContent = `${cs.seasonKey.replace('-', '年')}月 排位赛季（进行中）`;
+      document.getElementById('curSeasonKpis').innerHTML = `
+        <div class="stat-box"><div class="stat-label">本季已记录排位</div><div class="stat-val c-cyan">${cs.total} 局</div><div class="stat-sub">${cs.wins} 胜 · ${cs.losses} 负</div></div>
+        <div class="stat-box"><div class="stat-label">本季排位胜率</div><div class="stat-val ${cs.winRate>=50?'c-green':'c-rose'}">${cs.winRate}%</div><div class="stat-sub">实时累计</div></div>
+        <div class="stat-box"><div class="stat-label">本季最常用英雄</div><div class="stat-val c-gold" style="font-size:18px;">${cs.topBrawlers[0] ? esc(trB(cs.topBrawlers[0].name)) : '-'}</div><div class="stat-sub">${cs.topBrawlers[0] ? `${cs.topBrawlers[0].games}局 · ${cs.topBrawlers[0].winRate}%胜率` : '等待数据'}</div></div>
+        <div class="stat-box"><div class="stat-label">本季最佳排位搭子</div><div class="stat-val c-hyper" style="font-size:18px;">${cs.topTeammates[0] ? esc(cs.topTeammates[0].name) : '单排战神'}</div><div class="stat-sub">${cs.topTeammates[0] ? `同队 ${cs.topTeammates[0].games} 局 (${cs.topTeammates[0].winRate}%)` : '暂无固定队友'}</div></div>
       `;
 
-      const maxRate = brawlers.length ? ((maxPowerCount / brawlers.length) * 100).toFixed(0) : 0;
-      const totalStr = state.totalGameBrawlers ? `${brawlers.length} / ${state.totalGameBrawlers}` : `${brawlers.length} 位`;
-      document.getElementById('slide4Content').innerHTML = `
-        <div class="stat-grid">
-          <div class="stat-box">
-            <div class="stat-label">英雄图鉴进度</div>
-            <div class="stat-val cyan">${totalStr}</div>
-            <div class="stat-sub">单英雄均杯 ${formatNum(avgTrophies)}</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">满级战力 (Lv.11)</div>
-            <div class="stat-val gold">${maxPowerCount} 位</div>
-            <div class="stat-sub">满级覆盖率 ${maxRate}%</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">极限充能 (Hypercharge)</div>
-            <div class="stat-val hyper">${hyperCount} 个</div>
-            <div class="stat-sub">核心紫光武装</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">星徽之力 / 随身妙具</div>
-            <div class="stat-val">${spCount} / ${gadgetCount}</div>
-            <div class="stat-sub">历史千杯英雄：${tier1kCount} 位</div>
-          </div>
-        </div>
-      `;
-
-      if (logStats) {
-        const dotsHtml = logStats.recentDots.map((r) => `<span class="form-dot ${r}">${r === 'win' ? '胜' : (r === 'loss' ? '负' : '平')}</span>`).join('');
-        document.getElementById('slide5Content').innerHTML = `
-          <div class="stat-grid">
-            <div class="stat-box">
-              <div class="stat-label">近期 ${logStats.total} 场胜率</div>
-              <div class="stat-val ${logStats.winRate >= 55 ? 'green' : 'gold'}">${logStats.winRate.toFixed(1)}%</div>
-              <div class="stat-sub">${logStats.wins} 胜 · ${logStats.losses} 负 · 净杯 ${logStats.netTrophies >= 0 ? '+' : ''}${logStats.netTrophies}</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-label">全场最佳 (Star Player)</div>
-              <div class="stat-val cyan">${logStats.mvpCount} 次</div>
-              <div class="stat-sub">MVP 率 ${((logStats.mvpCount / logStats.total) * 100).toFixed(0)}%</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-label">最常打模式</div>
-              <div class="stat-val" style="font-size:19px;">${escapeHtml(logStats.topMode)}</div>
-              <div class="stat-sub">出战 ${logStats.topModeCount} 场</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-label">近期最顺手英雄</div>
-              <div class="stat-val hyper" style="font-size:19px;">${escapeHtml(logStats.topBrawler)}</div>
-              <div class="stat-sub">${logStats.bestMate ? `最佳拍档：${escapeHtml(logStats.bestMate.label.split(' ')[0])} (${logStats.bestMate.count}场)` : `出战 ${logStats.topBrawlerCount} 场`}</div>
-            </div>
-          </div>
-          <div style="margin-top:14px; font-size:12px; color:var(--text-sub);">近期走势（左为最新一局）：</div>
-          <div class="form-dots">${dotsHtml}</div>
-        `;
+      const srEl = document.getElementById('seasonReportsList');
+      const reports = data.seasonReports || [];
+      if (!reports.length) {
+        srEl.innerHTML = `<p style="font-size:13px; color:var(--text-sub);">还没有已归档的历史赛季报告日志。每到月底换赛季会自动归档上月数据，你也可以点上方按钮手动生成一份！</p>`;
       } else {
-        document.getElementById('slide5Content').innerHTML = `<p style="color:var(--text-sub); font-size:14px;">暂无近期对局记录。</p>`;
+        srEl.innerHTML = reports.map((r) => {
+          const topB = (r.top_brawlers || []).slice(0, 3).map((b) => `${trB(b.name)}(${b.games}局 ${b.winRate}%)`).join('、') || '-';
+          const topM = (r.top_teammates || []).slice(0, 2).map((m) => `${m.name}(${m.games}局 ${m.winRate}%)`).join('、') || '单排为主';
+          const bestMap = (r.best_maps || [])[0];
+          const worstMap = (r.worst_maps || [])[0];
+          return `
+            <div class="season-card">
+              <div class="row-between" style="margin-bottom:10px;">
+                <div>
+                  <span class="badge badge-ranked" style="margin-right:6px;">${esc(r.season_key)}</span>
+                  <strong style="font-size:16px;">${esc(r.season_title)}</strong>
+                </div>
+                <span style="font-size:12px; color:var(--gold); font-weight:800;">
+                  ${esc(r.peak_rank_name || '')} ${r.peak_elo ? `最高 ${r.peak_elo} 分` : ''}
+                </span>
+              </div>
+              <div class="stat-grid" style="margin-bottom:10px;">
+                <div class="stat-box" style="padding:10px;"><div class="stat-label">总场次 / 胜率</div><div class="stat-val" style="font-size:16px;">${r.total_matches} 局 · <span class="${r.win_rate>=50?'c-green':'c-rose'}">${r.win_rate}%</span></div></div>
+                <div class="stat-box" style="padding:10px;"><div class="stat-label">赛季净分</div><div class="stat-val" style="font-size:16px;">${r.net_elo !== null && r.net_elo !== undefined ? `${r.net_elo>=0?'+':''}${r.net_elo} 分` : '-'}</div></div>
+                <div class="stat-box" style="padding:10px;"><div class="stat-label">胜率最高神图</div><div class="stat-val" style="font-size:14px;">${bestMap ? `${esc(bestMap.map)} (${bestMap.winRate}%)` : '-'}</div></div>
+                <div class="stat-box" style="padding:10px;"><div class="stat-label">最坑克星图</div><div class="stat-val" style="font-size:14px;">${worstMap ? `${esc(worstMap.map)} (${worstMap.winRate}%)` : '-'}</div></div>
+              </div>
+              <div style="font-size:12px; color:#cbd5e1; line-height:1.8;">
+                <div><strong>上分主力：</strong>${esc(topB)}</div>
+                <div><strong>排位搭子：</strong>${esc(topM)}</div>
+                ${r.notes ? `<div style="color:var(--gold); margin-top:4px;"><strong>赛季复盘：</strong>${esc(r.notes)}</div>` : ''}
+              </div>
+            </div>`;
+        }).join('');
       }
-
-      const top1 = top3[0];
-      const top1Img = top1 ? `https://cdn.brawlify.com/brawlers/borderless/${top1.id}.png` : '';
-      document.getElementById('posterTarget').innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-          <span style="font-size:11px; font-weight:800; letter-spacing:1.4px; color:var(--gold);">BRAWL WRAPPED 2026</span>
-          <span style="font-size:11px; color:var(--text-sub);">${escapeHtml(player.tag || '')}</span>
-        </div>
-        <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
-          <div class="avatar-wrap" style="width:58px; height:58px; border-radius:15px;">
-            <img src="${avatarUrl}" alt="avatar" crossorigin="anonymous" onerror="this.style.display='none'; this.parentElement.textContent='★';" />
-          </div>
-          <div>
-            <div style="font-size:21px; font-weight:900; color:${nameColor};">${escapeHtml(player.name || '')}</div>
-            <div style="font-size:12px; color:var(--text-sub);">${escapeHtml(player.club?.name || '独行乱斗家')}</div>
-          </div>
-        </div>
-        <div style="padding:11px 14px; border-radius:13px; background:rgba(184,77,255,0.16); border:1px solid rgba(184,77,255,0.35); margin-bottom:14px;">
-          <div style="font-size:11px; color:#d8b4fe;">2026 年度玩家称号</div>
-          <div style="font-size:16px; font-weight:800; margin-top:2px;">${persona.title}</div>
-        </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:14px;">
-          <div class="stat-box" style="padding:11px;">
-            <div class="stat-label">最高总杯数</div>
-            <div class="stat-val gold" style="font-size:19px;">${formatNum(player.highestTrophies)}</div>
-          </div>
-          <div class="stat-box" style="padding:11px;">
-            <div class="stat-label">3v3 胜场</div>
-            <div class="stat-val cyan" style="font-size:19px;">${formatNum(v3)}</div>
-          </div>
-          <div class="stat-box" style="padding:11px;">
-            <div class="stat-label">巅峰排位</div>
-            <div class="stat-val" style="font-size:14px;">${escapeHtml(peakRankName)}</div>
-          </div>
-          <div class="stat-box" style="padding:11px;">
-            <div class="stat-label">满级 / 极限充能</div>
-            <div class="stat-val hyper" style="font-size:17px;">${maxPowerCount} / ${hyperCount}</div>
-          </div>
-        </div>
-        ${top1 ? `
-        <div style="display:flex; align-items:center; justify-content:space-between; background:rgba(255,255,255,0.05); border-radius:13px; padding:11px 13px;">
-          <div>
-            <div style="font-size:11px; color:var(--gold); font-weight:700;">年度第一本命</div>
-            <div style="font-size:17px; font-weight:800; margin-top:2px;">${escapeHtml(trBrawlerShort(top1.name))}</div>
-            <div style="font-size:12px; color:var(--text-sub);">最高 ${formatNum(top1.highestTrophies)} 杯 · 最高连胜 ${streakKing?.maxWinStreak || 0}</div>
-          </div>
-          <img src="${top1Img}" alt="" crossorigin="anonymous" style="width:56px; height:56px; object-fit:contain;" onerror="this.style.display='none';" />
-        </div>` : ''}
-        <div class="poster-footer">
-          <span>近期胜率：${logStats ? logStats.winRate.toFixed(0) + '%' : '--'} · MVP ${logStats ? logStats.mvpCount : 0} 次</span>
-          <span>2026 年度战报</span>
-        </div>
-      `;
     }
 
-    function renderDashboard() {
-      const p = state.player;
-      const brawlers = p.brawlers || [];
-      const cur = p.trophies || 0;
-      const nextMilestone = Math.ceil((cur + 1) / 10000) * 10000;
-      const toNext = nextMilestone - cur;
-      const totalDrop = brawlers.reduce((acc, b) => acc + Math.max(0, (b.highestTrophies || 0) - (b.trophies || 0)), 0);
-      const maxDropBrawler = [...brawlers].sort((a, b) => ((b.highestTrophies - b.trophies) - (a.highestTrophies - a.trophies)))[0];
-      const avgPower = brawlers.length ? (brawlers.reduce((a, b) => a + (b.power || 1), 0) / brawlers.length).toFixed(1) : '0';
+    // ---------- 弹窗操作：每日校准 / 归档赛季 / 补录年初基准 ----------
+    function openAdjustModal() {
+      if (!dashData) return;
+      document.getElementById('adjDateDisplay').value = dashData.selectedDate;
+      document.getElementById('adjEloInput').value = dashData.daySummary.isEloOverridden ? dashData.daySummary.eloDelta : '';
+      document.getElementById('adjNoteInput').value = dashData.daySummary.note || '';
+      document.getElementById('adjustModal').classList.remove('hidden');
+    }
 
-      document.getElementById('dashboardTopKpis').innerHTML = `
+    async function saveDailyAdjustment() {
+      const date = document.getElementById('adjDateDisplay').value;
+      const eloVal = document.getElementById('adjEloInput').value;
+      const note = document.getElementById('adjNoteInput').value;
+      if (isDemo) {
+        closeModal('adjustModal');
+        dashData.daySummary.eloDelta = eloVal === '' ? dashData.daySummary.autoEloDelta : Number(eloVal);
+        dashData.daySummary.isEloOverridden = eloVal !== '';
+        dashData.daySummary.note = note;
+        renderDashboard(dashData);
+        toast('演示模式：已更新当日复盘与分数');
+        return;
+      }
+      try {
+        const resp = await fetch('/api/brawl?action=adjust', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
+          body: JSON.stringify({ date, eloOverride: eloVal, note }),
+        });
+        const d = await resp.json();
+        if (!resp.ok) throw new Error(d.error || '保存失败');
+        closeModal('adjustModal');
+        toast('已保存到云端日志！');
+        await loadDashboard(date);
+      } catch (e) { toast(e.message); }
+    }
+
+    function openArchiveSeasonModal() {
+      const key = dashData?.currentSeason?.seasonKey || new Date().toISOString().slice(0, 7);
+      document.getElementById('arcSeasonKey').value = key;
+      document.getElementById('arcSeasonTitle').value = `${key.replace('-', '年')}月 排位赛季`;
+      document.getElementById('arcSeasonNotes').value = '';
+      document.getElementById('archiveModal').classList.remove('hidden');
+    }
+
+    async function confirmArchiveSeason() {
+      const seasonKey = document.getElementById('arcSeasonKey').value;
+      const seasonTitle = document.getElementById('arcSeasonTitle').value;
+      const notes = document.getElementById('arcSeasonNotes').value;
+      if (isDemo) {
+        closeModal('archiveModal');
+        toast('演示模式：赛季报告已归档预览！');
+        return;
+      }
+      try {
+        const resp = await fetch('/api/brawl?action=archive_season', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
+          body: JSON.stringify({ seasonKey, seasonTitle, notes }),
+        });
+        const d = await resp.json();
+        if (!resp.ok) throw new Error(d.error || '归档失败');
+        closeModal('archiveModal');
+        toast('赛季结案报告已永久保存到数据库！');
+        await loadDashboard();
+      } catch (e) { toast(e.message); }
+    }
+
+    function openBaselineModal() {
+      if (!sessionToken && !isDemo) { toast('请先在「个人排位中心」登录你的 ID 再补录'); return; }
+      const bc = wrappedData?.baselineConfig || {};
+      document.getElementById('baseTrophies').value = bc.trophies ?? '';
+      document.getElementById('baseHours').value = bc.playHours ?? '';
+      const lines = (bc.seasons || []).map((s) => `${s.season_key},${s.peak_rank_name || ''},${s.peak_elo || ''}`);
+      document.getElementById('baseSeasonsText').value = lines.join('\n');
+      document.getElementById('baselineModal').classList.remove('hidden');
+    }
+
+    async function saveBaselineConfig() {
+      const year = Number(document.getElementById('wrappedYearSelect').value) || 2026;
+      const trophies = document.getElementById('baseTrophies').value;
+      const playHours = document.getElementById('baseHours').value;
+      const lines = document.getElementById('baseSeasonsText').value.split('\n').map((x) => x.trim()).filter(Boolean);
+      const seasons = lines.map((line) => {
+        const [sk, rankName, elo] = line.split(/[,，]/).map((s) => s.trim());
+        return { season_key: sk, season_title: `${sk} 赛季`, peak_rank_name: rankName || '-', peak_elo: elo ? Number(elo) : null };
+      }).filter((x) => x.season_key);
+
+      if (isDemo) {
+        closeModal('baselineModal');
+        toast('演示模式：补录数据已预览！');
+        return;
+      }
+      try {
+        const resp = await fetch('/api/brawl?action=save_baseline', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
+          body: JSON.stringify({ year, trophies, playHours, seasons }),
+        });
+        const d = await resp.json();
+        if (!resp.ok) throw new Error(d.error || '保存失败');
+        closeModal('baselineModal');
+        toast('已保存年初基准，正在刷新年度报告...');
+        await loadWrapped();
+      } catch (e) { toast(e.message); }
+    }
+
+    // ---------- MODULE 2: 年终总结加载与渲染 ----------
+    async function loadWrapped() {
+      setAlert('wrappedAlert', '');
+      if (isDemo) { renderWrapped(buildDemoWrapped()); return; }
+      const tag = document.getElementById('wrappedTagInput').value.trim() || sessionTag;
+      const year = document.getElementById('wrappedYearSelect').value || '2026';
+      if (!tag) { setAlert('wrappedAlert', '请先输入玩家标签（或先去左侧登录你的 ID）。'); return; }
+
+      try {
+        const qs = new URLSearchParams({ action: 'wrapped', year, tag });
+        const headers = sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {};
+        const resp = await fetch(`/api/brawl?${qs.toString()}`, { headers });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || '加载年度总结失败');
+        renderWrapped(data);
+      } catch (e) {
+        setAlert('wrappedAlert', e.message);
+      }
+    }
+
+    function destroyChart(key) {
+      if (charts[key]) { charts[key].destroy(); delete charts[key]; }
+    }
+
+    function getOwlTitle(hour) {
+      if (hour >= 0 && hour <= 4) return '🦉 深夜修仙党';
+      if (hour >= 5 && hour <= 11) return '🌅 清晨上分人';
+      if (hour >= 12 && hour <= 17) return '☀️ 午后摸鱼战神';
+      return '🔥 黄金档主力';
+    }
+
+    function renderWrapped(data) {
+      wrappedData = data;
+      document.getElementById('wrappedBody').classList.remove('hidden');
+
+      const p = data.player;
+      const m = data.metrics;
+      document.getElementById('wrappedTrackHint').textContent = data.isTracked
+        ? `云端已入库 ${data.year} 年真实对局 ${m.recordedMatches} 场（追踪起始：${data.trackingSince ? data.trackingSince.slice(0, 10) : '-'}）`
+        : '该标签尚未绑定云端自动追踪，当前仅展示实时档案快照。去「个人排位中心」绑定后即可永久累计！';
+
+      document.getElementById('wrappedHeadline').textContent = `${p.name} 的 ${data.year} 荒野乱斗年度报告`;
+
+      // 1. 核心指标
+      const gainStr = m.trophyGain !== null ? `${m.trophyGain >= 0 ? '+' : ''}${fmtNum(m.trophyGain)} 杯` : '待补录年初杯数';
+      const timeStr = m.totalYearHours > 0 ? `${m.totalYearHours} 小时` : '累计中';
+      const timeSub = m.baselineHours > 0
+        ? `云端实测 ${m.recordedHours}h + 补录 ${m.baselineHours}h`
+        : `基于 ${m.recordedMatches} 场入库对局实测`;
+
+      document.getElementById('wrappedHeroKpis').innerHTML = `
         <div class="stat-box">
-          <div class="stat-label">距离下一万杯里程碑</div>
-          <div class="stat-val gold">${formatNum(toNext)} 杯</div>
-          <div class="stat-sub">下一目标：${formatNum(nextMilestone)} 杯</div>
+          <div class="stat-label">${data.year} 累计游玩时间</div>
+          <div class="stat-val c-cyan">${timeStr}</div>
+          <div class="stat-sub">${timeSub}</div>
         </div>
         <div class="stat-box">
-          <div class="stat-label">全英雄平均战力</div>
-          <div class="stat-val cyan">Lv.${avgPower}</div>
-          <div class="stat-sub">共 ${brawlers.length} 位英雄</div>
+          <div class="stat-label">${data.year} 年度增加杯数</div>
+          <div class="stat-val c-gold">${gainStr}</div>
+          <div class="stat-sub">当前总杯 ${fmtNum(p.currentTrophies)}（最高 ${fmtNum(p.highestTrophies)}）</div>
         </div>
         <div class="stat-box">
-          <div class="stat-label">赛季累计总回落杯数</div>
-          <div class="stat-val rose">-${formatNum(totalDrop)}</div>
-          <div class="stat-sub">当前杯与历史最高杯差值之和</div>
+          <div class="stat-label">全年入库胜率 / MVP</div>
+          <div class="stat-val ${m.winRate>=50?'c-green':'c-rose'}">${m.recordedMatches ? `${m.winRate}%` : '--'}</div>
+          <div class="stat-sub">${m.wins} 胜 ${m.losses} 负 · 全场最佳 ${m.mvpCount} 次</div>
         </div>
         <div class="stat-box">
-          <div class="stat-label">掉杯最惨英雄</div>
-          <div class="stat-val" style="font-size:18px;">${maxDropBrawler ? escapeHtml(trBrawlerShort(maxDropBrawler.name)) : '-'}</div>
-          <div class="stat-sub">${maxDropBrawler ? `较峰值回落 ${maxDropBrawler.highestTrophies - maxDropBrawler.trophies} 杯` : '-'}</div>
+          <div class="stat-label">排位巅峰 &amp; 胜率</div>
+          <div class="stat-val c-hyper" style="font-size:18px;">${esc(p.peakRankedName || '-')}</div>
+          <div class="stat-sub">${m.rankedTotal ? `入库排位 ${m.rankedTotal} 局 (${m.rankedWinRate}%)` : '排位数据持续记录中'}</div>
         </div>
       `;
 
-      // 战队与里程碑卡片
-      const club = state.club;
-      let clubHtml = `<div class="card-kicker">CLUB &amp; ACCOUNT METADATA</div><div class="card-title">战队位置与扩展档案</div>`;
-      if (club && Array.isArray(club.members)) {
-        const sortedMembers = [...club.members].sort((a, b) => b.trophies - a.trophies);
-        const norm = (t) => (t || '').toUpperCase().replace(/^#/, '');
-        const myRank = sortedMembers.findIndex((m) => norm(m.tag) === norm(p.tag)) + 1;
-        clubHtml += `
-          <div class="stat-grid">
-            <div class="stat-box">
-              <div class="stat-label">所属战队</div>
-              <div class="stat-val gold" style="font-size:18px;">${escapeHtml(club.name)}</div>
-              <div class="stat-sub">${escapeHtml(club.tag)} · ${club.members.length} 人</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-label">战队总杯数</div>
-              <div class="stat-val cyan">${formatNum(club.trophies)}</div>
-              <div class="stat-sub">入队门槛：${formatNum(club.requiredTrophies)} 杯</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-label">你在战队内的杯数排名</div>
-              <div class="stat-val hyper">${myRank > 0 ? `第 ${myRank} 名` : '-'}</div>
-              <div class="stat-sub">超过队内 ${myRank > 0 ? Math.round(((club.members.length - myRank) / Math.max(1, club.members.length - 1)) * 100) : 0}% 成员</div>
-            </div>
-          </div>`;
+      // 2. 各赛季排位赛表格
+      const tbody = document.getElementById('wrappedSeasonsTbody');
+      const seasons = data.seasons || [];
+      if (!seasons.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-sub); padding:18px;">暂无赛季排位记录，可点击上方「补录 1月1日基准 / 历史赛季」添加过往赛季</td></tr>`;
       } else {
-        clubHtml += `<p style="color:var(--text-sub); font-size:14px;">当前未加入战队或未拉取到战队详情（使用在线 API 查询会自动展示你的队内排名）。</p>`;
+        tbody.innerHTML = seasons.map((s) => `
+          <tr>
+            <td><strong>${esc(s.season_title || s.season_key)}</strong></td>
+            <td style="color:var(--gold); font-weight:700;">${esc(s.peak_rank_name || '-')}</td>
+            <td>${s.peak_elo ?? '-'} / ${s.end_elo ?? '-'}</td>
+            <td>${s.total_matches || '-'}</td>
+            <td>${s.total_matches ? `<strong style="color:${s.win_rate>=50?'var(--green)':'var(--rose)'}">${s.win_rate}%</strong>` : '-'}</td>
+            <td><span class="badge ${s.source==='archived'?'badge-ranked':'badge-ladder'}">${s.source==='archived'?'已归档':(s.source==='baseline'?'手动补录':'自动统计')}</span></td>
+          </tr>`).join('');
       }
-      document.getElementById('clubAndMilestoneCard').innerHTML = clubHtml;
+
+      // 3. 最爱玩的英雄
+      const favBrawlers = (data.topPlayedBrawlers || []).length ? data.topPlayedBrawlers : (data.topTrophyBrawlers || []);
+      const fromPlayed = (data.topPlayedBrawlers || []).length > 0;
+      document.getElementById('wrappedBrawlersGrid').innerHTML = favBrawlers.map((b, i) => `
+        <div class="brawler-card ${i === 0 ? 'top1' : ''}">
+          <img src="https://cdn.brawlify.com/brawlers/borderless/${b.id}.png" alt="" crossorigin="anonymous" onerror="this.style.visibility='hidden';" />
+          <div>
+            <div style="font-size:11px; color:${i===0?'var(--gold)':'var(--text-sub)'}; font-weight:800;">TOP ${i + 1}</div>
+            <div style="font-size:16px; font-weight:900;">${esc(trB(b.name))}</div>
+            <div style="font-size:12px; color:var(--text-sub);">
+              ${fromPlayed ? `出战 <strong>${b.games}</strong> 局 · 胜率 ${b.winRate}% · MVP ${b.mvp}` : `最高 ${fmtNum(b.highestTrophies)} 杯 · Lv.${b.power}`}
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      // 组队最多的队友
+      const mates = data.topTeammates || [];
+      document.getElementById('wrappedMatesList').innerHTML = mates.length
+        ? `<div class="stat-grid">${mates.map((mt, idx) => `
+            <div class="stat-box" style="${idx===0?'border-color:rgba(184,77,255,0.5);':''}">
+              <div class="stat-label">${idx===0 ? '🤝 年度最佳拍档' : `高频队友 #${idx+1}`}</div>
+              <div class="stat-val" style="font-size:18px; color:${idx===0?'var(--hyper)':'#fff'};">${esc(mt.name)}</div>
+              <div class="stat-sub">并肩作战 ${mt.games} 局 · 同队胜率 <strong style="color:${mt.winRate>=50?'var(--green)':'var(--rose)'}">${mt.winRate}%</strong></div>
+            </div>`).join('')}</div>`
+        : `<p style="font-size:13px; color:var(--text-sub);">云端暂未记录到重复组队队友，开启追踪后多和好友开黑就会自动上榜！</p>`;
+
+      // 4. 进阶彩蛋高亮
+      const owl = getOwlTitle(m.peakHour);
+      const bestMap = (data.bestMaps || [])[0];
+      const worstMap = (data.worstMaps || [])[0];
+      document.getElementById('wrappedHighlightsGrid').innerHTML = `
+        <div class="stat-box">
+          <div class="stat-label">最爱出没时段</div>
+          <div class="stat-val c-gold" style="font-size:18px;">${owl}</div>
+          <div class="stat-sub">峰值时段 ${m.peakHour}:00–${m.peakHour+1}:00（${m.peakHourGames} 局）</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">🔥 年度最强上分日</div>
+          <div class="stat-val c-green" style="font-size:18px;">${m.bestDay ? m.bestDay.date : '-'}</div>
+          <div class="stat-sub">${m.bestDay ? `${m.bestDay.wins}胜 ${m.bestDay.losses}负（${m.bestDay.winRate}%胜率）` : '持续记录中'}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">💢 年度血压飙升日</div>
+          <div class="stat-val c-rose" style="font-size:18px;">${m.worstDay ? m.worstDay.date : '-'}</div>
+          <div class="stat-sub">${m.worstDay ? `${m.worstDay.wins}胜 ${m.worstDay.losses}负（${m.worstDay.winRate}%胜率）` : '心态极稳'}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">🗺️ 本命神图 / 克星图</div>
+          <div class="stat-val" style="font-size:14px;">${bestMap ? esc(bestMap.map) : '-'}</div>
+          <div class="stat-sub">克星：${worstMap ? `${esc(worstMap.map)} (${worstMap.winRate}%)` : '-'}</div>
+        </div>
+      `;
+
+      // 5. 海报卡片
+      const top1B = favBrawlers[0];
+      const top1M = mates[0];
+      document.getElementById('wrappedPosterTarget').innerHTML = `
+        <div class="row-between" style="margin-bottom:14px;">
+          <span style="font-size:11px; font-weight:900; letter-spacing:1.4px; color:var(--gold);">BRAWL WRAPPED · ${data.year}</span>
+          <span style="font-size:11px; color:var(--text-sub);">${esc(p.tag)}</span>
+        </div>
+        <div style="font-size:24px; font-weight:900; margin-bottom:2px;">${esc(p.name)}</div>
+        <div style="font-size:12px; color:var(--text-sub); margin-bottom:14px;">${esc(p.clubName)} · ${owl}</div>
+        <div class="stat-grid" style="grid-template-columns:1fr 1fr; margin-bottom:14px;">
+          <div class="stat-box" style="padding:11px;"><div class="stat-label">全年游玩时长</div><div class="stat-val c-cyan" style="font-size:18px;">${timeStr}</div></div>
+          <div class="stat-box" style="padding:11px;"><div class="stat-label">年度净涨杯</div><div class="stat-val c-gold" style="font-size:18px;">${gainStr}</div></div>
+          <div class="stat-box" style="padding:11px;"><div class="stat-label">最爱本命英雄</div><div class="stat-val" style="font-size:17px;">${top1B ? esc(trB(top1B.name)) : '-'}</div></div>
+          <div class="stat-box" style="padding:11px;"><div class="stat-label">最佳开黑队友</div><div class="stat-val c-hyper" style="font-size:16px;">${top1M ? esc(top1M.name) : '孤胆战神'}</div></div>
+        </div>
+        <div style="padding:10px 12px; border-radius:12px; background:rgba(255,255,255,0.05); font-size:12px; display:flex; justify-content:space-between;">
+          <span>排位巅峰：<strong>${esc(p.peakRankedName || '-')}</strong></span>
+          <span>胜率：<strong>${m.recordedMatches ? m.winRate + '%' : '--'}</strong></span>
+        </div>
+      `;
+
+      setTimeout(() => renderWrappedCharts(data), 60);
     }
 
-    function destroyChart(id) {
-      if (chartInstances[id]) {
-        chartInstances[id].destroy();
-        delete chartInstances[id];
-      }
-    }
+    function renderWrappedCharts(data) {
+      if (typeof Chart === 'undefined') return;
 
-    function renderCharts() {
-      if (typeof Chart === 'undefined' || !state.player) return;
-      const p = state.player;
-      const brawlers = p.brawlers || [];
-      const logStats = analyzeBattlelog(p.tag, state.battlelog);
-
-      const v3 = p['3vs3Victories'] || 0;
-      const totalWins = v3 + (p.soloVictories || 0) + (p.duoVictories || 0);
-      const ratio3v3 = totalWins ? v3 / totalWins : 0;
-      const maxPowerCount = brawlers.filter((b) => b.power >= 11).length;
-      const hyperCount = brawlers.reduce((acc, b) => acc + (Array.isArray(b.hyperCharges) ? b.hyperCharges.length : 0), 0);
-      const tier1kCount = brawlers.filter((b) => (b.highestTrophies || 0) >= 1000).length;
-
-      // 1. Radar Chart
-      destroyChart('radarChart');
-      const score3v3 = Math.min(100, Math.round(ratio3v3 * 70 + Math.min(30, v3 / 400)));
-      const scorePool = Math.min(100, Math.round((brawlers.length / (state.totalGameBrawlers || 90)) * 100));
-      const scorePeak = Math.min(100, Math.round(Math.min(50, (p.highestTrophies || 0) / 1600) + Math.min(50, tier1kCount * 2.5)));
-      const scoreBuild = Math.min(100, Math.round((maxPowerCount / Math.max(1, brawlers.length)) * 65 + Math.min(35, hyperCount * 0.8)));
-      const scoreForm = logStats ? Math.min(100, Math.round(logStats.winRate)) : 60;
-
-      chartInstances.radarChart = new Chart(document.getElementById('radarChart'), {
-        type: 'radar',
+      // 赛季排位分走势图
+      destroyChart('season');
+      const seasons = data.seasons || [];
+      charts.season = new Chart(document.getElementById('wrappedSeasonChart'), {
+        type: 'line',
         data: {
-          labels: ['3v3 统治力', '英雄池深度', '高杯冲击力', '练度完备度', '近期实战手感'],
+          labels: seasons.length ? seasons.map((s) => s.season_key) : ['暂无赛季'],
           datasets: [{
-            label: p.name,
-            data: [score3v3, scorePool, scorePeak, scoreBuild, scoreForm],
-            backgroundColor: 'rgba(34, 211, 238, 0.22)',
-            borderColor: '#22d3ee',
+            label: '赛季最高排位分 (ELO)',
+            data: seasons.length ? seasons.map((s) => s.peak_elo || 0) : [0],
+            borderColor: '#b84dff',
+            backgroundColor: 'rgba(184, 77, 255, 0.2)',
+            fill: true,
+            tension: 0.35,
+            pointRadius: 5,
             pointBackgroundColor: '#f5b700',
-            borderWidth: 2,
           }],
         },
         options: {
           responsive: true, maintainAspectRatio: false,
-          scales: {
-            r: {
-              min: 0, max: 100,
-              grid: { color: 'rgba(255,255,255,0.1)' },
-              angleLines: { color: 'rgba(255,255,255,0.1)' },
-              pointLabels: { color: '#cbd5e1', font: { size: 12 } },
-              ticks: { display: false },
-            },
-          },
-          plugins: { legend: { display: false } },
-        },
-      });
-
-      // 2. Trophy Distribution Bar
-      destroyChart('trophyDistChart');
-      const buckets = { '0-299': 0, '300-499': 0, '500-749': 0, '750-999': 0, '1000-1199': 0, '1200+': 0 };
-      brawlers.forEach((b) => {
-        const t = b.trophies || 0;
-        if (t < 300) buckets['0-299']++;
-        else if (t < 500) buckets['300-499']++;
-        else if (t < 750) buckets['500-749']++;
-        else if (t < 1000) buckets['750-999']++;
-        else if (t < 1200) buckets['1000-1199']++;
-        else buckets['1200+']++;
-      });
-
-      chartInstances.trophyDistChart = new Chart(document.getElementById('trophyDistChart'), {
-        type: 'bar',
-        data: {
-          labels: Object.keys(buckets),
-          datasets: [{
-            label: '英雄数量',
-            data: Object.values(buckets),
-            backgroundColor: ['#64748b', '#38bdf8', '#22d3ee', '#a855f7', '#f5b700', '#ff4d6d'],
-            borderRadius: 8,
-          }],
-        },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
+          plugins: { legend: { labels: { color: '#cbd5e1' } } },
           scales: {
             x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+          },
+        },
+      });
+
+      // 24小时活跃图
+      destroyChart('hour');
+      charts.hour = new Chart(document.getElementById('wrappedHourChart'), {
+        type: 'bar',
+        data: {
+          labels: Array.from({ length: 24 }, (_, i) => `${i}时`),
+          datasets: [{
+            label: '对局数',
+            data: data.metrics.hourly || Array(24).fill(0),
+            backgroundColor: '#22d3ee',
+            borderRadius: 4,
+          }],
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#94a3b8', maxTicksLimit: 12 }, grid: { display: false } },
             y: { ticks: { color: '#94a3b8', precision: 0 }, grid: { color: 'rgba(255,255,255,0.06)' } },
           },
         },
       });
 
-      // 3. Power Distribution
-      destroyChart('powerDistChart');
-      const pCounts = { 'Lv.11 满级': 0, 'Lv.10': 0, 'Lv.9': 0, 'Lv.7-8': 0, 'Lv.1-6': 0 };
-      brawlers.forEach((b) => {
-        if (b.power >= 11) pCounts['Lv.11 满级']++;
-        else if (b.power === 10) pCounts['Lv.10']++;
-        else if (b.power === 9) pCounts['Lv.9']++;
-        else if (b.power >= 7) pCounts['Lv.7-8']++;
-        else pCounts['Lv.1-6']++;
-      });
-
-      chartInstances.powerDistChart = new Chart(document.getElementById('powerDistChart'), {
-        type: 'doughnut',
+      // 杯数曲线
+      destroyChart('trophy');
+      const trend = data.trophyTrend || [];
+      charts.trophy = new Chart(document.getElementById('wrappedTrophyChart'), {
+        type: 'line',
         data: {
-          labels: Object.keys(pCounts),
+          labels: trend.length ? trend.map((t) => t.date.slice(5)) : ['暂无快照'],
           datasets: [{
-            data: Object.values(pCounts),
-            backgroundColor: ['#f5b700', '#b84dff', '#22d3ee', '#3b82f6', '#475569'],
-            borderWidth: 0,
-          }],
-        },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          plugins: { legend: { position: 'right', labels: { color: '#cbd5e1', boxWidth: 12 } } },
-        },
-      });
-
-      // 4. Mode Winrate
-      destroyChart('modeWinChart');
-      const modeEntries = logStats ? Object.entries(logStats.modeStats).sort((a, b) => b[1].total - a[1].total) : [];
-      chartInstances.modeWinChart = new Chart(document.getElementById('modeWinChart'), {
-        type: 'bar',
-        data: {
-          labels: modeEntries.length ? modeEntries.map(([m]) => trMode(m)) : ['暂无数据'],
-          datasets: [{
-            label: '胜率 (%)',
-            data: modeEntries.length ? modeEntries.map(([, s]) => Math.round((s.wins / Math.max(1, s.wins + s.losses)) * 100)) : [0],
-            backgroundColor: '#22c55e',
-            borderRadius: 8,
+            label: '总杯数',
+            data: trend.length ? trend.map((t) => t.trophies) : [data.player.currentTrophies || 0],
+            borderColor: '#f5b700',
+            backgroundColor: 'rgba(245, 183, 0, 0.16)',
+            fill: true,
+            tension: 0.3,
           }],
         },
         options: {
           responsive: true, maintainAspectRatio: false,
           plugins: { legend: { display: false } },
           scales: {
-            x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
-            y: { min: 0, max: 100, ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+            x: { ticks: { color: '#94a3b8', maxTicksLimit: 8 }, grid: { display: false } },
+            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.06)' } },
           },
         },
       });
     }
 
-    function renderBrawlerTable() {
-      if (!state.player) return;
-      const q = (document.getElementById('brawlerSearch').value || '').trim().toLowerCase();
-      const filter = document.getElementById('brawlerFilter').value;
-      const sort = document.getElementById('brawlerSort').value;
-
-      let list = [...(state.player.brawlers || [])];
-
-      if (q) {
-        list = list.filter((b) => {
-          const en = (b.name || '').toLowerCase();
-          const zh = trBrawlerShort(b.name).toLowerCase();
-          return en.includes(q) || zh.includes(q);
-        });
-      }
-
-      if (filter === '1k') list = list.filter((b) => (b.highestTrophies || 0) >= 1000);
-      else if (filter === 'hyper') list = list.filter((b) => Array.isArray(b.hyperCharges) && b.hyperCharges.length > 0);
-      else if (filter === 'max') list = list.filter((b) => b.power >= 11);
-      else if (filter === 'unmax') list = list.filter((b) => b.power < 11);
-
-      list.sort((a, b) => {
-        if (sort === 'trophies') return (b.trophies || 0) - (a.trophies || 0);
-        if (sort === 'maxWinStreak') return (b.maxWinStreak || 0) - (a.maxWinStreak || 0);
-        if (sort === 'power') return (b.power || 0) - (a.power || 0) || (b.trophies || 0) - (a.trophies || 0);
-        if (sort === 'drop') return ((b.highestTrophies - b.trophies) - (a.highestTrophies - a.trophies));
-        return (b.highestTrophies || 0) - (a.highestTrophies || 0) || (b.trophies || 0) - (a.trophies || 0);
-      });
-
-      const tbody = document.getElementById('brawlerTableBody');
-      if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-sub); padding:24px;">没有匹配的英雄</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = list.map((b, i) => {
-        const hasHyper = Array.isArray(b.hyperCharges) && b.hyperCharges.length > 0;
-        const imgUrl = `https://cdn.brawlify.com/brawlers/borderless/${b.id}.png`;
-        return `
-          <tr>
-            <td style="color:var(--text-sub);">${i + 1}</td>
-            <td>
-              <div class="tbl-brawler">
-                <img src="${imgUrl}" alt="" loading="lazy" onerror="this.style.visibility='hidden';" />
-                <div>
-                  <div>${escapeHtml(trBrawlerShort(b.name))}</div>
-                  <div style="font-size:11px; color:var(--text-sub); font-weight:500;">${escapeHtml(b.name)}</div>
-                </div>
-              </div>
-            </td>
-            <td><strong style="color:var(--gold);">${formatNum(b.trophies)}</strong> <span style="color:var(--text-sub);">/ ${formatNum(b.highestTrophies)}</span></td>
-            <td><span class="pill ${b.power >= 11 ? 'pill-gold' : 'pill-muted'}">Lv.${b.power}</span></td>
-            <td>${hasHyper ? '<span class="pill pill-hyper">🟣 已解锁</span>' : '<span style="color:var(--text-sub);">-</span>'}</td>
-            <td>${(b.starPowers || []).length} / ${(b.gadgets || []).length}</td>
-            <td>${b.maxWinStreak ? `🔥 ${b.maxWinStreak}` : '-'}</td>
-          </tr>`;
-      }).join('');
-    }
-
-    function renderBattlelog() {
-      const logs = state.battlelog || [];
-      const myTag = (state.player?.tag || '').toUpperCase().replace(/^#/, '');
-      const norm = (t) => (t || '').toUpperCase().replace(/^#/, '');
-      const stats = analyzeBattlelog(state.player?.tag, logs);
-
-      if (!stats) {
-        document.getElementById('battlelogSummary').innerHTML = '';
-        document.getElementById('battlelogList').innerHTML = `<p style="color:var(--text-sub);">暂无近期对局明细。</p>`;
-        return;
-      }
-
-      document.getElementById('battlelogSummary').innerHTML = `
-        <div class="stat-box"><div class="stat-label">统计场次</div><div class="stat-val">${stats.total} 场</div></div>
-        <div class="stat-box"><div class="stat-label">近期胜率</div><div class="stat-val ${stats.winRate >= 50 ? 'green' : 'rose'}">${stats.winRate.toFixed(1)}%</div></div>
-        <div class="stat-box"><div class="stat-label">总净杯变化</div><div class="stat-val ${stats.netTrophies >= 0 ? 'gold' : 'rose'}">${stats.netTrophies >= 0 ? '+' : ''}${stats.netTrophies}</div></div>
-        <div class="stat-box"><div class="stat-label">全场最佳 (MVP)</div><div class="stat-val cyan">${stats.mvpCount} 次</div></div>
-      `;
-
-      document.getElementById('battlelogList').innerHTML = logs.map((item) => {
-        const b = item.battle || {};
-        const mode = trMode(item.event?.mode || b.mode);
-        const map = item.event?.map || '未知地图';
-        const isWin = b.result === 'victory' || (typeof b.rank === 'number' && b.rank <= 4);
-        const isLoss = b.result === 'defeat' || (typeof b.rank === 'number' && b.rank > 4);
-        const cls = isWin ? 'win' : (isLoss ? 'loss' : '');
-        const resLabel = b.result === 'victory' ? '胜利' : (b.result === 'defeat' ? '失败' : (typeof b.rank === 'number' ? `第 ${b.rank} 名` : '平局'));
-        const tc = typeof b.trophyChange === 'number' ? ` (${b.trophyChange >= 0 ? '+' : ''}${b.trophyChange}杯)` : '';
-        const starTag = norm(b.starPlayer?.tag);
-
-        let teamsHtml = '';
-        if (Array.isArray(b.teams) && b.teams.length >= 2) {
-          const fmtTeam = (team, isRight) => team.map((pl) => {
-            const isMe = norm(pl.tag) === myTag;
-            const isStar = starTag && norm(pl.tag) === starTag;
-            return `<div class="${isMe ? 'me-highlight' : ''}">${isStar ? '⭐ ' : ''}${escapeHtml(pl.name || pl.tag)} · ${escapeHtml(trBrawlerShort(pl.brawler?.name))}</div>`;
-          }).join('');
-          teamsHtml = `
-            <div class="log-teams">
-              <div class="team-col">${fmtTeam(b.teams[0], false)}</div>
-              <div style="font-weight:800; color:var(--text-sub); text-align:center;">VS</div>
-              <div class="team-col right">${fmtTeam(b.teams[1], true)}</div>
-            </div>`;
-        } else if (Array.isArray(b.players)) {
-          const me = b.players.find((pl) => norm(pl.tag) === myTag);
-          teamsHtml = `<div style="font-size:12px; color:#cbd5e1;">使用英雄：<strong style="color:var(--gold);">${escapeHtml(trBrawlerShort(me?.brawler?.name))}</strong></div>`;
-        }
-
-        return `
-          <div class="log-item ${cls}">
-            <div class="log-head">
-              <div><strong>${escapeHtml(mode)}</strong> <span style="color:var(--text-sub); font-size:12px;">· ${escapeHtml(map)}</span></div>
-              <div style="font-size:13px; font-weight:800; color:${isWin ? 'var(--green)' : (isLoss ? 'var(--rose)' : 'var(--text-sub)')};">${resLabel}${tc}</div>
-            </div>
-            ${teamsHtml}
-          </div>`;
-      }).join('');
-    }
-
-    function setViewMode(mode) {
-      viewMode = mode;
-      document.getElementById('btnStoryMode').classList.toggle('active', mode === 'story');
-      document.getElementById('btnAllMode').classList.toggle('active', mode === 'all');
-      document.getElementById('storyProgress').style.display = mode === 'story' ? 'flex' : 'none';
-      document.getElementById('storyNav').style.display = mode === 'story' ? 'flex' : 'none';
-      updateSlides();
-    }
-
-    function updateSlides() {
-      document.querySelectorAll('#tab-wrapped .report-card').forEach((card, idx) => {
-        if (viewMode === 'all') card.classList.remove('story-hidden');
-        else card.classList.toggle('story-hidden', idx !== currentSlide);
-      });
-      document.getElementById('storyProgress').innerHTML = Array.from({ length: TOTAL_SLIDES }, (_, i) => {
-        const cls = i < currentSlide ? 'done' : (i === currentSlide ? 'active' : '');
-        return `<div class="progress-seg ${cls}" onclick="goSlide(${i})"></div>`;
-      }).join('');
-      document.getElementById('slideCounter').textContent = `${currentSlide + 1} / ${TOTAL_SLIDES}`;
-      document.getElementById('prevBtn').disabled = currentSlide === 0;
-      document.getElementById('prevBtn').style.opacity = currentSlide === 0 ? '0.4' : '1';
-      document.getElementById('nextBtn').textContent = currentSlide === TOTAL_SLIDES - 1 ? '回到第一页 ↺' : '下一页 →';
-    }
-
-    function changeSlide(delta) {
-      currentSlide = (currentSlide === TOTAL_SLIDES - 1 && delta > 0)
-        ? 0 : Math.max(0, Math.min(TOTAL_SLIDES - 1, currentSlide + delta));
-      updateSlides();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-    function goSlide(idx) { currentSlide = idx; updateSlides(); }
-
-    function resetHome() {
-      document.getElementById('appView').style.display = 'none';
-      document.getElementById('landingView').style.display = 'block';
-      hideError();
-    }
-
-    function copyShareLink() {
-      if (!state.player?.tag) return;
-      const clean = state.player.tag.replace(/^#/, '');
-      const url = `${window.location.origin}${window.location.pathname}?tag=${encodeURIComponent(clean)}`;
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(url).then(() => showToast('已复制专属报告链接！')).catch(() => showToast(url));
-      } else {
-        showToast('请直接复制浏览器地址栏链接');
-      }
-    }
-
-    function exportJsonData() {
-      if (!state.player) return;
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `brawl-data-${(state.player.tag || 'player').replace('#', '')}.json`;
-      a.click();
-      showToast('已导出完整 JSON 数据');
-    }
-
-    function exportBrawlersCsv() {
-      if (!state.player?.brawlers) return;
-      const header = ['中文名', '英文名', '当前杯', '历史最高杯', '战力等级', '极限充能数', '星徽数', '妙具数', '最高连胜'];
-      const rows = state.player.brawlers.map((b) => [
-        trBrawlerShort(b.name), b.name, b.trophies, b.highestTrophies, b.power,
-        (b.hyperCharges || []).length, (b.starPowers || []).length, (b.gadgets || []).length, b.maxWinStreak || 0,
-      ]);
-      const csv = '\uFEFF' + [header, ...rows].map((r) => r.join(',')).join('\n');
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-      a.download = `brawlers-${(state.player.tag || 'player').replace('#', '')}.csv`;
-      a.click();
-      showToast('已导出全英雄 CSV 表格');
-    }
-
-    async function exportPoster() {
-      if (typeof html2canvas === 'undefined') {
-        showToast('截图组件加载中，请稍后再试');
-        return;
-      }
-      switchTab('wrapped');
-      const prevMode = viewMode;
-      const prevSlide = currentSlide;
-      if (viewMode === 'story' && currentSlide !== 5) { currentSlide = 5; updateSlides(); }
-
-      await new Promise((r) => setTimeout(r, 120));
+    async function exportWrappedPoster() {
+      if (typeof html2canvas === 'undefined') { toast('导出组件加载中，请稍试'); return; }
       try {
-        const canvas = await html2canvas(document.getElementById('posterTarget'), {
-          backgroundColor: '#080b14', scale: 2, useCORS: true, allowTaint: false,
+        const canvas = await html2canvas(document.getElementById('wrappedPosterTarget'), {
+          backgroundColor: '#070a12', scale: 2, useCORS: true,
         });
-        const link = document.createElement('a');
-        link.download = `brawl-wrapped-2026-${(state.player?.tag || 'demo').replace('#', '')}.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
-        showToast('PNG 海报已保存！');
+        const a = document.createElement('a');
+        a.download = `brawl-wrapped-${wrappedData?.year || 2026}.png`;
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+        toast('年度海报已保存！');
       } catch (_) {
-        showToast('跨域图片限制导致直接导出失败，直接截屏当前总结卡即可！');
-      } finally {
-        if (prevMode === 'story' && prevSlide !== 5) { currentSlide = prevSlide; updateSlides(); }
+        toast('跨域限制导致导出失败，直接截屏海报卡片即可！');
       }
     }
 
-    function loadDemoReport() {
-      const demoPlayer = {
-        tag: '#2026DEMO', name: 'HMBLE | StarPlayer', nameColor: '0xffffce00',
-        icon: { id: 28000180 }, trophies: 74680, highestTrophies: 76210,
-        '3vs3Victories': 18420, soloVictories: 1320, duoVictories: 1890,
-        fameTierName: 'Solar II', totalPrestigeLevel: 14,
-        highestAllTimeRankedElo: 10850, highestAllTimeRankedRankName: '大师 II (Masters II)',
-        highestSeasonRankedElo: 10240, highestSeasonRankedRankName: '大师 I (Masters I)',
-        club: { tag: '#CLUB2026', name: 'EMEA 银河战舰' },
-        brawlers: [
-          { id: 16000078, name: 'MELODIE', power: 11, trophies: 1248, highestTrophies: 1315, maxWinStreak: 24, gadgets: [{id:1},{id:2}], starPowers: [{id:1},{id:2}], hyperCharges: [{id:1}] },
-          { id: 16000079, name: 'ANGELO', power: 11, trophies: 1180, highestTrophies: 1260, maxWinStreak: 19, gadgets: [{id:1},{id:2}], starPowers: [{id:1},{id:2}], hyperCharges: [{id:1}] },
-          { id: 16000032, name: 'MAX', power: 11, trophies: 1125, highestTrophies: 1210, maxWinStreak: 17, gadgets: [{id:1},{id:2}], starPowers: [{id:1},{id:2}], hyperCharges: [{id:1}] },
-          { id: 16000051, name: 'ASH', power: 11, trophies: 1055, highestTrophies: 1120, maxWinStreak: 14, gadgets: [{id:1},{id:2}], starPowers: [{id:1},{id:2}], hyperCharges: [{id:1}] },
-          { id: 16000019, name: 'PENNY', power: 11, trophies: 1030, highestTrophies: 1088, maxWinStreak: 12, gadgets: [{id:1},{id:2}], starPowers: [{id:1},{id:2}], hyperCharges: [{id:1}] },
-          { id: 16000015, name: 'PIPER', power: 11, trophies: 1012, highestTrophies: 1090, maxWinStreak: 15, gadgets: [{id:1},{id:2}], starPowers: [{id:1},{id:2}], hyperCharges: [{id:1}] },
-          { id: 16000045, name: 'STU', power: 11, trophies: 990, highestTrophies: 1045, maxWinStreak: 11, gadgets: [{id:1},{id:2}], starPowers: [{id:1},{id:2}], hyperCharges: [{id:1}] },
-          { id: 16000065, name: 'MANDY', power: 11, trophies: 960, highestTrophies: 1010, maxWinStreak: 13, gadgets: [{id:1}], starPowers: [{id:1},{id:2}], hyperCharges: [{id:1}] },
-          { id: 16000021, name: 'GENE', power: 11, trophies: 920, highestTrophies: 1005, maxWinStreak: 10, gadgets: [{id:1},{id:2}], starPowers: [{id:1},{id:2}], hyperCharges: [{id:1}] },
-          { id: 16000042, name: 'BYRON', power: 11, trophies: 880, highestTrophies: 1020, maxWinStreak: 9, gadgets: [{id:1},{id:2}], starPowers: [{id:1},{id:2}], hyperCharges: [] },
-          { id: 16000003, name: 'BROCK', power: 10, trophies: 760, highestTrophies: 890, maxWinStreak: 8, gadgets: [{id:1},{id:2}], starPowers: [{id:1}], hyperCharges: [{id:1}] },
-          { id: 16000086, name: 'SHADE', power: 10, trophies: 710, highestTrophies: 800, maxWinStreak: 10, gadgets: [{id:1}], starPowers: [{id:1}], hyperCharges: [] },
-          { id: 16000069, name: 'HANK', power: 9, trophies: 420, highestTrophies: 510, maxWinStreak: 5, gadgets: [{id:1}], starPowers: [], hyperCharges: [] },
-          { id: 16000071, name: 'DOUG', power: 7, trophies: 260, highestTrophies: 320, maxWinStreak: 4, gadgets: [{id:1}], starPowers: [], hyperCharges: [] },
-        ],
-      };
+    // ---------- 演示模式数据 ----------
+    function enterDemoMode() {
+      isDemo = true;
+      sessionTag = '#2026DEMO';
+      showLoggedInState();
+      renderDashboard(buildDemoDashboard('2026-12-02'));
+      toast('已进入完整演示模式，可自由体验每日排位日志与年终总结！');
+    }
 
-      const modes = ['brawlBall', 'brawlBall', 'knockout', 'heist', 'gemGrab', 'hotZone'];
-      const maps = ['Center Stage', 'Triple Dribble', 'Out in the Open', 'Safe Zone', 'Hard Rock Mine', 'Dueling Beetles'];
-      const picks = ['MELODIE', 'ANGELO', 'MAX', 'ASH', 'PENNY'];
-      const demoLogs = Array.from({ length: 25 }, (_, i) => {
-        const isWin = i % 3 !== 2;
-        return {
-          event: { mode: modes[i % modes.length], map: maps[i % maps.length] },
-          battle: {
-            mode: modes[i % modes.length],
-            result: isWin ? 'victory' : 'defeat',
-            trophyChange: isWin ? 8 : -7,
-            starPlayer: isWin && i % 2 === 0 ? { tag: '#2026DEMO', name: 'HMBLE | StarPlayer' } : { tag: '#LUKII01', name: 'Lukii' },
-            teams: [
-              [
-                { tag: '#2026DEMO', name: 'HMBLE | StarPlayer', brawler: { name: picks[i % picks.length] } },
-                { tag: '#LUKII01', name: 'Lukii', brawler: { name: 'PIPER' } },
-                { tag: '#JOKER02', name: 'Joker', brawler: { name: 'STU' } },
-              ],
-              [
-                { tag: '#E1', name: 'RivalA', brawler: { name: 'BYRON' } },
-                { tag: '#E2', name: 'RivalB', brawler: { name: 'GENE' } },
-                { tag: '#E3', name: 'RivalC', brawler: { name: 'BROCK' } },
-              ],
-            ],
+    function buildDemoDashboard(dateStr) {
+      const sel = dateStr || '2026-12-02';
+      return {
+        profile: {
+          tag: '#2026DEMO', name: 'HMBLE | StarPlayer', iconId: 28000180,
+          clubName: 'EMEA 银河战舰', lastTrophies: 74680, lastHighestTrophies: 76210,
+          lastRankedElo: 10340, lastRankedName: '大师 II (Masters II)',
+          lastSyncAt: new Date().toISOString(),
+        },
+        todayCst: '2026-12-02',
+        selectedDate: sel,
+        scope: document.getElementById('scopeSelect').value || 'ranked',
+        daySummary: {
+          total: 12, wins: 8, losses: 4, draws: 0, winRate: 66.7, mvpCount: 5,
+          durationSeconds: 1840, startElo: 10020, endElo: 10340, autoEloDelta: 320, eloDelta: 320,
+          isEloOverridden: false, note: '今天淘汰赛和足球手感很顺，麦乐迪带飞 4 局直接冲进大师 II！',
+          topBrawlers: [
+            { name: 'MELODIE', games: 5, winRate: 80.0 },
+            { name: 'ANGELO', games: 4, winRate: 75.0 },
+            { name: 'MAX', games: 3, winRate: 33.3 },
+          ],
+          topTeammates: [
+            { name: 'Lukii', games: 7, winRate: 71.4 },
+            { name: 'Joker', games: 7, winRate: 71.4 },
+          ],
+        },
+        activeDates: [
+          { date: '2026-12-02', total: 12, wins: 8, losses: 4 },
+          { date: '2026-12-01', total: 9, wins: 5, losses: 4 },
+          { date: '2026-11-30', total: 15, wins: 11, losses: 4 },
+          { date: '2026-11-29', total: 6, wins: 2, losses: 4 },
+        ],
+        dayBattles: [
+          { battle_time: '2026-12-02T14:22:00.000Z', is_ranked: true, mode: 'brawlBall', map: 'Center Stage', result: 'victory', duration: 155, brawler_name: 'MELODIE', is_star_player: true, teammates: [{ name: 'Lukii', brawler: 'PIPER' }, { name: 'Joker', brawler: 'STU' }] },
+          { battle_time: '2026-12-02T14:15:00.000Z', is_ranked: true, mode: 'knockout', map: 'Out in the Open', result: 'victory', duration: 170, brawler_name: 'ANGELO', is_star_player: true, teammates: [{ name: 'Lukii', brawler: 'BYRON' }, { name: 'Joker', brawler: 'GENE' }] },
+          { battle_time: '2026-12-02T14:04:00.000Z', is_ranked: true, mode: 'heist', map: 'Safe Zone', result: 'defeat', duration: 148, brawler_name: 'MELODIE', is_star_player: false, teammates: [{ name: 'Lukii', brawler: 'COLT' }, { name: 'Joker', brawler: 'CHUCK' }] },
+          { battle_time: '2026-12-02T13:52:00.000Z', is_ranked: true, mode: 'gemGrab', map: 'Hard Rock Mine', result: 'victory', duration: 162, brawler_name: 'MAX', is_star_player: false, teammates: [{ name: 'Lukii', brawler: 'ASH' }, { name: 'Joker', brawler: 'PENNY' }] },
+        ],
+        currentSeason: {
+          seasonKey: '2026-12', total: 21, wins: 13, losses: 8, winRate: 61.9,
+          topBrawlers: [{ name: 'MELODIE', games: 9, winRate: 77.8 }],
+          topTeammates: [{ name: 'Lukii', games: 14, winRate: 64.3 }],
+        },
+        seasonReports: [
+          {
+            season_key: '2026-11', season_title: '2026年11月 排位赛季',
+            total_matches: 146, wins: 92, losses: 54, win_rate: 63.0,
+            peak_elo: 10850, end_elo: 10620, net_elo: 1420, peak_rank_name: '大师 II',
+            top_brawlers: [{ name: 'MELODIE', games: 41, winRate: 70.7 }, { name: 'ANGELO', games: 33, winRate: 66.7 }, { name: 'MAX', games: 24, winRate: 58.3 }],
+            top_teammates: [{ name: 'Lukii', games: 68, winRate: 67.6 }, { name: 'Joker', games: 52, winRate: 65.4 }],
+            best_maps: [{ map: 'Center Stage', winRate: 78.6 }],
+            worst_maps: [{ map: 'Bridge Too Far', winRate: 36.4 }],
+            notes: '11月版本麦乐迪和安吉洛强度拉满，和固定车队稳稳冲进大师 II！',
           },
-        };
-      });
-
-      const demoClub = {
-        tag: '#CLUB2026', name: 'EMEA 银河战舰', trophies: 1845000, requiredTrophies: 50000,
-        members: [
-          { tag: '#TOP1', name: 'Lukii', trophies: 86500 },
-          { tag: '#TOP2', name: 'BosS', trophies: 82100 },
-          { tag: '#2026DEMO', name: 'HMBLE | StarPlayer', trophies: 74680 },
-          { tag: '#M4', name: 'Joker', trophies: 72400 },
-          { tag: '#M5', name: 'Member5', trophies: 68000 },
-          { tag: '#M6', name: 'Member6', trophies: 64200 },
         ],
       };
-
-      document.getElementById('startTrophiesInput').value = '62000';
-      loadDataIntoApp({
-        player: demoPlayer, battlelog: demoLogs, club: demoClub,
-        totalGameBrawlers: 92, fetchedAt: new Date().toISOString(),
-      });
     }
 
-    // 启动时自动检查 URL 是否带有 ?tag=XXX
-    window.addEventListener('DOMContentLoaded', () => {
-      const params = new URLSearchParams(window.location.search);
-      const urlTag = params.get('tag');
-      if (urlTag) {
-        document.getElementById('tagInput').value = urlTag.startsWith('#') ? urlTag : `#${urlTag}`;
-        fetchPlayerReport(urlTag);
-      }
-    });
+    function buildDemoWrapped() {
+      return {
+        year: 2026, isTracked: true, trackingSince: '2026-01-01',
+        player: {
+          tag: '#2026DEMO', name: 'HMBLE | StarPlayer', clubName: 'EMEA 银河战舰',
+          currentTrophies: 74680, highestTrophies: 76210, peakRankedName: '大师 II (10850)',
+        },
+        metrics: {
+          recordedMatches: 1860, wins: 1152, losses: 708, winRate: 61.9, mvpCount: 428,
+          rankedTotal: 742, rankedWinRate: 60.4,
+          recordedHours: 142.5, baselineHours: 185.0, totalYearHours: 327.5,
+          baselineTrophies: 54200, trophyGain: 20480,
+          activeDaysCount: 248, peakHour: 22, peakHourGames: 312,
+          hourly: [48,22,8,2,0,0,4,10,18,26,35,42,78,64,55,48,62,88,125,176,245,286,312,146],
+          bestDay: { date: '2026-10-18', wins: 16, losses: 2, winRate: 88.9 },
+          worstDay: { date: '2026-07-09', wins: 3, losses: 11, winRate: 21.4 },
+        },
+        seasons: [
+          { season_key: '2026-07', season_title: '2026-07 赛季', peak_rank_name: '传奇 II', peak_elo: 8120, end_elo: 7980, total_matches: 96, win_rate: 56.3, source: 'baseline' },
+          { season_key: '2026-08', season_title: '2026-08 赛季', peak_rank_name: '传奇 III', peak_elo: 8740, end_elo: 8620, total_matches: 112, win_rate: 58.9, source: 'baseline' },
+          { season_key: '2026-09', season_title: '2026-09 赛季', peak_rank_name: '大师 I', peak_elo: 9420, end_elo: 9280, total_matches: 134, win_rate: 60.4, source: 'archived' },
+          { season_key: '2026-10', season_title: '2026-10 赛季', peak_rank_name: '大师 I', peak_elo: 9890, end_elo: 9760, total_matches: 128, win_rate: 61.7, source: 'archived' },
+          { season_key: '2026-11', season_title: '2026-11 赛季', peak_rank_name: '大师 II', peak_elo: 10850, end_elo: 10620, total_matches: 146, win_rate: 63.0, source: 'archived' },
+          { season_key: '2026-12', season_title: '2026-12 赛季', peak_rank_name: '大师 II', peak_elo: 10340, end_elo: 10340, total_matches: 21, win_rate: 61.9, source: 'auto' },
+        ],
+        topPlayedBrawlers: [
+          { id: 16000078, name: 'MELODIE', games: 312, winRate: 67.3, mvp: 94 },
+          { id: 16000079, name: 'ANGELO', games: 248, winRate: 64.1, mvp: 72 },
+          { id: 16000032, name: 'MAX', games: 196, winRate: 61.2, mvp: 46 },
+          { id: 16000051, name: 'ASH', games: 154, winRate: 63.6, mvp: 51 },
+          { id: 16000015, name: 'PIPER', games: 138, winRate: 58.7, mvp: 43 },
+          { id: 16000045, name: 'STU', games: 122, winRate: 62.3, mvp: 38 },
+        ],
+        topTeammates: [
+          { name: 'Lukii', games: 412, winRate: 66.5 },
+          { name: 'Joker', games: 338, winRate: 64.2 },
+          { name: 'BosS', games: 164, winRate: 68.9 },
+        ],
+        bestMaps: [{ map: 'Center Stage', winRate: 76.4 }],
+        worstMaps: [{ map: 'Bridge Too Far', winRate: 38.2 }],
+        trophyTrend: [
+          { date: '2026-01-01', trophies: 54200 },
+          { date: '2026-03-01', trophies: 58400 },
+          { date: '2026-05-01', trophies: 62100 },
+          { date: '2026-07-01', trophies: 65800 },
+          { date: '2026-09-01', trophies: 69500 },
+          { date: '2026-11-01', trophies: 73100 },
+          { date: '2026-12-02', trophies: 74680 },
+        ],
+      };
+    }
 
-    document.addEventListener('keydown', (e) => {
-      if (document.getElementById('appView').style.display !== 'block') return;
-      if (!document.getElementById('tab-wrapped').classList.contains('active') || viewMode !== 'story') return;
-      if (e.key === 'ArrowRight') changeSlide(1);
-      if (e.key === 'ArrowLeft') changeSlide(-1);
+    // 页面启动自动恢复登录态
+    window.addEventListener('DOMContentLoaded', () => {
+      if (sessionToken && sessionTag) {
+        showLoggedInState();
+        loadDashboard();
+      }
     });
   </script>
 </body>
