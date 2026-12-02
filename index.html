@@ -809,6 +809,157 @@
       display: inline-block;
     }
 
+
+    /* ========== v10 POST-MATCH 3v3 LINEUP & BP DRAFT ANALYSIS ========== */
+    .lineup-panel {
+      background: #f8fafc;
+      border: 1px solid #e6ebf4;
+      border-radius: 11px;
+      padding: 10px 11px;
+      margin-bottom: 9px;
+    }
+    .lineup-vs-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 6px;
+      align-items: center;
+    }
+    .lineup-side {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .lineup-side-title {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      margin-bottom: 2px;
+    }
+    .lineup-side-title.ally { color: var(--win-num); }
+    .lineup-side-title.enemy { color: var(--loss-num); text-align: right; }
+    .hero-slot {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #ffffff;
+      border: 1px solid #e8edf5;
+      border-radius: 8px;
+      padding: 4px 6px;
+      min-width: 0;
+    }
+    .hero-slot.me {
+      border-color: rgba(107, 92, 231, 0.45);
+      background: #f5f3ff;
+    }
+    .hero-slot.enemy {
+      flex-direction: row-reverse;
+      text-align: right;
+    }
+    .hero-slot img {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      object-fit: contain;
+      flex-shrink: 0;
+      background: #f1f5f9;
+    }
+    .hero-slot-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .hero-slot-brawler {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hero-slot-player {
+      font-size: 9.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .vs-badge {
+      font-size: 11px;
+      font-weight: 900;
+      color: #94a3b8;
+      background: #eef2f6;
+      padding: 4px 6px;
+      border-radius: 999px;
+    }
+
+    /* BP Draft Evaluation Card */
+    .bp-box {
+      border-radius: 11px;
+      padding: 10px 11px;
+      margin-bottom: 9px;
+      background: linear-gradient(135deg, #f8f7ff 0%, #f3f6fc 100%);
+      border: 1px solid #e2e0f8;
+    }
+    .bp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+    .bp-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #3b2f80;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .bp-verdict {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .bp-verdict.adv { background: #dcfce7; color: #15803d; }
+    .bp-verdict.even { background: #fef3c7; color: #b45309; }
+    .bp-verdict.dis { background: #fee2e2; color: #b91c1c; }
+
+    .bp-meter {
+      height: 7px;
+      border-radius: 999px;
+      background: #fee2e2;
+      overflow: hidden;
+      display: flex;
+      margin-bottom: 7px;
+    }
+    .bp-meter-ally {
+      height: 100%;
+      background: linear-gradient(90deg, #10b981, #34d399);
+      transition: width 0.3s;
+    }
+    .bp-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+    .bp-chip {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .bp-chip.good { background: #e7f7f0; color: #0f766e; }
+    .bp-chip.warn { background: #fff1f2; color: #be123c; }
+    .bp-chip.info { background: #eef2ff; color: #4338ca; }
+    .bp-summary-text {
+      font-size: 11px;
+      color: #475569;
+      line-height: 1.5;
+    }
+
   </style>
 </head>
 <body>
@@ -1554,6 +1705,276 @@
       } catch (e) { toast(e.message); }
     }
 
+
+    // 英雄英文名 -> 官方 Brawler ID 映射（用于展示队友和对手高清头像）
+    const BRAWLER_ID_BY_NAME = {
+      SHELLY: 16000000, COLT: 16000001, BULL: 16000002, BROCK: 16000003, RICO: 16000004,
+      SPIKE: 16000005, BARLEY: 16000006, JESSIE: 16000007, NITA: 16000008, DYNAMIKE: 16000009,
+      'EL PRIMO': 16000010, MORTIS: 16000011, CROW: 16000012, POCO: 16000013, BO: 16000014,
+      PIPER: 16000015, PAM: 16000016, TARA: 16000017, DARRYL: 16000018, PENNY: 16000019,
+      FRANK: 16000020, GENE: 16000021, TICK: 16000022, LEON: 16000023, ROSA: 16000024,
+      CARL: 16000025, BIBI: 16000026, '8-BIT': 16000027, SANDY: 16000028, BEA: 16000029,
+      EMZ: 16000030, 'MR. P': 16000031, MAX: 16000032, JACKY: 16000034, GALE: 16000035,
+      NANI: 16000036, SPROUT: 16000037, SURGE: 16000038, COLETTE: 16000039, AMBER: 16000040,
+      LOU: 16000041, BYRON: 16000042, EDGAR: 16000043, RUFFS: 16000044, 'COLONEL RUFFS': 16000044,
+      STU: 16000045, BELLE: 16000046, SQUEAK: 16000047, GROM: 16000048, BUZZ: 16000049,
+      GRIFF: 16000050, ASH: 16000051, MEG: 16000052, LOLA: 16000053, FANG: 16000054,
+      EVE: 16000056, JANET: 16000057, BONNIE: 16000058, OTIS: 16000059, SAM: 16000060,
+      GUS: 16000061, BUSTER: 16000062, CHESTER: 16000063, GRAY: 16000064, MANDY: 16000065,
+      'R-T': 16000066, WILLOW: 16000067, MAISIE: 16000068, HANK: 16000069, CORDELIUS: 16000070,
+      DOUG: 16000071, PEARL: 16000072, CHUCK: 16000073, CHARLIE: 16000074, MICO: 16000075,
+      KIT: 16000076, 'LARRY & LAWRIE': 16000077, ANGELO: 16000078, MELODIE: 16000079,
+      LILY: 16000080, DRACO: 16000081, BERRY: 16000082, CLANCY: 16000083, KENJI: 16000084,
+      MOE: 16000085, JUJU: 16000086, SHADE: 16000087, 'BUZZ LIGHTYEAR': 16000088,
+      MEEPLE: 16000089, OLLIE: 16000090, LUMI: 16000091, FINX: 16000092,
+      'JAE-YONG': 16000093, JAE_YONG: 16000093, KAZE: 16000094, ALLI: 16000095,
+      TRUNK: 16000096, MINA: 16000097, ZIGGY: 16000098, GIGI: 16000099,
+      PIERCE: 16000100, GLOWBERT: 16000101, SIRIUS: 16000102, NAJIA: 16000103,
+    };
+
+    function resolveBrawlerId(name, fallbackId) {
+      if (fallbackId) return fallbackId;
+      const key = String(name || '').toUpperCase().trim();
+      return BRAWLER_ID_BY_NAME[key] || 16000000;
+    }
+
+    const BRAWLER_ROLE = {
+      BULL: 'tank', 'EL PRIMO': 'tank', DARRYL: 'tank', FRANK: 'tank', ROSA: 'tank',
+      BIBI: 'tank', JACKY: 'tank', ASH: 'tank', MEG: 'tank', SAM: 'tank',
+      BUSTER: 'tank', HANK: 'tank', DOUG: 'tank', DRACO: 'tank', OLLIE: 'tank', TRUNK: 'tank',
+
+      MORTIS: 'assassin', CROW: 'assassin', LEON: 'assassin', EDGAR: 'assassin', STU: 'assassin',
+      BUZZ: 'assassin', FANG: 'assassin', CORDELIUS: 'assassin', MICO: 'assassin', KIT: 'assassin',
+      MELODIE: 'assassin', LILY: 'assassin', KENJI: 'assassin', SHADE: 'assassin', KAZE: 'assassin',
+      ALLI: 'assassin', GIGI: 'assassin',
+
+      COLT: 'sharpshooter', BROCK: 'sharpshooter', RICO: 'sharpshooter', PIPER: 'sharpshooter',
+      BEA: 'sharpshooter', NANI: 'sharpshooter', BELLE: 'sharpshooter', JANET: 'sharpshooter',
+      BONNIE: 'sharpshooter', GRAY: 'sharpshooter', MANDY: 'sharpshooter', 'R-T': 'sharpshooter',
+      MAISIE: 'sharpshooter', ANGELO: 'sharpshooter', MEEPLE: 'sharpshooter', PIERCE: 'sharpshooter',
+
+      BARLEY: 'thrower', DYNAMIKE: 'thrower', TICK: 'thrower', SPROUT: 'thrower',
+      GROM: 'thrower', WILLOW: 'thrower', 'LARRY & LAWRIE': 'thrower', BERRY: 'thrower',
+      JUJU: 'thrower', ZIGGY: 'thrower',
+
+      SHELLY: 'antitank', SPIKE: 'antitank', TARA: 'antitank', EMZ: 'antitank',
+      GALE: 'antitank', SURGE: 'antitank', COLETTE: 'antitank', GRIFF: 'antitank',
+      OTIS: 'antitank', CHESTER: 'antitank', PEARL: 'antitank', CHARLIE: 'antitank',
+      CLANCY: 'antitank', MOE: 'antitank', LUMI: 'antitank',
+
+      JESSIE: 'controller', NITA: 'controller', BO: 'controller', PENNY: 'controller',
+      CARL: 'controller', '8-BIT': 'controller', SANDY: 'controller', 'MR. P': 'controller',
+      AMBER: 'controller', LOU: 'controller', SQUEAK: 'controller', LOLA: 'controller',
+      EVE: 'controller', CHUCK: 'controller', FINX: 'controller', GLOWBERT: 'controller',
+      SIRIUS: 'controller', NAJIA: 'controller',
+
+      POCO: 'support', PAM: 'support', GENE: 'support', MAX: 'support',
+      BYRON: 'support', RUFFS: 'support', 'COLONEL RUFFS': 'support', GUS: 'support',
+      'JAE-YONG': 'support', JAE_YONG: 'support', MINA: 'support',
+    };
+
+    const ROLE_ZH = {
+      tank: '重装前排',
+      assassin: '突进刺客',
+      sharpshooter: '远程射手',
+      thrower: '投掷隔墙',
+      antitank: '反坦高爆',
+      controller: '阵地控场',
+      support: '增益辅助',
+    };
+
+    const ROLE_COUNTERS = {
+      antitank:     ['tank', 'assassin'],
+      assassin:     ['thrower', 'sharpshooter'],
+      sharpshooter: ['antitank', 'controller'],
+      thrower:      ['controller', 'sharpshooter'],
+      tank:         ['assassin', 'sharpshooter'],
+      controller:   ['tank', 'support'],
+      support:      ['sharpshooter', 'thrower'],
+    };
+
+    const MODE_ROLE_BONUS = {
+      knockout:     { sharpshooter: 1.4, assassin: 1.2, thrower: 1.1, support: 0.7 },
+      bounty:       { sharpshooter: 1.5, thrower: 1.2, assassin: 1.1 },
+      wipeout:      { sharpshooter: 1.3, assassin: 1.1, controller: 1.0 },
+      hotZone:      { controller: 1.5, tank: 1.3, support: 1.2, thrower: 1.1 },
+      gemGrab:      { controller: 1.3, assassin: 1.2, support: 1.2, tank: 1.0 },
+      brawlBall:    { tank: 1.4, antitank: 1.4, assassin: 1.1, support: 1.0 },
+      heist:        { controller: 1.3, antitank: 1.3, assassin: 1.1, thrower: 1.0 },
+      brawlHockey:  { assassin: 1.4, tank: 1.3, antitank: 1.2 },
+    };
+
+    const OPEN_MAP_HINTS = ['Shooting Star', 'Out in the Open', 'Belle\'s Rock', 'New Horizons', 'Safe Zone', 'Bridge Too Far', 'Kaboom Canyon', 'Backyard Bowl', 'Flaring Phoenix'];
+    const WALL_MAP_HINTS = ['Canal Grande', 'Layer Cake', 'Belle\'s Rock', 'Hot Potato', 'Pit Stop', 'Parallel Plays', 'Dueling Beetles', 'Triple Dribble', 'Center Stage', 'Penalty Kick'];
+
+    function getBrawlerRole(name) {
+      return BRAWLER_ROLE[String(name || '').toUpperCase().trim()] || 'controller';
+    }
+
+    function analyzeMatchDraft(series) {
+      const myName = series.brawler_name || series.rounds?.[0]?.brawler_name || '';
+      const allyList = [
+        { name: dashData?.profile?.name || '我', brawler: myName, brawler_id: series.brawler_id || series.rounds?.[0]?.brawler_id, isMe: true },
+        ...(Array.isArray(series.teammates) ? series.teammates.slice(0, 2) : []),
+      ].filter((x) => x && x.brawler);
+
+      const enemyList = (Array.isArray(series.opponents) ? series.opponents.slice(0, 3) : [])
+        .filter((x) => x && x.brawler);
+
+      if (!allyList.length || !enemyList.length) return null;
+
+      const allyRoles = allyList.map((x) => getBrawlerRole(x.brawler));
+      const enemyRoles = enemyList.map((x) => getBrawlerRole(x.brawler));
+      const modeBonus = MODE_ROLE_BONUS[series.mode] || {};
+      const mapName = String(series.map || '');
+      const isOpenMap = OPEN_MAP_HINTS.some((m) => mapName.toLowerCase().includes(m.toLowerCase()));
+      const isWallMap = WALL_MAP_HINTS.some((m) => mapName.toLowerCase().includes(m.toLowerCase()));
+
+      let allyScore = 50;
+      let enemyScore = 50;
+      const goodChips = [];
+      const warnChips = [];
+      const notes = [];
+
+      allyRoles.forEach((r) => {
+        allyScore += (modeBonus[r] || 0.6) * 2.2;
+        if (isOpenMap && r === 'sharpshooter') allyScore += 2.5;
+        if (isWallMap && (r === 'thrower' || r === 'tank')) allyScore += 2.2;
+      });
+      enemyRoles.forEach((r) => {
+        enemyScore += (modeBonus[r] || 0.6) * 2.2;
+        if (isOpenMap && r === 'sharpshooter') enemyScore += 2.5;
+        if (isWallMap && (r === 'thrower' || r === 'tank')) enemyScore += 2.2;
+      });
+
+      let counterAdvantage = 0;
+      const counterPairs = [];
+      const counteredPairs = [];
+
+      allyList.forEach((a) => {
+        const ar = getBrawlerRole(a.brawler);
+        enemyList.forEach((e) => {
+          const er = getBrawlerRole(e.brawler);
+          if ((ROLE_COUNTERS[ar] || []).includes(er)) {
+            counterAdvantage += 3.2;
+            counterPairs.push(`${trB(a.brawler)}克制${trB(e.brawler)}`);
+          }
+          if ((ROLE_COUNTERS[er] || []).includes(ar)) {
+            counterAdvantage -= 3.2;
+            counteredPairs.push(`${trB(e.brawler)}压制${trB(a.brawler)}`);
+          }
+        });
+      });
+      allyScore += counterAdvantage;
+
+      const uniqueAllyRoles = new Set(allyRoles);
+      if (uniqueAllyRoles.size === 3) {
+        allyScore += 3.5;
+        goodChips.push('三核定位互补');
+      } else if (uniqueAllyRoles.size === 1) {
+        allyScore -= 4.5;
+        warnChips.push(`三${ROLE_ZH[allyRoles[0]]}定位重叠`);
+      }
+
+      const enemyHasTankOrAssassin = enemyRoles.some((r) => r === 'tank' || r === 'assassin');
+      const allyHasAntiTank = allyRoles.some((r) => r === 'antitank' || r === 'tank');
+      if (enemyHasTankOrAssassin && !allyHasAntiTank) {
+        allyScore -= 4.0;
+        warnChips.push('缺反坦/硬控怕冲脸');
+      } else if (enemyHasTankOrAssassin && allyHasAntiTank) {
+        goodChips.push('前排反制充足');
+      }
+
+      const allyHasWallOrDive = allyRoles.some((r) => r === 'thrower' || r === 'assassin');
+      if (enemyRoles.includes('thrower') && !allyHasWallOrDive) {
+        allyScore -= 3.5;
+        warnChips.push('难处理对面隔墙投掷');
+      }
+
+      if (counterPairs.length) goodChips.unshift(counterPairs[0]);
+      if (counteredPairs.length) warnChips.unshift(counteredPairs[0]);
+
+      const diff = allyScore - enemyScore;
+      const allyPct = Math.max(25, Math.min(75, Math.round(50 + diff * 1.4)));
+
+      let verdict = '阵容五五开';
+      let verdictCls = 'even';
+      if (diff >= 4.5) { verdict = `BP 占优 (${allyPct}:${100 - allyPct})`; verdictCls = 'adv'; }
+      else if (diff <= -4.5) { verdict = `BP 劣势 (${allyPct}:${100 - allyPct})`; verdictCls = 'dis'; }
+      else { verdict = `阵容均势 (${allyPct}:${100 - allyPct})`; verdictCls = 'even'; }
+
+      const allyRoleStr = allyRoles.map((r) => ROLE_ZH[r]).join(' + ');
+      const enemyRoleStr = enemyRoles.map((r) => ROLE_ZH[r]).join(' + ');
+      notes.push(`我方（${allyRoleStr}）对阵敌方（${enemyRoleStr}）。`);
+      if (counterPairs.length) notes.push(`优势点：${counterPairs.slice(0, 2).join('、')}。`);
+      if (counteredPairs.length) notes.push(`压力点：需防${counteredPairs.slice(0, 2).join('、')}。`);
+      if (series.outcome === 'victory' && diff <= -4.5) {
+        notes.push('这把属于典型“劣势 BP 硬实力翻盘”！');
+      } else if (series.outcome === 'defeat' && diff >= 4.5) {
+        notes.push('账面 BP 占优但遗憾落败，大概率输在关键波次掉点或控图节奏。');
+      }
+
+      return {
+        allyList,
+        enemyList,
+        allyPct,
+        verdict,
+        verdictCls,
+        goodChips: goodChips.slice(0, 2),
+        warnChips: warnChips.slice(0, 2),
+        summaryText: notes.join(''),
+      };
+    }
+
+    function renderLineupAndBpHtml(series) {
+      const bp = analyzeMatchDraft(series);
+      if (!bp) return '';
+
+      const renderSlot = (p, side) => {
+        const bId = resolveBrawlerId(p.brawler, p.brawler_id);
+        return `
+          <div class="hero-slot ${side === 'enemy' ? 'enemy' : ''} ${p.isMe ? 'me' : ''}">
+            <img src="https://cdn.brawlify.com/brawlers/borderless/${bId}.png" alt="" onerror="this.style.visibility='hidden';" />
+            <div class="hero-slot-info">
+              <div class="hero-slot-brawler">${esc(trB(p.brawler))}</div>
+              <div class="hero-slot-player">${esc(p.name || '玩家')}</div>
+            </div>
+          </div>
+        `;
+      };
+
+      const chipsHtml = [
+        ...bp.goodChips.map((c) => `<span class="bp-chip good">✓ ${esc(c)}</span>`),
+        ...bp.warnChips.map((c) => `<span class="bp-chip warn">! ${esc(c)}</span>`),
+      ].join('');
+
+      return `
+        <div class="lineup-panel">
+          <div class="lineup-vs-grid">
+            <div class="lineup-side">
+              <div class="lineup-side-title ally">我方阵容</div>
+              ${bp.allyList.map((p) => renderSlot(p, 'ally')).join('')}
+            </div>
+            <div class="vs-badge">VS</div>
+            <div class="lineup-side">
+              <div class="lineup-side-title enemy">敌方阵容</div>
+              ${bp.enemyList.map((p) => renderSlot(p, 'enemy')).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="bp-box">
+          <div class="bp-head">
+            <span class="bp-title">🧠 赛后 BP 阵容优劣分析</span>
+            <span class="bp-verdict ${bp.verdictCls}">${esc(bp.verdict)}</span>
+          </div>
+          <div class="bp-meter"><div class="bp-meter-ally" style="width:${bp.allyPct}%;"></div></div>
+          ${chipsHtml ? `<div class="bp-tags">${chipsHtml}</div>` : ''}
+          <div class="bp-summary-text">${esc(bp.summaryText)}</div>
+        </div>
+      `;
+    }
+
     function renderDashboard(data) {
       dashData = data;
       const p = data.profile, ds = data.daySummary, cs = data.currentSeason;
@@ -1638,7 +2059,7 @@
 
           const roundsHtml = (s.rounds || []).map((r, rIdx) => `
             <div class="round-line">
-              <span>第 ${rIdx + 1} 小局 · ${formatCstHM(r.battle_time)} · ${esc(trB(r.brawler_name))}</span>
+              <span>第 ${rIdx + 1} 小局 · ${formatCstHM(r.battle_time)}</span>
               <span style="font-weight:700; color:${r.result === 'victory' ? 'var(--win-num)' : (r.result === 'defeat' ? 'var(--loss-num)' : '#64748b')};">${r.result === 'victory' ? '胜利' : (r.result === 'defeat' ? '失败' : '平局')} (${formatDur(r.duration)})</span>
             </div>
           `).join('');
@@ -1670,6 +2091,7 @@
                 </div>
               </div>
               <div id="mdetail-${idx}" class="match-detail hidden">
+                ${renderLineupAndBpHtml(s)}
                 ${roundsHtml}
                 ${s.is_ranked ? `
                   <div class="elo-quick-row">
@@ -2770,7 +3192,25 @@
         daySummary: { total: 7, wins: 4, losses: 3, draws: 0, winRate: 57.1, mvpCount: 1, durationSeconds: 1840, eloDelta: 112, note: '热区阿渤手感在线', topBrawlers: [{ name: 'EMZ', seriesCount: 2, winRate: 100 }], topTeammates: [{ name: '饺子就酒', seriesCount: 3, winRate: 66.7 }] },
         activeDates: [{ date: '2026-12-02', total: 7, wins: 4, losses: 3 }],
         daySeries: [
-          { series_id: 's1', is_ranked: true, battle_time: '2026-12-01T18:50:00.000Z', mode: 'hotZone', map: 'Ring of Fire', outcome: 'victory', wins: 2, losses: 0, score_text: '2 : 0', elo_change: 115, duration: 246, is_star_player: true, brawler_id: 16000014, brawler_name: 'BO', teammates: [{ name: '饺子就酒' }], rounds: [{ battle_time: '2026-12-01T18:50:00.000Z', result: 'victory', brawler_name: 'BO', duration: 136 }, { battle_time: '2026-12-01T18:52:00.000Z', result: 'victory', brawler_name: 'BO', duration: 110 }] },
+          {
+            series_id: 's1', is_ranked: true, battle_time: '2026-12-01T18:50:00.000Z', mode: 'knockout', map: 'Flaring Phoenix',
+            outcome: 'victory', wins: 2, losses: 1, score_text: '2 : 1', elo_change: 177, duration: 477, is_star_player: true,
+            brawler_id: 16000015, brawler_name: 'PIPER',
+            teammates: [
+              { name: '用天照烤棉花糖', brawler: 'GENE', brawler_id: 16000021, power: 11 },
+              { name: '饺子就酒', brawler: 'BUSTER', brawler_id: 16000062, power: 11 },
+            ],
+            opponents: [
+              { name: 'Enemy_1', brawler: 'MANDY', brawler_id: 16000065, power: 11 },
+              { name: 'Enemy_2', brawler: 'TICK', brawler_id: 16000022, power: 11 },
+              { name: 'Enemy_3', brawler: 'LEON', brawler_id: 16000023, power: 11 },
+            ],
+            rounds: [
+              { battle_time: '2026-12-01T18:44:00.000Z', result: 'victory', brawler_name: 'PIPER', duration: 178 },
+              { battle_time: '2026-12-01T18:46:00.000Z', result: 'defeat', brawler_name: 'PIPER', duration: 127 },
+              { battle_time: '2026-12-01T18:49:00.000Z', result: 'victory', brawler_name: 'PIPER', duration: 172 },
+            ],
+          },
         ],
         currentSeason: {
           seasonNum: 51, seasonKey: 'S51', title: '第 51 赛季 (11/19 – 12/17)', shortTitle: 'S51 赛季',
