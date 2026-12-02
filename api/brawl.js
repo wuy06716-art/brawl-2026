@@ -1,4 +1,4 @@
-// Vercel Serverless Unified API: /api/brawl (v8)
+// Vercel Serverless Unified API: /api/brawl (v9)
 // 升级：
 // 1. 胜率神图与克星图严格互斥（绝不把 100% 胜率地图放进克星图）
 // 2. 当前赛季排位分数走势图（eloTrend）
@@ -691,12 +691,12 @@ async function syncPlayerToDb(tag) {
     `snapshots?player_tag=eq.${encodeURIComponent(tag)}&order=captured_at.desc&limit=1`
   );
   const lastSnap = Array.isArray(recentSnaps) && recentSnaps[0] ? recentSnaps[0] : null;
+  const eloChanged = typeof rankedElo === 'number' && lastSnap?.ranked_elo !== rankedElo;
   const needSnap =
     !lastSnap ||
     lastSnap.snap_date_cst !== dateStr ||
     lastSnap.trophies !== (player.trophies || 0) ||
-    lastSnap.ranked_elo !== rankedElo ||
-    (now.getTime() - new Date(lastSnap.captured_at).getTime()) > 2 * 3600 * 1000;
+    eloChanged;
 
   if (needSnap) {
     await sbRequest('snapshots', {
@@ -1136,9 +1136,9 @@ async function handleDashboard(req, res) {
   for (const sn of seasonEloSnaps) {
     const cstDt = new Date(new Date(sn.captured_at).getTime() + CST_OFFSET_MS);
     const label = `${cstDt.toISOString().slice(5, 10)} ${cstDt.toISOString().slice(11, 16)}`;
-    // 相邻两条分数完全一样且间隔小于 2 小时则去重，保持曲线清爽
+    // 保留每次不同时间点的排位分数快照，让走势图准确反映每次分变
     const prev = eloTrend[eloTrend.length - 1];
-    if (!prev || prev.elo !== sn.ranked_elo || prev.date !== sn.snap_date_cst) {
+    if (!prev || prev.time !== sn.captured_at) {
       eloTrend.push({
         time: sn.captured_at,
         date: sn.snap_date_cst,
