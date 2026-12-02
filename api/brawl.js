@@ -1,10 +1,8 @@
-// Vercel Serverless Unified API: /api/brawl (v3 大局统计 & 大局加减分版)
+// Vercel Serverless Unified API: /api/brawl (v4)
 const crypto = require('crypto');
 
 const PROXY_BASE = 'https://bsproxy.royaleapi.dev/v1';
 const CST_OFFSET_MS = 8 * 3600 * 1000;
-
-// ---------- 工具函数 ----------
 
 function cleanPlayerTag(raw) {
   const cleaned = String(raw || '')
@@ -81,8 +79,6 @@ async function readJsonBody(req) {
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (_) { return {}; }
 }
 
-// ---------- Supabase REST 封装 ----------
-
 function isDbConfigured() {
   return Boolean((process.env.SUPABASE_URL || '').trim() && (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim());
 }
@@ -138,8 +134,6 @@ async function sbSelectAll(table, queryString, maxRows = 8000) {
   }
   return all;
 }
-
-// ---------- Brawl Stars API 抓取与解析 ----------
 
 async function fetchBrawlApi(tag) {
   const apiKey = (process.env.BRAWL_API_KEY || '').trim();
@@ -273,12 +267,7 @@ function normalizeBattleRow(playerTag, item) {
   };
 }
 
-// ---------- 排位赛三局两胜（BO3）“大局”分组核心算法 ----------
-// 荒野乱斗排位赛每个“大局”为三局两胜制（最多 3 个小局）：
-// 同一大局内连续小局的间隔通常在几分钟以内（BP + 结算 + 下一局通常 < 18 分钟），
-// 且一旦某一方先赢 2 局（2-0 或 2-1）该大局即结束，下一场会开启新的大局。
-// 同时若玩家当前排位 ELO 在两次同步间发生了变化，可把 ELO 净变化精准归属到刚结束的大局上！
-
+// 排位赛三局两胜（BO3）自动合并为 1 局
 function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo) {
   const sortedAsc = [...rawBattles].sort((a, b) => new Date(a.battle_time).getTime() - new Date(b.battle_time).getTime());
   const seriesList = [];
@@ -289,7 +278,6 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo) {
     const ts = new Date(b.battle_time).getTime();
 
     if (!b.is_ranked) {
-      // 非排位赛（如普通杯赛/活动），每个小局独立成一条记录
       const sid = `ladder_${ts}_${i}`;
       seriesList.push({
         series_id: sid,
@@ -305,11 +293,12 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo) {
         wins: b.result === 'victory' ? 1 : 0,
         losses: b.result === 'defeat' ? 1 : 0,
         draws: b.result === 'draw' ? 1 : 0,
-        score_text: b.result === 'victory' ? '胜' : (b.result === 'defeat' ? '负' : '平'),
+        score_text: b.result === 'victory' ? '1 : 0' : (b.result === 'defeat' ? '0 : 1' : '0 : 0'),
         elo_change: null,
         trophy_change: b.trophy_change,
         duration: b.duration || 120,
         is_star_player: Boolean(b.is_star_player),
+        brawler_id: b.brawler_id,
         brawler_name: b.brawler_name,
         teammates: b.teammates || [],
         opponents: b.opponents || [],
@@ -318,14 +307,13 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo) {
       continue;
     }
 
-    // 排位赛：判断是否属于同一个三局两胜（BO3）“大局”
     const gapMinutes = current ? (ts - current._lastTs) / 60000 : Infinity;
     const seriesFinished = current && (current.wins >= 2 || current.losses >= 2 || current.rounds.length >= 3);
-    const sameSeries = current && !seriesFinished && gapMinutes <= 22;
+    const sameSeries = current && !seriesFinished && gapMinutes <= 22 && current.map === b.map;
 
     if (!sameSeries) {
       current = {
-        series_id: `bo3_${ts}_${i}`,
+        series_id: b.series_id || `bo3_${ts}_${i}`,
         is_ranked: true,
         battle_time: b.battle_time,
         end_time: b.battle_time,
@@ -338,11 +326,12 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo) {
         wins: 0,
         losses: 0,
         draws: 0,
-        score_text: '0-0',
+        score_text: '0 : 0',
         elo_change: typeof b.series_elo_change === 'number' ? b.series_elo_change : null,
         trophy_change: null,
         duration: 0,
         is_star_player: false,
+        brawler_id: b.brawler_id,
         brawler_name: b.brawler_name,
         teammates: b.teammates || [],
         opponents: b.opponents || [],
@@ -357,6 +346,7 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo) {
     current._lastTs = ts;
     current.duration += b.duration || 125;
     if (b.is_star_player) current.is_star_player = true;
+    if (b.brawler_id) current.brawler_id = b.brawler_id;
     if (b.brawler_name) current.brawler_name = b.brawler_name;
     if (Array.isArray(b.teammates) && b.teammates.length) current.teammates = b.teammates;
     if (Array.isArray(b.opponents) && b.opponents.length) current.opponents = b.opponents;
@@ -366,7 +356,7 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo) {
     else if (b.result === 'defeat') current.losses++;
     else current.draws++;
 
-    current.score_text = `${current.wins} - ${current.losses}`;
+    current.score_text = `${current.wins} : ${current.losses}`;
     if (current.wins >= 2) current.outcome = 'victory';
     else if (current.losses >= 2) current.outcome = 'defeat';
     else if (current.rounds.length >= 3) {
@@ -376,7 +366,6 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo) {
     }
   }
 
-  // 如果最新一个排位大局刚打完且尚未记录 elo_change，且当前 ELO 相比上次已知 ELO 有变动，则把差值附在该大局上
   if (
     typeof currentRankedElo === 'number' &&
     typeof prevRankedElo === 'number' &&
@@ -393,8 +382,6 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo) {
 
   return seriesList;
 }
-
-// ---------- 核心同步逻辑 ----------
 
 async function syncPlayerToDb(tag) {
   const { player, battlelog } = await fetchBrawlApi(tag);
@@ -414,14 +401,12 @@ async function syncPlayerToDb(tag) {
       : (typeof player.highestSeasonRankedElo === 'number' ? player.highestSeasonRankedElo : null);
   const rankedName = player.rankedRankName || player.highestSeasonRankedRankName || null;
 
-  // 读取玩家历史记录，拿到上一轮排位分以推算刚打完的“大局”加减分
   const prevPlayers = await sbRequest(
     `tracked_players?select=last_ranked_elo,prev_ranked_elo&player_tag=eq.${encodeURIComponent(tag)}&limit=1`
   );
   const pRow = Array.isArray(prevPlayers) && prevPlayers[0] ? prevPlayers[0] : {};
   const lastKnownElo = typeof pRow.last_ranked_elo === 'number' ? pRow.last_ranked_elo : null;
 
-  // 归一化本次抓取的小局并按 BO3 合并为“大局”
   const normalizedSmall = battlelog.map((item) => normalizeBattleRow(tag, item)).filter(Boolean);
   const groupedSeries = groupBattlesIntoSeries(normalizedSmall, rankedElo, lastKnownElo);
 
@@ -451,14 +436,14 @@ async function syncPlayerToDb(tag) {
   });
 
   if (battleRows.length > 0) {
+    // 使用 ignore-duplicates 保留用户手动填写过的 series_elo_change
     await sbRequest('battles?on_conflict=player_tag,battle_time', {
       method: 'POST',
-      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
       body: battleRows,
     });
   }
 
-  // 写入快照
   const recentSnaps = await sbRequest(
     `snapshots?player_tag=eq.${encodeURIComponent(tag)}&order=captured_at.desc&limit=1`
   );
@@ -494,7 +479,6 @@ async function syncPlayerToDb(tag) {
     });
   }
 
-  // 更新玩家基础信息，并把本轮排位分保存为下次对比的基准
   await sbRequest(`tracked_players?player_tag=eq.${encodeURIComponent(tag)}`, {
     method: 'PATCH',
     headers: { Prefer: 'return=minimal' },
@@ -512,7 +496,6 @@ async function syncPlayerToDb(tag) {
     },
   });
 
-  // 自动归档上月排位赛季报告
   const prevMonthDate = new Date(now.getTime() + CST_OFFSET_MS);
   prevMonthDate.setUTCDate(1);
   prevMonthDate.setUTCMonth(prevMonthDate.getUTCMonth() - 1);
@@ -542,8 +525,6 @@ async function syncPlayerToDb(tag) {
     syncedAt: now.toISOString(),
   };
 }
-
-// ---------- 按“大局”聚合统计（BO3 算 1 个大局，不把小局拆成多把） ----------
 
 function aggregateBySeries(seriesList) {
   const brawlerMap = {};
@@ -658,7 +639,7 @@ async function buildAndSaveSeasonReport(tag, seasonKey, customTitle, notes) {
     season_title: customTitle || `${seasonKey.replace('-', '年')}月 排位赛季`,
     start_date: seriesList.length ? seriesList[0].battle_date_cst : monthStart,
     end_date: seriesList.length ? seriesList[seriesList.length - 1].battle_date_cst : monthStart,
-    total_matches: seriesList.length, // 存的是“大局”数
+    total_matches: seriesList.length,
     wins,
     losses,
     draws,
@@ -685,11 +666,9 @@ async function buildAndSaveSeasonReport(tag, seasonKey, customTitle, notes) {
   return Array.isArray(saved) ? saved[0] : reportRow;
 }
 
-// ---------- 各路由处理器 ----------
-
 async function handleAuth(req, res) {
   if (!isDbConfigured()) {
-    return res.status(500).json({ error: '尚未配置 Supabase 数据库环境变量（SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY）。' });
+    return res.status(500).json({ error: '尚未配置 Supabase 数据库环境变量。' });
   }
   const body = await readJsonBody(req);
   const mode = body.mode || 'login';
@@ -728,7 +707,7 @@ async function handleAuth(req, res) {
     });
   } else {
     if (!user) {
-      return res.status(404).json({ error: `标签 ${tag} 尚未绑定追踪，请先点击「首次绑定并开启追踪」。` });
+      return res.status(404).json({ error: `标签 ${tag} 尚未绑定追踪，请先点击「首次绑定」。` });
     }
     const checkHash = hashPin(pin, user.pin_salt);
     if (checkHash !== user.pin_hash) {
@@ -751,8 +730,6 @@ async function handleDashboard(req, res) {
 
   const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '') ? req.query.date : getTodayCst();
   const scope = req.query.scope === 'all' ? 'all' : 'ranked';
-
-  // 多拉取前一天最后几场小局，防止跨零点三局两胜大局被切断
   const prevDayDate = new Date(new Date(`${targetDate}T12:00:00Z`).getTime() - 86400000).toISOString().slice(0, 10);
 
   const [players, windowBattles, recentDaysRaw, daySnaps, prevSnapRaw, adjRaw, seasonReports] = await Promise.all([
@@ -779,8 +756,6 @@ async function handleDashboard(req, res) {
   ]);
 
   const profile = players?.[0] || { player_tag: tag };
-
-  // 把小局合并为“大局”（三局两胜制只算 1 个大局）
   const allWindowSeries = groupBattlesIntoSeries(windowBattles, profile.last_ranked_elo, profile.prev_ranked_elo);
   const daySeries = allWindowSeries
     .filter((s) => s.battle_date_cst === targetDate)
@@ -800,7 +775,6 @@ async function handleDashboard(req, res) {
   }
   const winRate = wins + losses > 0 ? Number(((wins / (wins + losses)) * 100).toFixed(1)) : 0;
 
-  // 快照差值作为兜底；若大局上有累计 ELO 变动则优先展示更精准的排位分净变化
   const prevSnap = prevSnapRaw?.[0] || null;
   const eloSnapsToday = (daySnaps || []).filter((sn) => typeof sn.ranked_elo === 'number');
   const startElo =
@@ -817,7 +791,6 @@ async function handleDashboard(req, res) {
       ? adjustment.elo_override
       : autoEloDelta;
 
-  // 统计最近日期的“大局”数量
   const dateSummaryMap = {};
   const seenSeriesByDate = {};
   for (const row of recentDaysRaw || []) {
@@ -840,7 +813,6 @@ async function handleDashboard(req, res) {
 
   const dayAgg = aggregateBySeries(daySeries);
 
-  // 当前赛季实时大局进度
   const currentSeasonKey = getTodayCst().slice(0, 7);
   const currentSeasonBattles = await sbSelectAll(
     'battles',
@@ -875,7 +847,7 @@ async function handleDashboard(req, res) {
     selectedDate: targetDate,
     scope,
     daySummary: {
-      total: daySeries.length, // 大局总数
+      total: daySeries.length,
       smallRoundsTotal: daySeries.reduce((acc, s) => acc + (s.rounds?.length || 1), 0),
       wins,
       losses,
@@ -896,7 +868,7 @@ async function handleDashboard(req, res) {
     activeDates,
     currentSeason: {
       seasonKey: currentSeasonKey,
-      total: currentSeasonSeries.length, // 本季排位大局数
+      total: currentSeasonSeries.length,
       wins: curWins,
       losses: curLosses,
       winRate: curWins + curLosses > 0 ? Number(((curWins / (curWins + curLosses)) * 100).toFixed(1)) : 0,
@@ -959,7 +931,6 @@ async function handleWrapped(req, res) {
   }
 
   const yearSeries = groupBattlesIntoSeries(yearBattles, null, null);
-
   const recordedDurationSec = yearSeries.reduce((acc, s) => acc + (s.duration || 0), 0);
   const recordedHours = Number((recordedDurationSec / 3600).toFixed(1));
   const baselineHours =
@@ -978,7 +949,6 @@ async function handleWrapped(req, res) {
 
   let wins = 0, losses = 0, draws = 0, mvpCount = 0, rankedTotal = 0, rankedWins = 0, rankedLosses = 0;
   const hourly = Array(24).fill(0);
-  const modeCounts = {};
   const seasonLiveMap = {};
 
   for (const s of yearSeries) {
@@ -989,8 +959,6 @@ async function handleWrapped(req, res) {
     if (typeof s.battle_hour_cst === 'number' && s.battle_hour_cst >= 0 && s.battle_hour_cst < 24) {
       hourly[s.battle_hour_cst]++;
     }
-    const m = s.mode || 'unknown';
-    modeCounts[m] = (modeCounts[m] || 0) + 1;
 
     if (s.is_ranked) {
       rankedTotal++;
@@ -1047,7 +1015,6 @@ async function handleWrapped(req, res) {
     mergedSeasons[sr.season_key] = { ...sr, source: 'archived' };
   }
   const seasonsList = Object.values(mergedSeasons).sort((a, b) => a.season_key.localeCompare(b.season_key));
-
   const agg = aggregateBySeries(yearSeries);
 
   const activeDaysCount = agg.dailySummary.length;
@@ -1069,15 +1036,13 @@ async function handleWrapped(req, res) {
   const liveBrawlers = livePlayer?.brawlers || [];
   const topByTrophies = [...liveBrawlers]
     .sort((a, b) => (b.highestTrophies - a.highestTrophies) || (b.trophies - a.trophies))
-    .slice(0, 5)
+    .slice(0, 6)
     .map((b) => ({
       id: b.id,
       name: b.name,
       trophies: b.trophies,
       highestTrophies: b.highestTrophies,
       power: b.power,
-      maxWinStreak: b.maxWinStreak || 0,
-      hasHyper: Array.isArray(b.hyperCharges) && b.hyperCharges.length > 0,
     }));
 
   return res.status(200).json({
@@ -1088,7 +1053,6 @@ async function handleWrapped(req, res) {
       tag,
       name: livePlayer?.name || profile?.player_name || tag,
       iconId: livePlayer?.icon?.id || profile?.icon_id || 28000000,
-      nameColor: livePlayer?.nameColor || profile?.name_color || '0xffffffff',
       clubName: livePlayer?.club?.name || profile?.club_name || '暂无战队',
       currentTrophies,
       highestTrophies: livePlayer?.highestTrophies ?? profile?.last_highest_trophies ?? currentTrophies,
@@ -1096,7 +1060,7 @@ async function handleWrapped(req, res) {
       peakRankedElo: livePlayer?.highestAllTimeRankedElo || profile?.last_ranked_elo || null,
     },
     metrics: {
-      recordedMatches: yearSeries.length, // 大局总数
+      recordedMatches: yearSeries.length,
       recordedSmallRounds: yearBattles.length,
       wins,
       losses,
@@ -1136,8 +1100,6 @@ async function handleWrapped(req, res) {
       : null,
   });
 }
-
-// ---------- 主入口 ----------
 
 module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -1221,6 +1183,27 @@ module.exports = async function handler(req, res) {
           updated_at: new Date().toISOString(),
         },
       });
+      return res.status(200).json({ ok: true });
+    }
+
+    if (action === 'set_series_elo' && req.method === 'POST') {
+      if (!isDbConfigured()) return res.status(500).json({ error: '未配置 Supabase 数据库。' });
+      const tag = verifySession(req);
+      if (!tag) return res.status(401).json({ error: '请先登录。' });
+      const body = await readJsonBody(req);
+      const battleTime = String(body.battleTime || '').trim();
+      if (!battleTime) return res.status(400).json({ error: '缺少对局时间标识。' });
+      const eloChange = body.eloChange === '' || body.eloChange === null || body.eloChange === undefined
+        ? null
+        : Number(body.eloChange);
+      await sbRequest(
+        `battles?player_tag=eq.${encodeURIComponent(tag)}&battle_time=eq.${encodeURIComponent(battleTime)}`,
+        {
+          method: 'PATCH',
+          headers: { Prefer: 'return=minimal' },
+          body: { series_elo_change: Number.isFinite(eloChange) ? eloChange : null },
+        }
+      );
       return res.status(200).json({ ok: true });
     }
 
