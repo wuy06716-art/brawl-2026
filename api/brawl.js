@@ -1,4 +1,4 @@
-// Vercel Serverless Unified API: /api/brawl (v6)
+// Vercel Serverless Unified API: /api/brawl (v8)
 // 升级：
 // 1. 胜率神图与克星图严格互斥（绝不把 100% 胜率地图放进克星图）
 // 2. 当前赛季排位分数走势图（eloTrend）
@@ -123,7 +123,7 @@ function hashPin(pin, salt) {
 
 function signSession(tag) {
   const payload = Buffer.from(
-    JSON.stringify({ tag, exp: Date.now() + 30 * 24 * 3600 * 1000 })
+    JSON.stringify({ tag, exp: Date.now() + 365 * 24 * 3600 * 1000 })
   ).toString('base64url');
   const sig = crypto.createHmac('sha256', getSigningSecret()).update(payload).digest('base64url');
   return `${payload}.${sig}`;
@@ -657,6 +657,36 @@ async function syncPlayerToDb(tag) {
     });
   }
 
+  // 若本次同步检测到排位分变动，强制补写到最新一场已完结排位局的末小局（仅当该局尚无分差时，绝不覆盖手动填的分）
+  if (
+    typeof rankedElo === 'number' &&
+    typeof lastKnownElo === 'number' &&
+    rankedElo !== lastKnownElo
+  ) {
+    const eloDeltaNow = rankedElo - lastKnownElo;
+    for (let idx = groupedSeries.length - 1; idx >= 0; idx--) {
+      const s = groupedSeries[idx];
+      if (s.is_ranked && s.rounds && s.rounds.length > 0) {
+        const lastRoundTime = s.rounds[s.rounds.length - 1].battle_time;
+        try {
+          await sbRequest(
+            `battles?player_tag=eq.${encodeURIComponent(tag)}&battle_time=eq.${encodeURIComponent(lastRoundTime)}&series_elo_change=is.null`,
+            {
+              method: 'PATCH',
+              headers: { Prefer: 'return=minimal' },
+              body: {
+                series_elo_change: eloDeltaNow,
+                series_outcome: s.outcome,
+                raw_elo_after: rankedElo,
+              },
+            }
+          );
+        } catch (_) {}
+        break;
+      }
+    }
+  }
+
   const recentSnaps = await sbRequest(
     `snapshots?player_tag=eq.${encodeURIComponent(tag)}&order=captured_at.desc&limit=1`
   );
@@ -1031,7 +1061,7 @@ async function handleDashboard(req, res) {
   const allTimePeakRank = liveMeta.highestAllTimeRankedRank ?? seasonPeakRank;
   const allTimePeakName = liveMeta.highestAllTimeRankedRankName || seasonPeakName;
 
-  const allWindowSeries = groupBattlesIntoSeries(windowBattles, curRankedElo, profile.prev_ranked_elo);
+  const allWindowSeries = groupBattlesIntoSeries(windowBattles, null, null);
   const daySeries = allWindowSeries
     .filter((s) => s.battle_date_cst === targetDate)
     .sort((a, b) => new Date(b.end_time || b.battle_time).getTime() - new Date(a.end_time || a.battle_time).getTime());
