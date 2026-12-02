@@ -789,28 +789,7 @@
       min-width: 100%;
       position: relative;
     }
-    .elo-legend-strip {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 8px;
-      font-size: 10px;
-      color: var(--text-muted);
-    }
-    .elo-leg-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .elo-leg-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      display: inline-block;
-    }
-
-
-    /* ========== v10 POST-MATCH 3v3 LINEUP & BP DRAFT ANALYSIS ========== */
+/* ========== v10 POST-MATCH 3v3 LINEUP & BP DRAFT ANALYSIS ========== */
     .lineup-panel {
       background: #f8fafc;
       border: 1px solid #e6ebf4;
@@ -1090,17 +1069,7 @@
             <canvas id="seasonEloChart"></canvas>
           </div>
         </div>
-        <div class="elo-legend-strip">
-          <span class="elo-leg-item"><i class="elo-leg-dot" style="background:#d97742;"></i>青铜</span>
-          <span class="elo-leg-item"><i class="elo-leg-dot" style="background:#94a3b8;"></i>白银</span>
-          <span class="elo-leg-item"><i class="elo-leg-dot" style="background:#eab308;"></i>黄金</span>
-          <span class="elo-leg-item"><i class="elo-leg-dot" style="background:#0ea5e9;"></i>钻石</span>
-          <span class="elo-leg-item"><i class="elo-leg-dot" style="background:#c026d3;"></i>神话</span>
-          <span class="elo-leg-item"><i class="elo-leg-dot" style="background:#e11d48;"></i>传奇</span>
-          <span class="elo-leg-item"><i class="elo-leg-dot" style="background:#7e22ce;"></i>大师</span>
-          <span class="elo-leg-item"><i class="elo-leg-dot" style="background:#2563eb;"></i>职业</span>
-        </div>
-      </div>
+</div>
 
       <!-- 视觉重构：本季主力英雄（带头像 + 彩色胜率进度条） -->
       <div class="w-card">
@@ -1967,11 +1936,11 @@
       }
     }
 
-    // 按荒野乱斗排位分数段对应排位段位色（传奇段位用醒目的红色 #e11d48）
+    // 按荒野乱斗排位分数段对应排位段位色：传奇=红(#e11d48)，大师=绿(#10b981)，职业=黑(#18181b)
     function getEloSegmentColor(elo) {
       const v = Number(elo || 0);
-      if (v >= 11500) return '#2563eb'; // 职业 Pro（蓝）
-      if (v >= 10000) return '#7e22ce'; // 大师 Masters（深紫）
+      if (v >= 11500) return '#18181b'; // 职业 Pro（黑）
+      if (v >= 10000) return '#10b981'; // 大师 Masters（绿）
       if (v >= 6000)  return '#e11d48'; // 传奇 Legendary（红）
       if (v >= 4500)  return '#c026d3'; // 神话 Mythic（品红/紫）
       if (v >= 3000)  return '#0ea5e9'; // 钻石 Diamond（天蓝）
@@ -2020,7 +1989,7 @@
       }
     }
 
-    // 在每个数据点上方绘制清爽数字标注（仿参考图样式）
+    // 在曲线关键拐点/不重叠位置标出分数，避免密集重叠
     const pointValueLabelPlugin = {
       id: 'pointValueLabelPlugin',
       afterDatasetsDraw(chart) {
@@ -2035,12 +2004,22 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
 
+        let lastDrawnX = -999;
+        let lastDrawnY = -999;
+
         meta.data.forEach((pt, i) => {
           const val = dataset.data[i];
           if (typeof val !== 'number' || pt.skip) return;
-          const color = getEloSegmentColor(val);
-          ctx.fillStyle = color;
-          ctx.fillText(fmtNum(val), pt.x, pt.y - 7);
+          const isFirst = i === 0;
+          const isLast = i === meta.data.length - 1;
+          const distX = Math.abs(pt.x - lastDrawnX);
+          const distY = Math.abs(pt.y - lastDrawnY);
+          if (!isFirst && !isLast && distX < 36 && distY < 16) return;
+
+          ctx.fillStyle = getEloSegmentColor(val);
+          ctx.fillText(fmtNum(val), pt.x, pt.y - 6);
+          lastDrawnX = pt.x;
+          lastDrawnY = pt.y;
         });
         ctx.restore();
       },
@@ -2068,7 +2047,7 @@
       const inner = document.getElementById('eloCanvasInner');
       const box = document.getElementById('eloScrollBox');
       if (inner && box) {
-        const minPerPt = 58;
+        const minPerPt = 52;
         const neededW = values.length * minPerPt;
         const boxW = box.clientWidth || 340;
         const baseW = Math.max(boxW, neededW);
@@ -2089,8 +2068,8 @@
           datasets: [{
             label: '排位分数',
             data: values.length ? values : [0],
-            borderWidth: 2.5,
-            tension: 0.36,
+            borderWidth: 2.6,
+            tension: 0.42,
             fill: true,
             segment: {
               borderColor: (ctx) => {
@@ -2106,8 +2085,9 @@
               },
             },
             backgroundColor: 'rgba(107, 92, 231, 0.12)',
-            pointRadius: 3.5,
-            pointHoverRadius: 5.5,
+            // 不打密集圆点，改用平滑曲线连接；悬停/点击时显示交互点
+            pointRadius: 0,
+            pointHoverRadius: 4.5,
             pointBackgroundColor: '#ffffff',
             pointBorderColor: segColors,
             pointBorderWidth: 1.8,
