@@ -3,470 +3,1064 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>荒野乱斗 · 个人排位日志与年度战报</title>
+  <title>玩家战绩 · 荒野乱斗</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
   <style>
     :root {
-      --bg-0: #070a12;
-      --bg-1: #101626;
-      --bg-2: #172038;
-      --border: rgba(255, 255, 255, 0.1);
-      --text-main: #f4f7ff;
-      --text-sub: #94a3b8;
-      --gold: #f5b700;
-      --cyan: #22d3ee;
-      --hyper: #b84dff;
-      --rose: #ff4d6d;
-      --green: #22c55e;
-      --radius: 18px;
+      --bg-page: #f3f5f8;
+      --bg-card: #ffffff;
+      --text-main: #181c26;
+      --text-sec: #5c6577;
+      --text-muted: #8b95a7;
+      --border: #e8ecf2;
+      --purple: #6b5ce7;
+      --purple-light: #efedfd;
+      --mint-bg: #e7f7f2;
+      --mint-text: #11997c;
+      --win-text: #15803d;
+      --win-num: #10965e;
+      --loss-text: #dc2626;
+      --loss-num: #e11d48;
+      --amber: #c27803;
+      --amber-bg: #fef3c7;
+      --terracotta: #c85c34;
+      --shadow-card: 0 2px 12px rgba(15, 23, 42, 0.045);
+      --radius: 14px;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
-      background:
-        radial-gradient(circle at 12% 8%, rgba(184, 77, 255, 0.15), transparent 36%),
-        radial-gradient(circle at 88% 12%, rgba(34, 211, 238, 0.13), transparent 34%),
-        radial-gradient(circle at 50% 92%, rgba(245, 183, 0, 0.09), transparent 42%),
-        var(--bg-0);
+      background: var(--bg-page);
       color: var(--text-main);
       min-height: 100vh;
-      line-height: 1.55;
+      line-height: 1.45;
       overflow-x: hidden;
     }
 
-    .app-shell { max-width: 980px; margin: 0 auto; padding: 14px 14px 80px; }
-
+    /* Top Nav */
     .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 560px;
+      margin: 0 auto;
+      height: 52px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .nav-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+    }
+    .nav-pills {
+      display: inline-flex;
+      background: #eef1f6;
+      padding: 3px;
+      border-radius: 999px;
+      gap: 2px;
+    }
+    .nav-pill {
+      border: none;
+      background: transparent;
+      color: var(--text-sec);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .nav-pill.active {
+      background: #ffffff;
+      color: var(--purple);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+    .nav-action {
+      border: none;
+      background: transparent;
+      color: var(--text-sec);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    .container {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 12px 14px 72px;
+    }
+
+    /* Status & Refresh Row (exact match to reference) */
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .sync-time {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--mint-text);
+    }
+    .status-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .mint-pill {
+      background: var(--mint-bg);
+      color: var(--mint-text);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(17, 153, 124, 0.14);
+    }
+    .refresh-btn {
+      border: none;
+      background: linear-gradient(135deg, #6b5ce7, #8474f0);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 3px 10px rgba(107, 92, 231, 0.28);
+      transition: transform 0.12s, opacity 0.2s;
+    }
+    .refresh-btn:active { transform: scale(0.96); }
+    .refresh-btn:disabled { opacity: 0.6; }
+
+    /* Hero Player Overview Card (Dark Plum Banner) */
+    .hero-card {
+      position: relative;
+      border-radius: 16px;
+      padding: 18px 16px 16px;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #2a1a35 0%, #3d224b 58%, #281b38 100%);
+      color: #ffffff;
+      overflow: hidden;
+      box-shadow: 0 8px 22px rgba(42, 26, 53, 0.22);
+    }
+    .hero-watermark {
+      position: absolute;
+      right: 68px;
+      top: -10px;
+      width: 150px;
+      height: 150px;
+      opacity: 0.08;
+      pointer-events: none;
+      object-fit: contain;
+      filter: blur(1px);
+    }
+    .hero-top {
+      position: relative;
+      z-index: 2;
       display: flex;
       justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+    }
+    .hero-left { flex: 1; min-width: 0; }
+    .hero-kicker {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: #7ee2d1;
+      margin-bottom: 6px;
+    }
+    .hero-name {
+      font-size: 20px;
+      font-weight: 900;
+      line-height: 1.25;
+      word-break: break-all;
+      margin-bottom: 6px;
+    }
+    .hero-name span {
+      font-size: 14px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.72);
+      margin-left: 4px;
+    }
+    .hero-sub {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.78);
+      margin-bottom: 14px;
+    }
+    .hero-sub strong { color: #f6c453; font-weight: 700; }
+
+    .hero-badges {
+      display: flex;
+      gap: 16px;
       align-items: center;
-      flex-wrap: wrap;
+    }
+    .rank-mini {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .rank-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #f472b6, #9333ea);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      margin-bottom: 4px;
+      box-shadow: 0 2px 8px rgba(147, 51, 234, 0.45);
+    }
+    .rank-dot.gold {
+      background: radial-gradient(circle at 30% 30%, #fde047, #d97706);
+      box-shadow: 0 2px 8px rgba(217, 119, 6, 0.45);
+    }
+    .rank-val { font-size: 12px; font-weight: 800; color: #fff; }
+    .rank-lbl { font-size: 10px; color: rgba(255, 255, 255, 0.56); }
+
+    .hero-avatar {
+      position: relative;
+      z-index: 2;
+      width: 84px;
+      height: 84px;
+      border-radius: 14px;
+      object-fit: cover;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+      flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Clean White Cards */
+    .w-card {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid rgba(232, 236, 242, 0.8);
+    }
+
+    /* Trophy / Asset Highlight Card */
+    .asset-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 10px;
-      padding: 12px 14px;
-      background: rgba(16, 22, 38, 0.9);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      backdrop-filter: blur(14px);
-      position: sticky;
-      top: 8px;
-      z-index: 30;
-      margin-bottom: 18px;
+    }
+    .asset-lbl { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+    .asset-main {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .asset-num {
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--terracotta);
+      letter-spacing: -0.02em;
+    }
+    .asset-unit { font-size: 12px; font-weight: 700; color: var(--text-sec); }
+    .asset-sub { font-size: 12px; color: var(--text-muted); margin-left: 4px; }
+    .link-btn {
+      border: none;
+      background: transparent;
+      color: var(--purple);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      padding: 6px 4px;
     }
 
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 16px; }
-    .brand-dot {
-      width: 10px; height: 10px; border-radius: 50%;
-      background: linear-gradient(135deg, var(--gold), var(--cyan));
-      box-shadow: 0 0 12px var(--gold);
+    /* 5-Column Stat Row + Expandable Drawer */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      text-align: center;
+      padding: 2px 0 10px;
+    }
+    .kpi-lbl { font-size: 11px; color: var(--text-muted); margin-bottom: 5px; }
+    .kpi-val { font-size: 16px; font-weight: 900; color: var(--text-main); }
+    .kpi-val.amber { color: var(--amber); }
+    .kpi-val.green { color: var(--win-num); }
+    .kpi-val.red { color: var(--loss-num); }
+
+    .expand-toggle {
+      width: 100%;
+      border: none;
+      border-top: 1px solid #f0f2f6;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 9px 0 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
     }
 
-    .module-tabs { display: inline-flex; background: rgba(255, 255, 255, 0.06); padding: 4px; border-radius: 12px; gap: 4px; }
-    .module-btn { border: none; background: transparent; color: var(--text-sub); padding: 8px 14px; border-radius: 9px; font-size: 13px; font-weight: 800; cursor: pointer; }
-    .module-btn.active { background: var(--gold); color: #111; }
-
-    .user-chip { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-sub); }
-
-    .btn {
-      border: none; border-radius: 12px; padding: 10px 15px; font-size: 13px; font-weight: 700;
-      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      transition: transform 0.12s, background 0.2s, opacity 0.2s; white-space: nowrap;
-    }
-    .btn:active { transform: scale(0.97); }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-primary { background: linear-gradient(135deg, #f5b700, #ff8c00); color: #111; }
-    .btn-cyan { background: linear-gradient(135deg, #22d3ee, #3b82f6); color: #08101c; }
-    .btn-secondary { background: rgba(255, 255, 255, 0.08); color: var(--text-main); border: 1px solid rgba(255, 255, 255, 0.13); }
-    .btn-secondary:hover { background: rgba(255, 255, 255, 0.14); }
-    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 9px; }
-
-    .input, .select, .textarea {
-      width: 100%; padding: 11px 14px; border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(7, 10, 18, 0.85);
-      color: var(--text-main); font-size: 14px; outline: none;
-    }
-    .input:focus, .select:focus, .textarea:focus { border-color: var(--gold); }
-    .textarea { min-height: 76px; resize: vertical; font-family: inherit; }
-
-    .card {
-      background: linear-gradient(160deg, rgba(23, 32, 56, 0.9), rgba(12, 17, 30, 0.96));
-      border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 20px 18px; margin-bottom: 16px; position: relative; overflow: hidden;
-    }
-    .card-accent::before {
-      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
-      background: linear-gradient(90deg, var(--gold), var(--cyan), var(--hyper));
+    .drawer-body {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
     }
 
-    .kicker { font-size: 11px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: var(--cyan); margin-bottom: 4px; }
-    .section-title { font-size: 20px; font-weight: 800; margin-bottom: 14px; }
-    .row-between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-
-    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
-    .stat-box { background: rgba(7, 10, 18, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 13px; }
-    .stat-label { font-size: 12px; color: var(--text-sub); margin-bottom: 4px; }
-    .stat-val { font-size: 22px; font-weight: 900; }
-    .stat-sub { font-size: 11px; color: var(--text-sub); margin-top: 3px; }
-
-    .c-gold { color: var(--gold); }
-    .c-cyan { color: var(--cyan); }
-    .c-hyper { color: var(--hyper); }
-    .c-green { color: var(--green); }
-    .c-rose { color: var(--rose); }
-
-    .auth-wrap { max-width: 480px; margin: 28px auto; }
-    .auth-mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
-    .field { margin-bottom: 12px; }
-    .field label { display: block; font-size: 12px; color: var(--text-sub); margin-bottom: 5px; }
-    .alert {
-      display: none; margin-top: 12px; padding: 11px 13px; border-radius: 11px; font-size: 13px;
-      background: rgba(255, 77, 109, 0.14); border: 1px solid rgba(255, 77, 109, 0.4); color: #ffb3c1;
+    /* Compact Date Strip */
+    .date-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
     }
-
-    .sub-tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
-    .sub-tab {
-      border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.05);
-      color: var(--text-sub); padding: 7px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
-    }
-    .sub-tab.active { background: rgba(34, 211, 238, 0.16); border-color: var(--cyan); color: #e0f2fe; }
-
-    .date-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin: 12px 0; }
+    .date-bar::-webkit-scrollbar { display: none; }
     .date-chip {
-      flex-shrink: 0; padding: 7px 12px; border-radius: 11px;
-      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
-      color: var(--text-sub); font-size: 12px; cursor: pointer; text-align: center;
+      flex-shrink: 0;
+      padding: 5px 11px;
+      border-radius: 10px;
+      background: #f3f5f8;
+      color: var(--text-sec);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
     }
-    .date-chip.active { background: rgba(245, 183, 0, 0.18); border-color: var(--gold); color: #fff; font-weight: 700; }
-
-    .log-list { display: flex; flex-direction: column; gap: 10px; }
-    .log-item {
-      background: rgba(7, 10, 18, 0.68); border: 1px solid rgba(255, 255, 255, 0.08);
-      border-left: 4px solid var(--text-sub); border-radius: 13px; padding: 13px 14px;
-    }
-    .log-item.victory { border-left-color: var(--green); }
-    .log-item.defeat { border-left-color: var(--rose); }
-    .log-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-    .badge-ranked { background: rgba(184, 77, 255, 0.22); color: #e9d5ff; border: 1px solid rgba(184, 77, 255, 0.45); }
-    .badge-ladder { background: rgba(245, 183, 0, 0.18); color: #fde047; }
-    .badge-win { background: rgba(34, 197, 94, 0.2); color: #86efac; }
-    .badge-loss { background: rgba(255, 77, 109, 0.2); color: #fda4af; }
-    .badge-mvp { background: rgba(34, 211, 238, 0.2); color: #67e8f9; }
-    .badge-elo-pos { background: rgba(34, 197, 94, 0.22); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.45); font-weight: 800; }
-    .badge-elo-neg { background: rgba(255, 77, 109, 0.22); color: #fb7185; border: 1px solid rgba(255, 77, 109, 0.45); font-weight: 800; }
-
-    .log-detail { font-size: 12px; color: #cbd5e1; display: flex; flex-wrap: wrap; gap: 10px; }
-    .rounds-box {
-      margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(255, 255, 255, 0.1);
-      font-size: 11px; color: var(--text-sub); display: flex; flex-direction: column; gap: 4px;
+    .date-chip.active {
+      background: var(--purple-light);
+      color: var(--purple);
+      border-color: rgba(107, 92, 231, 0.28);
+      font-weight: 800;
     }
 
-    .charts-2col { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin-bottom: 16px; }
-    .chart-box { background: rgba(7, 10, 18, 0.55); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 15px; padding: 14px; }
-    .chart-h { height: 220px; position: relative; }
-
-    .brawler-mini-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
-    .brawler-card {
-      display: flex; align-items: center; gap: 12px;
-      background: rgba(7, 10, 18, 0.65); border: 1px solid rgba(255, 255, 255, 0.09);
-      border-radius: 14px; padding: 12px;
+    .mini-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
     }
-    .brawler-card.top1 { border-color: rgba(245, 183, 0, 0.55); background: linear-gradient(135deg, rgba(245, 183, 0, 0.12), rgba(7, 10, 18, 0.72)); }
-    .brawler-card img { width: 52px; height: 52px; object-fit: contain; flex-shrink: 0; }
+    .mini-box {
+      background: #f8f9fc;
+      border-radius: 11px;
+      padding: 10px 12px;
+    }
+    .mini-box-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .mini-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      padding: 3px 0;
+      color: var(--text-main);
+    }
 
-    .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.08); }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 520px; }
-    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
-    th { background: rgba(255, 255, 255, 0.05); color: var(--text-sub); font-size: 12px; }
+    .note-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #f8f9fc;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 12px;
+      color: var(--text-sec);
+    }
+
+    /* Section Header (近期对局) */
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 18px 2px 10px;
+    }
+    .sec-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sec-sub-count {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .sec-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .clean-select {
+      appearance: none;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 24px 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-sec);
+      outline: none;
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b95a7' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+    }
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-sec);
+      border-radius: 9px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Signature Match Cards (Inspired by Valorant Reference!) */
+    .match-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .match-wrap {
+      border-radius: 14px;
+      overflow: hidden;
+      background: #ffffff;
+      box-shadow: var(--shadow-card);
+      border: 1px solid rgba(232, 236, 242, 0.9);
+    }
+    .match-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      cursor: pointer;
+      min-height: 82px;
+      transition: filter 0.15s;
+    }
+    .match-card:active { filter: brightness(0.97); }
+    .match-card.win {
+      background: linear-gradient(92deg, rgba(20, 160, 120, 0.26) 0%, rgba(20, 160, 120, 0.09) 45%, rgba(244, 247, 250, 0.92) 74%, #f8fafc 100%);
+    }
+    .match-card.loss {
+      background: linear-gradient(92deg, rgba(215, 55, 75, 0.25) 0%, rgba(215, 55, 75, 0.08) 45%, rgba(244, 247, 250, 0.92) 74%, #f8fafc 100%);
+    }
+    .match-card.draw {
+      background: linear-gradient(92deg, rgba(100, 116, 139, 0.2) 0%, rgba(244, 247, 250, 0.92) 70%, #f8fafc 100%);
+    }
+
+    .match-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+    .brawler-thumb {
+      width: 56px;
+      height: 56px;
+      border-radius: 10px;
+      object-fit: contain;
+      background: rgba(255, 255, 255, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      flex-shrink: 0;
+      padding: 2px;
+    }
+    .match-mid { min-width: 0; flex: 1; }
+    .match-row1 {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-bottom: 3px;
+    }
+    .m-brawler {
+      font-size: 15px;
+      font-weight: 900;
+      color: #111827;
+    }
+    .m-tag {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 5px;
+      line-height: 1.2;
+    }
+    .m-tag.win { background: rgba(255, 255, 255, 0.88); color: var(--win-text); }
+    .m-tag.loss { background: rgba(255, 255, 255, 0.88); color: var(--loss-text); }
+    .m-tag.party { background: #8c7a3f; color: #ffffff; }
+    .m-tag.mvp { background: #6b5ce7; color: #ffffff; }
+
+    .match-row2 {
+      font-size: 12px;
+      font-weight: 600;
+      color: #374151;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 2px;
+    }
+    .match-row3 {
+      font-size: 11px;
+      color: #64748b;
+    }
+
+    .match-right {
+      text-align: right;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 3px;
+    }
+    .m-map {
+      font-size: 13px;
+      font-weight: 800;
+      color: #111827;
+      max-width: 125px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .m-mode {
+      font-size: 11px;
+      color: #64748b;
+    }
+    .m-score-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .m-elo {
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .m-elo.pos { color: var(--win-num); }
+    .m-elo.neg { color: var(--loss-num); }
+    .m-score {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      color: #334155;
+    }
+    .m-score .sw { color: var(--win-num); }
+    .m-score .sl { color: var(--loss-num); }
+    .m-chevron {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-left: 2px;
+    }
+
+    /* Expandable Small-Round Detail & Quick ELO Edit */
+    .match-detail {
+      background: #ffffff;
+      border-top: 1px solid #f1f5f9;
+      padding: 11px 14px;
+      font-size: 12px;
+      color: var(--text-sec);
+    }
+    .round-line {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      border-bottom: 1px dashed #eef2f6;
+    }
+    .round-line:last-of-type { border-bottom: none; }
+    .elo-quick-row {
+      margin-top: 9px;
+      padding-top: 9px;
+      border-top: 1px solid #f1f5f9;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Auth Card (Light Clean Style) */
+    .auth-box {
+      max-width: 440px;
+      margin: 24px auto;
+    }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #eef1f6;
+      padding: 4px;
+      border-radius: 11px;
+      margin-bottom: 16px;
+    }
+    .auth-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-sec);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .auth-tab.active {
+      background: #ffffff;
+      color: var(--purple);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-sec); margin-bottom: 5px; }
+    .input, .textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #dbe1eb;
+      background: #f8fafc;
+      color: var(--text-main);
+      font-size: 14px;
+      outline: none;
+      font-family: inherit;
+    }
+    .input:focus, .textarea:focus { border-color: var(--purple); background: #ffffff; }
+    .textarea { min-height: 76px; resize: vertical; }
+
+    .btn-primary {
+      width: 100%;
+      border: none;
+      border-radius: 11px;
+      padding: 11px 14px;
+      background: linear-gradient(135deg, #6b5ce7, #8474f0);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(107, 92, 231, 0.24);
+    }
+    .btn-primary:disabled { opacity: 0.6; }
+    .btn-ghost {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-sec);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .alert {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+    }
+
+    /* Wrapped Charts & Tables */
+    .chart-h { height: 200px; position: relative; }
+    .brawler-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .brawler-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: #f8f9fc;
+      border-radius: 11px;
+      padding: 9px 10px;
+      border: 1px solid #eef1f6;
+    }
+    .brawler-item img { width: 42px; height: 42px; object-fit: contain; flex-shrink: 0; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 9px 8px; text-align: left; border-bottom: 1px solid #f0f2f6; }
+    th { color: var(--text-muted); font-weight: 600; }
 
     .poster-card {
-      max-width: 430px; margin: 0 auto;
-      background:
-        radial-gradient(circle at top right, rgba(184, 77, 255, 0.28), transparent 45%),
-        radial-gradient(circle at bottom left, rgba(245, 183, 0, 0.22), transparent 45%),
-        #0d1222;
-      border: 1px solid rgba(245, 183, 0, 0.5); border-radius: 22px; padding: 22px 18px;
+      border-radius: 18px;
+      padding: 20px 16px;
+      background: linear-gradient(135deg, #2a1a35 0%, #3d224b 58%, #241834 100%);
+      color: #ffffff;
+    }
+    .poster-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .poster-box {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 11px;
+      padding: 10px 12px;
     }
 
-    .season-card { background: rgba(7, 10, 18, 0.65); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 15px; padding: 15px; margin-bottom: 12px; }
+    .season-item {
+      background: #f8f9fc;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 8px;
+      border: 1px solid #eef1f6;
+    }
+
     .hidden { display: none !important; }
 
+    /* Modal */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
-      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 60;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
     }
     .modal {
-      width: 100%; max-width: 500px; max-height: 88vh; overflow-y: auto;
-      background: #101626; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 18px; padding: 20px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.18);
     }
 
     .toast {
-      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
-      background: #1e293b; color: #fff; padding: 10px 18px; border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.16); font-size: 13px; font-weight: 700;
-      opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 99;
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #ffffff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      z-index: 99;
+      white-space: nowrap;
     }
     .toast.show { opacity: 1; }
   </style>
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-dot"></span>
-        <span>BRAWL TRACKER PRO</span>
+  <!-- TOP NAVIGATION -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="nav-title">玩家战绩</div>
+      <div class="nav-pills">
+        <button id="navRanked" class="nav-pill active" onclick="switchMainModule('ranked')">个人排位</button>
+        <button id="navWrapped" class="nav-pill" onclick="switchMainModule('wrapped')">年终总结</button>
       </div>
-
-      <div class="module-tabs">
-        <button id="navRanked" class="module-btn active" onclick="switchMainModule('ranked')">个人排位中心</button>
-        <button id="navWrapped" class="module-btn" onclick="switchMainModule('wrapped')">年终总结</button>
+      <div id="topRightArea">
+        <button class="nav-action" onclick="enterDemoMode()">演示</button>
       </div>
+    </div>
+  </header>
 
-      <div id="topUserArea" class="user-chip">
-        <button class="btn btn-secondary btn-sm" onclick="enterDemoMode()">演示体验</button>
-      </div>
-    </header>
-
-    <!-- MODULE 1: 个人排位中心 -->
+  <main class="container">
+    <!-- ============================================================
+         MODULE 1: 个人排位中心
+         ============================================================ -->
     <section id="moduleRanked">
-      <div id="authSection" class="auth-wrap">
-        <div class="card card-accent">
-          <div class="kicker">PERSONAL RANKED HUB · BO3 SERIES EDITION</div>
-          <div class="section-title">使用你的游戏 ID 登录</div>
-          <p style="font-size:13px; color:var(--text-sub); margin-bottom:16px;">
-            排位赛按<strong>三局两胜（BO3）“大局”</strong>统计（2-0 / 2-1 算 1 个大局），每把大局标注排位加减分，每天 00:00–24:00 战况一局不漏。
-          </p>
+      <!-- 登录卡片 -->
+      <div id="authSection" class="auth-box">
+        <div class="hero-card" style="margin-bottom:14px;">
+          <div class="hero-kicker">BRAWL STARS TRACKER</div>
+          <div class="hero-name">个人排位日志与年度战报</div>
+          <div class="hero-sub" style="margin-bottom:0;">绑定国际服标签，自动归档每日 00:00–24:00 排位战绩与赛季报告</div>
+        </div>
 
-          <div class="auth-mode-tabs">
-            <button id="btnModeLogin" class="btn btn-primary" onclick="setAuthMode('login')">已有 ID 登录</button>
-            <button id="btnModeRegister" class="btn btn-secondary" onclick="setAuthMode('register')">首次绑定并开启追踪</button>
+        <div class="w-card">
+          <div class="auth-tabs">
+            <button id="btnModeLogin" class="auth-tab active" onclick="setAuthMode('login')">已有 ID 登录</button>
+            <button id="btnModeRegister" class="auth-tab" onclick="setAuthMode('register')">首次绑定追踪</button>
           </div>
 
           <div class="field">
             <label>国际服玩家标签（如 #2G9CPYC2Y9）</label>
-            <input id="authTag" class="input" type="text" placeholder="例如 #2G9CPYC2Y9" autocomplete="off" />
+            <input id="authTag" class="input" type="text" placeholder="输入 #玩家标签" autocomplete="off" />
           </div>
           <div class="field">
-            <label id="pinLabel">个人口令 PIN（4~16 位数字或字母）</label>
+            <label id="pinLabel">个人口令 PIN（4~16 位）</label>
             <input id="authPin" class="input" type="password" placeholder="输入个人口令" />
           </div>
 
-          <button id="authSubmitBtn" class="btn btn-primary" style="width:100%; margin-top:6px;" onclick="submitAuth()">登录排位中心</button>
+          <button id="authSubmitBtn" class="btn-primary" onclick="submitAuth()">登录查看战绩</button>
           <div id="authAlert" class="alert"></div>
 
-          <div style="margin-top:16px; padding-top:14px; border-top:1px dashed rgba(255,255,255,0.12); text-align:center;">
-            <button class="btn btn-secondary" style="width:100%;" onclick="enterDemoMode()">进入完整演示模式（查看大局统计 &amp; 每把加减分）</button>
+          <div style="margin-top:12px; text-align:center;">
+            <button class="link-btn" style="font-size:12px; color:var(--text-muted);" onclick="enterDemoMode()">先点这里预览演示效果 ›</button>
           </div>
         </div>
       </div>
 
+      <!-- 已登录主看板 -->
       <div id="rankedDashboard" class="hidden">
-        <div class="card card-accent">
-          <div class="row-between">
-            <div style="display:flex; align-items:center; gap:13px;">
-              <img id="dashAvatar" src="" alt="" style="width:54px; height:54px; border-radius:14px; border:2px solid var(--gold); background:rgba(255,255,255,0.06);" onerror="this.style.visibility='hidden';" />
-              <div>
-                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                  <span id="dashName" style="font-size:20px; font-weight:900;">-</span>
-                  <span id="dashTag" class="badge badge-ranked">#TAG</span>
-                  <span id="demoPill" class="badge badge-ladder hidden">演示数据</span>
-                </div>
-                <div id="dashMeta" style="font-size:12px; color:var(--text-sub); margin-top:3px;">-</div>
-              </div>
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button id="syncNowBtn" class="btn btn-cyan btn-sm" onclick="manualSync()">↻ 立即同步战绩</button>
-              <button class="btn btn-secondary btn-sm" onclick="logout()">退出登录</button>
-            </div>
+        <!-- 顶部状态条（更新于 / 标签 / 紫色刷新按钮） -->
+        <div class="status-row">
+          <span id="syncTimeText" class="sync-time">更新于 --:--:--</span>
+          <div class="status-right">
+            <span id="statusPill" class="mint-pill">自动追踪中</span>
+            <button id="syncNowBtn" class="refresh-btn" onclick="manualSync()">↻ 刷新</button>
           </div>
         </div>
 
-        <div class="sub-tabs">
-          <button id="subTabDaily" class="sub-tab active" onclick="switchRankedSub('daily')">每日大局战况 (00:00–24:00)</button>
-          <button id="subTabSeason" class="sub-tab" onclick="switchRankedSub('season')">排位赛季报告日志</button>
-        </div>
-
-        <div id="rankedSubDaily">
-          <div class="card">
-            <div class="row-between">
-              <div>
-                <div class="kicker">DAILY BO3 SERIES LOG (00:00 - 24:00)</div>
-                <div class="section-title" style="margin-bottom:4px;">每日排位大局战况</div>
+        <!-- 深紫色 PLAYER OVERVIEW 卡片 -->
+        <div class="hero-card">
+          <img id="heroWatermark" class="hero-watermark" src="" alt="" onerror="this.style.display='none';" />
+          <div class="hero-top">
+            <div class="hero-left">
+              <div class="hero-kicker">PLAYER OVERVIEW</div>
+              <div class="hero-name">
+                <span id="dashName" style="font-size:20px; color:#fff; margin-left:0;">-</span>
+                <span id="dashTag">#TAG</span>
               </div>
-              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                <button class="btn btn-secondary btn-sm" onclick="shiftDate(-1)">← 前一天</button>
-                <input id="datePicker" class="input" type="date" style="width:auto; padding:6px 10px; font-size:12px;" onchange="loadDashboard(this.value)" />
-                <button class="btn btn-secondary btn-sm" onclick="shiftDate(1)">后一天 →</button>
-                <select id="scopeSelect" class="select" style="width:auto; padding:6px 10px; font-size:12px;" onchange="loadDashboard()">
-                  <option value="ranked">仅看排位赛（按大局）</option>
-                  <option value="all">看当天全部对局</option>
-                </select>
+              <div id="dashSubline" class="hero-sub">战队：-</div>
+
+              <div class="hero-badges">
+                <div class="rank-mini">
+                  <div class="rank-dot">★</div>
+                  <div id="dashRankNow" class="rank-val">-</div>
+                  <div class="rank-lbl">当前排位</div>
+                </div>
+                <div class="rank-mini">
+                  <div class="rank-dot gold">🏆</div>
+                  <div id="dashHighestTrophies" class="rank-val">-</div>
+                  <div class="rank-lbl">历史最高杯</div>
+                </div>
               </div>
             </div>
+            <img id="dashAvatar" class="hero-avatar" src="" alt="" onerror="this.style.visibility='hidden';" />
+          </div>
+        </div>
 
-            <div id="activeDatesStrip" class="date-strip"></div>
-            <div id="dailyKpiGrid" class="stat-grid" style="margin-top:10px;"></div>
+        <!-- 白色总杯数 & 年度总结入口条 -->
+        <div class="w-card">
+          <div class="asset-row">
+            <div>
+              <div class="asset-lbl">当前总杯数</div>
+              <div class="asset-main">
+                <span id="dashTrophiesNum" class="asset-num">0</span>
+                <span class="asset-unit">杯</span>
+                <span id="dashSeasonMini" class="asset-sub">本季排位 0 局</span>
+              </div>
+            </div>
+            <button class="link-btn" onclick="switchMainModule('wrapped')">年度总结 ›</button>
+          </div>
+        </div>
 
-            <div style="margin-top:14px; padding:12px 14px; border-radius:13px; background:rgba(255,255,255,0.04); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-              <div style="font-size:12px; color:var(--text-sub);">
-                <strong style="color:#e2e8f0;">当日复盘备注：</strong>
+        <!-- 白色 5 列核心指标条 + 展开抽屉 -->
+        <div class="w-card">
+          <div id="dailyKpiStrip" class="kpi-strip"></div>
+
+          <button id="btnExpandDrawer" class="expand-toggle" onclick="toggleStatsDrawer()">
+            <span id="expandLabel">展开</span> <span id="expandArrow">∨</span>
+          </button>
+
+          <div id="statsDrawer" class="drawer-body hidden">
+            <div style="font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">快捷切换日期（北京时间 00:00–24:00）</div>
+            <div id="activeDatesStrip" class="date-bar"></div>
+
+            <div id="dailyMiniSummary" class="mini-grid-2"></div>
+
+            <div class="note-strip" style="margin-bottom:10px;">
+              <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                <strong style="color:var(--text-main);">复盘：</strong>
                 <span id="dailyNotePreview">暂无备注</span>
               </div>
-              <button class="btn btn-secondary btn-sm" onclick="openAdjustModal()">✎ 校准加减分 / 写复盘</button>
+              <button class="link-btn" style="font-size:12px; padding:2px 4px;" onclick="openAdjustModal()">✎ 记分/复盘</button>
             </div>
-          </div>
 
-          <div id="dailyMiniSummary" class="charts-2col"></div>
-
-          <div class="card">
-            <div class="row-between" style="margin-bottom:12px;">
-              <div>
-                <div class="kicker">SERIES TIMELINE · EACH BO3 = 1 SERIES</div>
-                <div class="section-title" style="margin-bottom:0;" id="dailyLogTitle">当日排位大局流水</div>
+            <!-- 赛季报告归档快捷区 -->
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; padding-top:8px; border-top:1px solid #f0f2f6;">
+              <span id="curSeasonInline" style="font-size:12px; color:var(--text-sec); font-weight:600;">本季排位报告</span>
+              <div style="display:flex; gap:6px;">
+                <button class="btn-ghost" style="padding:5px 10px; font-size:11px;" onclick="openSeasonLogsModal()">查看赛季日志</button>
+                <button class="btn-ghost" style="padding:5px 10px; font-size:11px; color:var(--purple); border-color:rgba(107,92,231,0.28);" onclick="openArchiveSeasonModal()">归档本季</button>
               </div>
-              <span id="dailyLogCount" style="font-size:12px; color:var(--text-sub);"></span>
             </div>
-            <div id="dailyBattleList" class="log-list"></div>
           </div>
         </div>
 
-        <div id="rankedSubSeason" class="hidden">
-          <div class="card card-accent">
-            <div class="row-between">
-              <div>
-                <div class="kicker">CURRENT SEASON PROGRESS</div>
-                <div class="section-title" style="margin-bottom:4px;" id="curSeasonTitle">本赛季排位大局统计</div>
-              </div>
-              <button class="btn btn-primary btn-sm" onclick="openArchiveSeasonModal()">★ 生成/更新本赛季报告日志</button>
-            </div>
-            <div id="curSeasonKpis" class="stat-grid" style="margin-top:14px;"></div>
+        <!-- 近期对局头部 -->
+        <div class="sec-head">
+          <div class="sec-title">
+            <span id="dailyLogTitle">当日对局</span>
+            <span id="dailyLogCount" class="sec-sub-count">共 0 局</span>
           </div>
-
-          <div class="card">
-            <div class="kicker">SEASON ARCHIVE LOGS</div>
-            <div class="section-title">历史排位赛季报告日志</div>
-            <div id="seasonReportsList"></div>
+          <div class="sec-controls">
+            <button class="icon-btn" onclick="shiftDate(-1)" title="前一天">‹</button>
+            <input id="datePicker" type="date" style="border:1px solid var(--border); background:#fff; border-radius:9px; padding:4px 7px; font-size:11px; color:var(--text-sec); outline:none;" onchange="loadDashboard(this.value)" />
+            <button class="icon-btn" onclick="shiftDate(1)" title="后一天">›</button>
+            <select id="scopeSelect" class="clean-select" onchange="loadDashboard()">
+              <option value="ranked">排位模式</option>
+              <option value="all">全部模式</option>
+            </select>
           </div>
         </div>
+
+        <!-- 近期对局卡片列表 -->
+        <div id="dailyBattleList" class="match-list"></div>
       </div>
     </section>
 
-    <!-- MODULE 2: 年终总结 -->
+    <!-- ============================================================
+         MODULE 2: 年终总结
+         ============================================================ -->
     <section id="moduleWrapped" class="hidden">
-      <div class="card card-accent">
-        <div class="row-between">
-          <div>
-            <div class="kicker">ANNUAL WRAPPED REPORT</div>
-            <div class="section-title" style="margin-bottom:4px;">荒野乱斗 · 年度总结报告</div>
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <input id="wrappedTagInput" class="input" type="text" placeholder="输入标签 #TAG" style="width:140px; padding:7px 10px; font-size:13px;" />
-            <select id="wrappedYearSelect" class="select" style="width:92px; padding:7px 8px; font-size:13px;">
-              <option value="2026" selected>2026 年</option>
-              <option value="2027">2027 年</option>
-            </select>
-            <button class="btn btn-primary btn-sm" onclick="loadWrapped()">生成年度总结</button>
-          </div>
+      <div class="w-card">
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input id="wrappedTagInput" class="input" type="text" placeholder="输入玩家标签 #TAG" style="padding:8px 11px; font-size:13px;" />
+          <select id="wrappedYearSelect" class="clean-select" style="padding:8px 24px 8px 10px;">
+            <option value="2026" selected>2026年</option>
+            <option value="2027">2027年</option>
+          </select>
+          <button class="refresh-btn" style="padding:8px 14px; border-radius:10px;" onclick="loadWrapped()">生成</button>
         </div>
         <div id="wrappedAlert" class="alert"></div>
       </div>
 
       <div id="wrappedBody" class="hidden">
-        <div class="row-between" style="margin-bottom:12px;">
-          <span id="wrappedTrackHint" style="font-size:12px; color:var(--text-sub);"></span>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button id="btnOpenBaseline" class="btn btn-secondary btn-sm" onclick="openBaselineModal()">✎ 补录 1月1日基准 / 历史赛季</button>
-            <button class="btn btn-primary btn-sm" onclick="exportWrappedPoster()">⬇ 保存年度总结海报 PNG</button>
+        <div class="status-row">
+          <span id="wrappedTrackHint" class="sync-time" style="color:var(--text-sec); font-weight:600;">-</span>
+          <div class="status-right">
+            <button class="btn-ghost" style="padding:5px 10px; font-size:11px;" onclick="openBaselineModal()">补录基准</button>
+            <button class="refresh-btn" style="padding:5px 12px; font-size:11px;" onclick="exportWrappedPoster()">保存海报</button>
           </div>
         </div>
 
-        <div class="card card-accent">
-          <div class="kicker">01 / YEAR IN NUMBERS</div>
-          <div class="section-title" id="wrappedHeadline">你的 2026 年度核心战绩</div>
-          <div id="wrappedHeroKpis" class="stat-grid"></div>
+        <!-- 年度总览 4 指标 -->
+        <div class="w-card">
+          <div style="font-size:14px; font-weight:800; margin-bottom:10px;" id="wrappedHeadline">年度核心战绩</div>
+          <div id="wrappedHeroKpis" class="kpi-strip" style="grid-template-columns:repeat(4,1fr); padding-bottom:2px;"></div>
         </div>
 
-        <div class="card">
-          <div class="kicker">02 / RANKED SEASONS JOURNEY</div>
-          <div class="section-title">全年各赛季排位赛轨迹</div>
-          <div class="chart-box" style="margin-bottom:14px;"><div class="chart-h"><canvas id="wrappedSeasonChart"></canvas></div></div>
+        <!-- 赛季轨迹 -->
+        <div class="w-card">
+          <div style="font-size:14px; font-weight:800; margin-bottom:10px;">全年排位赛季轨迹</div>
+          <div class="chart-h" style="margin-bottom:12px;"><canvas id="wrappedSeasonChart"></canvas></div>
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr><th>赛季</th><th>巅峰段位</th><th>最高 / 收官分</th><th>排位大局数</th><th>排位胜率</th><th>来源</th></tr>
-              </thead>
+              <thead><tr><th>赛季</th><th>段位</th><th>最高分</th><th>局数</th><th>胜率</th></tr></thead>
               <tbody id="wrappedSeasonsTbody"></tbody>
             </table>
           </div>
         </div>
 
-        <div class="card">
-          <div class="kicker">03 / SIGNATURE BRAWLERS &amp; BEST TEAMMATES</div>
-          <div class="section-title">年度最爱玩的英雄（按大局数）</div>
-          <div id="wrappedBrawlersGrid" class="brawler-mini-grid" style="margin-bottom:20px;"></div>
-          <div class="section-title" style="margin-top:8px;">全年组队最多的队友（按大局数）</div>
+        <!-- 最爱英雄 & 队友 -->
+        <div class="w-card">
+          <div style="font-size:14px; font-weight:800; margin-bottom:10px;">年度最爱英雄</div>
+          <div id="wrappedBrawlersGrid" class="brawler-list" style="margin-bottom:16px;"></div>
+
+          <div style="font-size:14px; font-weight:800; margin-bottom:10px;">组队最多的队友</div>
           <div id="wrappedMatesList"></div>
         </div>
 
-        <div class="card">
-          <div class="kicker">04 / HABITS &amp; HIGHLIGHTS</div>
-          <div class="section-title">你的荒野作息与年度名场面</div>
-          <div class="charts-2col">
-            <div class="chart-box"><div style="font-size:13px; font-weight:800; margin-bottom:8px;">24 小时出战活跃分布</div><div class="chart-h"><canvas id="wrappedHourChart"></canvas></div></div>
-            <div class="chart-box"><div style="font-size:13px; font-weight:800; margin-bottom:8px;">年度总杯数成长曲线</div><div class="chart-h"><canvas id="wrappedTrophyChart"></canvas></div></div>
-          </div>
-          <div id="wrappedHighlightsGrid" class="stat-grid"></div>
+        <!-- 作息与趋势 -->
+        <div class="w-card">
+          <div style="font-size:14px; font-weight:800; margin-bottom:10px;">24小时出战分布</div>
+          <div class="chart-h" style="margin-bottom:16px;"><canvas id="wrappedHourChart"></canvas></div>
+          <div style="font-size:14px; font-weight:800; margin-bottom:10px;">年度总杯数趋势</div>
+          <div class="chart-h"><canvas id="wrappedTrophyChart"></canvas></div>
         </div>
 
-        <div class="card">
-          <div class="kicker" style="text-align:center;">05 / SHAREABLE POSTER</div>
-          <div class="section-title" style="text-align:center;">年度总结分享卡</div>
+        <!-- 深紫色年度海报 -->
+        <div class="w-card">
           <div id="wrappedPosterTarget" class="poster-card"></div>
-          <div style="text-align:center; margin-top:14px;"><button class="btn btn-primary" onclick="exportWrappedPoster()">一键保存 PNG 海报</button></div>
+          <button class="btn-primary" style="margin-top:12px;" onclick="exportWrappedPoster()">保存年度总结海报 PNG</button>
         </div>
       </div>
     </section>
-  </div>
+  </main>
 
-  <!-- MODALS -->
+  <!-- MODAL 1: 当日复盘与分差校准 -->
   <div id="adjustModal" class="modal-backdrop hidden">
     <div class="modal">
-      <div class="row-between" style="margin-bottom:14px;">
-        <h3 style="font-size:17px;">校准当日排位分 &amp; 写复盘日记</h3>
-        <button class="btn btn-secondary btn-sm" onclick="closeModal('adjustModal')">关闭</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <strong style="font-size:16px;">校准当日净分 &amp; 写复盘</strong>
+        <button class="nav-action" onclick="closeModal('adjustModal')">关闭</button>
       </div>
       <div class="field"><label>日期（北京时间）</label><input id="adjDateDisplay" class="input" type="text" readonly /></div>
-      <div class="field"><label>当日排位分净变化（如 260 或 -85，留空恢复自动）</label><input id="adjEloInput" class="input" type="number" /></div>
-      <div class="field"><label>今日复盘日记</label><textarea id="adjNoteInput" class="textarea"></textarea></div>
-      <button class="btn btn-primary" style="width:100%;" onclick="saveDailyAdjustment()">保存日志</button>
+      <div class="field"><label>当日排位净加减分（如 260 或 -85，留空恢复自动）</label><input id="adjEloInput" class="input" type="number" placeholder="例如 180 或 -90" /></div>
+      <div class="field"><label>复盘备注</label><textarea id="adjNoteInput" class="textarea" placeholder="记录今天的手感、BP 心得..."></textarea></div>
+      <button class="btn-primary" onclick="saveDailyAdjustment()">保存</button>
     </div>
   </div>
 
+  <!-- MODAL 2: 查看历史赛季日志 -->
+  <div id="seasonLogsModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <strong style="font-size:16px;">排位赛季报告日志</strong>
+        <button class="nav-action" onclick="closeModal('seasonLogsModal')">关闭</button>
+      </div>
+      <div id="seasonReportsList"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: 归档本赛季 -->
   <div id="archiveModal" class="modal-backdrop hidden">
     <div class="modal">
-      <div class="row-between" style="margin-bottom:14px;">
-        <h3 style="font-size:17px;">生成排位赛季报告日志</h3>
-        <button class="btn btn-secondary btn-sm" onclick="closeModal('archiveModal')">关闭</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <strong style="font-size:16px;">归档本赛季排位报告</strong>
+        <button class="nav-action" onclick="closeModal('archiveModal')">关闭</button>
       </div>
       <div class="field"><label>赛季月份</label><input id="arcSeasonKey" class="input" type="month" /></div>
       <div class="field"><label>赛季标题</label><input id="arcSeasonTitle" class="input" type="text" /></div>
-      <div class="field"><label>赛季总结寄语</label><textarea id="arcSeasonNotes" class="textarea"></textarea></div>
-      <button class="btn btn-primary" style="width:100%;" onclick="confirmArchiveSeason()">永久保存这份赛季报告</button>
+      <div class="field"><label>赛季寄语</label><textarea id="arcSeasonNotes" class="textarea"></textarea></div>
+      <button class="btn-primary" onclick="confirmArchiveSeason()">永久保存</button>
     </div>
   </div>
 
+  <!-- MODAL 4: 补录年初基准 -->
   <div id="baselineModal" class="modal-backdrop hidden">
     <div class="modal">
-      <div class="row-between" style="margin-bottom:12px;">
-        <h3 style="font-size:17px;">补录年初基准 &amp; 历史排位赛季</h3>
-        <button class="btn btn-secondary btn-sm" onclick="closeModal('baselineModal')">关闭</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <strong style="font-size:16px;">补录年初基准 &amp; 历史赛季</strong>
+        <button class="nav-action" onclick="closeModal('baselineModal')">关闭</button>
       </div>
       <div class="field"><label>1月1日大约总杯数</label><input id="baseTrophies" class="input" type="number" /></div>
-      <div class="field"><label>开启追踪前本年已玩小时数</label><input id="baseHours" class="input" type="number" step="0.5" /></div>
-      <div class="field"><label>过往排位赛季（每行：月份,段位,最高分）</label><textarea id="baseSeasonsText" class="textarea" style="min-height:110px;"></textarea></div>
-      <button class="btn btn-primary" style="width:100%;" onclick="saveBaselineConfig()">保存并刷新年度总结</button>
+      <div class="field"><label>开启追踪前已玩小时数</label><input id="baseHours" class="input" type="number" step="0.5" /></div>
+      <div class="field"><label>过往赛季（每行：月份,段位,最高分）</label><textarea id="baseSeasonsText" class="textarea" placeholder="2026-10,大师 I,9420&#10;2026-11,大师 II,10300"></textarea></div>
+      <button class="btn-primary" onclick="saveBaselineConfig()">保存并刷新</button>
     </div>
   </div>
 
@@ -508,6 +1102,7 @@
     let isDemo = false;
     let dashData = null;
     let wrappedData = null;
+    let drawerOpen = false;
     const charts = {};
 
     function trB(name) { return name ? (BRAWLER_ZH[String(name).toUpperCase()] || name) : '未知'; }
@@ -520,7 +1115,7 @@
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.add('show');
-      setTimeout(() => el.classList.remove('show'), 2600);
+      setTimeout(() => el.classList.remove('show'), 2400);
     }
     function setAlert(id, msg) {
       const el = document.getElementById(id);
@@ -530,16 +1125,26 @@
     }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
-    function formatCstTime(iso) {
+    function formatCstFull(iso) {
+      if (!iso) return '--:--';
+      const d = new Date(new Date(iso).getTime() + 8 * 3600 * 1000);
+      return `${d.toISOString().slice(0, 10).replace(/-/g, '/')} ${d.toISOString().slice(11, 16)}`;
+    }
+    function formatCstHM(iso) {
       if (!iso) return '--:--';
       const d = new Date(new Date(iso).getTime() + 8 * 3600 * 1000);
       return d.toISOString().slice(11, 16);
     }
-
-    function formatHoursMin(sec) {
-      const h = Math.floor((sec || 0) / 3600);
-      const m = Math.round(((sec || 0) % 3600) / 60);
-      return h > 0 ? `${h} 小时 ${m} 分` : `${m} 分钟`;
+    function formatCstHMS(iso) {
+      if (!iso) return '--:--:--';
+      const d = new Date(new Date(iso).getTime() + 8 * 3600 * 1000);
+      return d.toISOString().slice(11, 19);
+    }
+    function formatDur(sec) {
+      const s = Number(sec || 0);
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${String(r).padStart(2, '0')}`;
     }
 
     function switchMainModule(mod) {
@@ -556,19 +1161,24 @@
       }
     }
 
-    function switchRankedSub(sub) {
-      document.getElementById('subTabDaily').classList.toggle('active', sub === 'daily');
-      document.getElementById('subTabSeason').classList.toggle('active', sub === 'season');
-      document.getElementById('rankedSubDaily').classList.toggle('hidden', sub !== 'daily');
-      document.getElementById('rankedSubSeason').classList.toggle('hidden', sub !== 'season');
+    function toggleStatsDrawer() {
+      drawerOpen = !drawerOpen;
+      document.getElementById('statsDrawer').classList.toggle('hidden', !drawerOpen);
+      document.getElementById('expandLabel').textContent = drawerOpen ? '收起' : '展开';
+      document.getElementById('expandArrow').textContent = drawerOpen ? '∧' : '∨';
+    }
+
+    function toggleMatchDetail(idx) {
+      const el = document.getElementById(`mdetail-${idx}`);
+      if (el) el.classList.toggle('hidden');
     }
 
     function setAuthMode(mode) {
       authMode = mode;
-      document.getElementById('btnModeLogin').className = mode === 'login' ? 'btn btn-primary' : 'btn btn-secondary';
-      document.getElementById('btnModeRegister').className = mode === 'register' ? 'btn btn-primary' : 'btn btn-secondary';
-      document.getElementById('authSubmitBtn').textContent = mode === 'login' ? '登录排位中心' : '验证标签并开启云端自动追踪';
-      document.getElementById('pinLabel').textContent = mode === 'login' ? '个人口令 PIN' : '设置你的专属口令 PIN（4~16 位，请牢记）';
+      document.getElementById('btnModeLogin').classList.toggle('active', mode === 'login');
+      document.getElementById('btnModeRegister').classList.toggle('active', mode === 'register');
+      document.getElementById('authSubmitBtn').textContent = mode === 'login' ? '登录查看战绩' : '验证标签并开启追踪';
+      document.getElementById('pinLabel').textContent = mode === 'login' ? '个人口令 PIN' : '设置你的专属口令 PIN（4~16 位）';
       setAlert('authAlert', '');
     }
 
@@ -581,7 +1191,7 @@
       const btn = document.getElementById('authSubmitBtn');
       const old = btn.textContent;
       btn.disabled = true;
-      btn.textContent = authMode === 'register' ? '正在验证并首次抓库...' : '登录中...';
+      btn.textContent = authMode === 'register' ? '正在验证并同步...' : '登录中...';
 
       try {
         const resp = await fetch('/api/brawl?action=auth', {
@@ -597,7 +1207,7 @@
         sessionTag = data.tag;
         localStorage.setItem('bs_session_token', sessionToken);
         localStorage.setItem('bs_session_tag', sessionTag);
-        toast(data.isNew ? '绑定成功！已完成大局战绩入库' : '登录成功！');
+        toast(data.isNew ? '绑定成功！已完成战绩同步' : '登录成功');
         showLoggedInState();
         await loadDashboard();
       } catch (e) {
@@ -611,11 +1221,7 @@
     function showLoggedInState() {
       document.getElementById('authSection').classList.add('hidden');
       document.getElementById('rankedDashboard').classList.remove('hidden');
-      document.getElementById('demoPill').classList.toggle('hidden', !isDemo);
-      document.getElementById('topUserArea').innerHTML = `
-        <span style="color:var(--gold); font-weight:800;">${esc(sessionTag)}</span>
-        ${isDemo ? '<button class="btn btn-secondary btn-sm" onclick="logout()">退出演示</button>' : ''}
-      `;
+      document.getElementById('topRightArea').innerHTML = `<button class="nav-action" onclick="logout()">${isDemo ? '退出演示' : '退出'}</button>`;
     }
 
     function logout() {
@@ -628,8 +1234,8 @@
       localStorage.removeItem('bs_session_tag');
       document.getElementById('rankedDashboard').classList.add('hidden');
       document.getElementById('authSection').classList.remove('hidden');
-      document.getElementById('topUserArea').innerHTML = `<button class="btn btn-secondary btn-sm" onclick="enterDemoMode()">演示体验</button>`;
-      toast('已退出登录');
+      document.getElementById('topRightArea').innerHTML = `<button class="nav-action" onclick="enterDemoMode()">演示</button>`;
+      toast('已退出');
     }
 
     async function loadDashboard(overrideDate) {
@@ -653,23 +1259,23 @@
     }
 
     async function manualSync() {
-      if (isDemo) { toast('演示模式无需同步'); return; }
+      if (isDemo) { toast('演示模式已刷新'); return; }
       const btn = document.getElementById('syncNowBtn');
       btn.disabled = true;
-      btn.textContent = '同步中...';
+      btn.textContent = '刷新中...';
       try {
         const resp = await fetch('/api/brawl?action=sync', {
           headers: { Authorization: `Bearer ${sessionToken}` },
         });
         const data = await resp.json();
-        if (!resp.ok) throw new Error(data.error || '同步失败');
-        toast(`同步完成！已按 BO3 合并为 ${data.syncedSeries} 个大局`);
+        if (!resp.ok) throw new Error(data.error || '刷新失败');
+        toast(`已同步 ${data.syncedSeries} 局战绩`);
         await loadDashboard();
       } catch (e) {
-        toast(`同步失败：${e.message}`);
+        toast(`刷新失败：${e.message}`);
       } finally {
         btn.disabled = false;
-        btn.textContent = '↻ 立即同步战绩';
+        btn.textContent = '↻ 刷新';
       }
     }
 
@@ -680,144 +1286,180 @@
       loadDashboard(d.toISOString().slice(0, 10));
     }
 
+    async function saveSeriesElo(battleTime, inputId) {
+      const val = document.getElementById(inputId).value.trim();
+      if (isDemo) {
+        const target = (dashData.daySeries || []).find((x) => (x.end_time || x.battle_time) === battleTime);
+        if (target) target.elo_change = val === '' ? null : Number(val);
+        renderDashboard(dashData);
+        toast('演示模式：已记录该局分差');
+        return;
+      }
+      try {
+        const resp = await fetch('/api/brawl?action=set_series_elo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
+          body: JSON.stringify({ battleTime, eloChange: val }),
+        });
+        const d = await resp.json();
+        if (!resp.ok) throw new Error(d.error || '保存失败（请确认 api/brawl.js 已更新到 v4）');
+        toast('已保存该局加减分');
+        await loadDashboard();
+      } catch (e) {
+        toast(e.message);
+      }
+    }
+
     function renderDashboard(data) {
       dashData = data;
       const p = data.profile;
       const ds = data.daySummary;
+      const cs = data.currentSeason;
 
-      document.getElementById('dashAvatar').src = `https://cdn.brawlify.com/profile-icons/regular/${p.iconId || 28000000}.png`;
+      const avatarUrl = `https://cdn.brawlify.com/profile-icons/regular/${p.iconId || 28000000}.png`;
+      document.getElementById('dashAvatar').src = avatarUrl;
+      document.getElementById('heroWatermark').src = avatarUrl;
+      document.getElementById('syncTimeText').textContent = `更新于 ${formatCstHMS(p.lastSyncAt)}`;
+      document.getElementById('statusPill').textContent = isDemo ? '演示数据' : `云端已同步`;
       document.getElementById('dashName').textContent = p.name || p.tag;
       document.getElementById('dashTag').textContent = p.tag;
-      document.getElementById('dashMeta').textContent =
-        `当前总杯 ${fmtNum(p.lastTrophies)} · 排位 ${p.lastRankedName || '未知'}${p.lastRankedElo ? ` (${p.lastRankedElo}分)` : ''} · 上次同步 ${p.lastSyncAt ? new Date(p.lastSyncAt).toLocaleString('zh-CN') : '-'}`;
+      document.getElementById('dashSubline').innerHTML =
+        `战队：<strong>${esc(p.clubName || '暂无战队')}</strong> · 本季排位 ${cs.total} 局`;
+      document.getElementById('dashRankNow').textContent = p.lastRankedName || (p.lastRankedElo ? `${p.lastRankedElo}分` : '排位追踪');
+      document.getElementById('dashHighestTrophies').textContent = `${fmtNum(p.lastHighestTrophies)} 杯`;
+
+      document.getElementById('dashTrophiesNum').textContent = fmtNum(p.lastTrophies);
+      document.getElementById('dashSeasonMini').textContent = `本季 ${cs.total} 局 · 胜率 ${cs.winRate}%`;
+      document.getElementById('curSeasonInline').textContent = `${cs.seasonKey.replace('-', '年')}月：${cs.total} 局 (${cs.wins}胜${cs.losses}负 · ${cs.winRate}%)`;
 
       document.getElementById('datePicker').value = data.selectedDate;
 
+      // 5 列核心指标条
+      const eloStr = ds.eloDelta === null || ds.eloDelta === undefined ? '--' : `${ds.eloDelta >= 0 ? '+' : ''}${ds.eloDelta}`;
+      const eloCls = ds.eloDelta === null || ds.eloDelta === undefined ? '' : (ds.eloDelta >= 0 ? 'green' : 'red');
+
+      document.getElementById('dailyKpiStrip').innerHTML = `
+        <div><div class="kpi-lbl">总局数</div><div class="kpi-val">${ds.total}</div></div>
+        <div><div class="kpi-lbl">胜 / 负</div><div class="kpi-val">${ds.wins}/${ds.losses}</div></div>
+        <div><div class="kpi-lbl">MVP</div><div class="kpi-val amber">${ds.mvpCount}</div></div>
+        <div><div class="kpi-lbl">净分</div><div class="kpi-val ${eloCls}">${eloStr}</div></div>
+        <div><div class="kpi-lbl">胜率</div><div class="kpi-val ${ds.winRate >= 50 ? 'green' : 'red'}">${ds.total ? ds.winRate + '%' : '--'}</div></div>
+      `;
+
+      // 展开抽屉内容
       const strip = document.getElementById('activeDatesStrip');
-      const dates = data.activeDates || [];
+      const dates = [...(data.activeDates || [])];
       if (!dates.some((x) => x.date === data.todayCst)) {
         dates.unshift({ date: data.todayCst, total: 0, wins: 0, losses: 0 });
       }
       strip.innerHTML = dates.map((d) => `
         <div class="date-chip ${d.date === data.selectedDate ? 'active' : ''}" onclick="loadDashboard('${d.date}')">
-          <div>${d.date === data.todayCst ? '今天' : d.date.slice(5)}</div>
-          <div style="font-size:11px; opacity:0.85;">${d.total}大局 · ${d.wins}胜${d.losses}负</div>
+          ${d.date === data.todayCst ? '今天' : d.date.slice(5)} (${d.total}局)
         </div>
       `).join('');
 
-      const eloVal = ds.eloDelta === null || ds.eloDelta === undefined
-        ? '待记录'
-        : `${ds.eloDelta >= 0 ? '+' : ''}${ds.eloDelta} 分`;
-      const eloClass = ds.eloDelta === null ? '' : (ds.eloDelta >= 0 ? 'c-green' : 'c-rose');
-
-      document.getElementById('dailyKpiGrid').innerHTML = `
-        <div class="stat-box">
-          <div class="stat-label">${data.scope === 'ranked' ? '当日排位大局数' : '当日大局总数'}</div>
-          <div class="stat-val c-cyan">${ds.total} 大局</div>
-          <div class="stat-sub">${ds.wins} 胜 · ${ds.losses} 负（含 ${ds.smallRoundsTotal || ds.total} 个小局）</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">当日大局胜率</div>
-          <div class="stat-val ${ds.winRate >= 50 ? 'c-green' : 'c-rose'}">${ds.winRate}%</div>
-          <div class="stat-sub">全场最佳 MVP：${ds.mvpCount} 次</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">当日排位净加减分 ${ds.isEloOverridden ? '(已校准)' : ''}</div>
-          <div class="stat-val ${eloClass}">${eloVal}</div>
-          <div class="stat-sub">${ds.startElo !== null && ds.endElo !== null ? `${ds.startElo} → ${ds.endElo} ELO` : '可点下方手动校准当日分差'}</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">当日实战耗时</div>
-          <div class="stat-val c-gold">${formatHoursMin(ds.durationSeconds)}</div>
-          <div class="stat-sub">统计区间：00:00 – 24:00</div>
-        </div>
-      `;
-
-      document.getElementById('dailyNotePreview').textContent = ds.note || '暂无备注（如单日排位分差值需修正，可点右侧手动校准）';
-
       const bHtml = (ds.topBrawlers || []).length
-        ? ds.topBrawlers.map((b) => `<div class="row-between" style="font-size:13px; padding:5px 0; border-bottom:1px solid rgba(255,255,255,0.05);"><span>${esc(trB(b.name))}</span><span style="color:var(--text-sub);">${b.seriesCount}大局 · <strong style="color:${b.winRate>=50?'var(--green)':'var(--rose)'}">${b.winRate}%</strong></span></div>`).join('')
-        : '<div style="font-size:12px; color:var(--text-sub);">当天暂无大局记录</div>';
+        ? ds.topBrawlers.slice(0, 3).map((b) => `<div class="mini-row"><span>${esc(trB(b.name))}</span><span style="color:var(--text-muted);">${b.seriesCount}局 ${b.winRate}%</span></div>`).join('')
+        : '<div style="font-size:11px; color:var(--text-muted);">暂无记录</div>';
       const mHtml = (ds.topTeammates || []).length
-        ? ds.topTeammates.map((m) => `<div class="row-between" style="font-size:13px; padding:5px 0; border-bottom:1px solid rgba(255,255,255,0.05);"><span>${esc(m.name)}</span><span style="color:var(--text-sub);">${m.seriesCount}大局 · <strong style="color:${m.winRate>=50?'var(--green)':'var(--rose)'}">${m.winRate}%</strong></span></div>`).join('')
-        : '<div style="font-size:12px; color:var(--text-sub);">当天以单排路人为主</div>';
+        ? ds.topTeammates.slice(0, 3).map((m) => `<div class="mini-row"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:90px;">${esc(m.name)}</span><span style="color:var(--text-muted);">${m.seriesCount}局 ${m.winRate}%</span></div>`).join('')
+        : '<div style="font-size:11px; color:var(--text-muted);">单排为主</div>';
 
       document.getElementById('dailyMiniSummary').innerHTML = `
-        <div class="chart-box"><div style="font-size:13px; font-weight:800; margin-bottom:8px;">当日出战英雄（按大局）</div>${bHtml}</div>
-        <div class="chart-box"><div style="font-size:13px; font-weight:800; margin-bottom:8px;">当日同队队友（按大局）</div>${mHtml}</div>
+        <div class="mini-box"><div class="mini-box-title">常用英雄</div>${bHtml}</div>
+        <div class="mini-box"><div class="mini-box-title">同队队友</div>${mHtml}</div>
       `;
+      document.getElementById('dailyNotePreview').textContent = ds.note || '暂无备注';
 
-      document.getElementById('dailyLogTitle').textContent = `${data.selectedDate} 排位大局流水（BO3 合并）`;
-      document.getElementById('dailyLogCount').textContent = `共 ${data.daySeries.length} 个大局`;
+      // 当日对局列表（参考图横向渐变卡片）
+      document.getElementById('dailyLogTitle').textContent = data.selectedDate === data.todayCst ? '今日对局' : `${data.selectedDate.slice(5)} 对局`;
+      const seriesList = data.daySeries || [];
+      document.getElementById('dailyLogCount').textContent = `共 ${seriesList.length} 局`;
 
       const listEl = document.getElementById('dailyBattleList');
-      const seriesList = data.daySeries || [];
       if (!seriesList.length) {
-        listEl.innerHTML = `<div style="padding:24px; text-align:center; color:var(--text-sub); font-size:13px;">
-          ${data.selectedDate} 暂无${data.scope === 'ranked' ? '排位赛' : ''}大局记录。刚打完比赛可以点右上角「立即同步战绩」！
+        listEl.innerHTML = `<div class="w-card" style="text-align:center; color:var(--text-muted); font-size:13px; padding:28px 16px;">
+          ${data.selectedDate} 暂无${data.scope === 'ranked' ? '排位' : ''}对局记录<br/>刚打完可以点右上角「刷新」同步
         </div>`;
       } else {
-        listEl.innerHTML = seriesList.map((s) => {
+        listEl.innerHTML = seriesList.map((s, idx) => {
           const isWin = s.outcome === 'victory';
+          const isLoss = s.outcome === 'defeat';
+          const cls = isWin ? 'win' : (isLoss ? 'loss' : 'draw');
+          const bId = s.brawler_id || s.rounds?.[0]?.brawler_id || 16000000;
           const mates = Array.isArray(s.teammates) && s.teammates.length
-            ? s.teammates.map((m) => `${esc(m.name)}(${esc(trB(m.brawler))})`).join(' / ')
-            : '单排';
-          const eloBadge = typeof s.elo_change === 'number'
-            ? `<span class="badge ${s.elo_change >= 0 ? 'badge-elo-pos' : 'badge-elo-neg'}">${s.elo_change >= 0 ? '+' : ''}${s.elo_change} 分</span>`
-            : `<span class="badge badge-ladder">分差待同步</span>`;
-
-          const roundsHtml = (s.rounds && s.rounds.length > 1)
-            ? `<div class="rounds-box">${s.rounds.map((r, idx) => `
-                <div>第${idx + 1}小局（${formatCstTime(r.battle_time)}）：${r.result === 'victory' ? '<span style="color:var(--green);">胜</span>' : '<span style="color:var(--rose);">负</span>'} · 英雄 ${esc(trB(r.brawler_name))} · ${r.duration || 120}s</div>
-              `).join('')}</div>`
+            ? s.teammates.map((m) => `${esc(m.name)}`).join(' · ')
+            : '单排对局';
+          const eloHtml = typeof s.elo_change === 'number'
+            ? `<span class="m-elo ${s.elo_change >= 0 ? 'pos' : 'neg'}">${s.elo_change >= 0 ? '+' : ''}${s.elo_change}</span>`
             : '';
+          const lastTime = s.end_time || s.battle_time;
+          const scoreParts = String(s.score_text || `${s.wins} : ${s.losses}`).split(':');
+          const sw = (scoreParts[0] || s.wins || 0).toString().trim();
+          const sl = (scoreParts[1] || s.losses || 0).toString().trim();
+
+          const roundsHtml = (s.rounds || []).map((r, rIdx) => `
+            <div class="round-line">
+              <span>第 ${rIdx + 1} 小局 · ${formatCstHM(r.battle_time)} · ${esc(trB(r.brawler_name))}</span>
+              <span style="font-weight:700; color:${r.result === 'victory' ? 'var(--win-num)' : 'var(--loss-num)'};">${r.result === 'victory' ? '胜利' : '失败'} (${formatDur(r.duration)})</span>
+            </div>
+          `).join('');
 
           return `
-            <div class="log-item ${s.outcome}">
-              <div class="log-meta">
-                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                  <span style="font-weight:800; color:var(--text-sub); font-size:12px;">${formatCstTime(s.battle_time)}</span>
-                  <span class="badge ${s.is_ranked ? 'badge-ranked' : 'badge-ladder'}">${s.is_ranked ? `排位大局 (${esc(s.score_text)})` : '杯赛/其他'}</span>
-                  <strong>${esc(trM(s.mode))}</strong>
-                  <span style="font-size:12px; color:var(--text-sub);">· ${esc(s.map)}</span>
+            <div class="match-wrap">
+              <div class="match-card ${cls}" onclick="toggleMatchDetail(${idx})">
+                <div class="match-left">
+                  <img class="brawler-thumb" src="https://cdn.brawlify.com/brawlers/borderless/${bId}.png" alt="" onerror="this.style.visibility='hidden';" />
+                  <div class="match-mid">
+                    <div class="match-row1">
+                      <span class="m-brawler">${esc(trB(s.brawler_name))}</span>
+                      <span class="m-tag ${cls}">${isWin ? '胜利' : (isLoss ? '失败' : '平局')}</span>
+                      <span class="m-tag party">${s.is_ranked ? '排位' : '杯赛'}</span>
+                      ${s.is_star_player ? '<span class="m-tag mvp">MVP</span>' : ''}
+                    </div>
+                    <div class="match-row2">${mates}</div>
+                    <div class="match-row3">${formatCstFull(s.battle_time)} | ${formatDur(s.duration)}</div>
+                  </div>
                 </div>
-                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                  ${s.is_ranked ? eloBadge : ''}
-                  ${s.is_star_player ? '<span class="badge badge-mvp">⭐ MVP</span>' : ''}
-                  <span class="badge ${isWin ? 'badge-win' : 'badge-loss'}">${isWin ? '大局胜利' : (s.outcome === 'defeat' ? '大局失败' : '进行中/平')}</span>
+                <div class="match-right">
+                  <div class="m-map">${esc(s.map)}</div>
+                  <div class="m-mode">${esc(trM(s.mode))}</div>
+                  <div class="m-score-row">
+                    ${eloHtml}
+                    <span class="m-score"><span class="sw">${sw}</span> : <span class="sl">${sl}</span></span>
+                    <span class="m-chevron">›</span>
+                  </div>
                 </div>
               </div>
-              <div class="log-detail">
-                <span>主用英雄：<strong style="color:var(--gold);">${esc(trB(s.brawler_name))}</strong></span>
-                <span>队友：${mates}</span>
-                <span>小局数：${(s.rounds?.length || 1)} 局</span>
+              <div id="mdetail-${idx}" class="match-detail hidden">
+                ${roundsHtml}
+                ${s.is_ranked ? `
+                  <div class="elo-quick-row">
+                    <span style="font-size:11px; color:var(--text-muted); white-space:nowrap;">本局加减分：</span>
+                    <input id="elo-in-${idx}" class="input" type="number" value="${typeof s.elo_change === 'number' ? s.elo_change : ''}" placeholder="如 145 或 -90" style="padding:5px 8px; font-size:12px;" />
+                    <button class="refresh-btn" style="padding:6px 11px; border-radius:8px; font-size:11px;" onclick="saveSeriesElo('${esc(lastTime)}', 'elo-in-${idx}')">保存</button>
+                  </div>
+                ` : ''}
               </div>
-              ${roundsHtml}
-            </div>`;
+            </div>
+          `;
         }).join('');
       }
 
-      const cs = data.currentSeason;
-      document.getElementById('curSeasonTitle').textContent = `${cs.seasonKey.replace('-', '年')}月 排位赛季（按大局统计）`;
-      document.getElementById('curSeasonKpis').innerHTML = `
-        <div class="stat-box"><div class="stat-label">本季排位大局数</div><div class="stat-val c-cyan">${cs.total} 大局</div><div class="stat-sub">${cs.wins} 胜 · ${cs.losses} 负</div></div>
-        <div class="stat-box"><div class="stat-label">本季大局胜率</div><div class="stat-val ${cs.winRate>=50?'c-green':'c-rose'}">${cs.winRate}%</div><div class="stat-sub">按三局两胜大局计算</div></div>
-        <div class="stat-box"><div class="stat-label">本季最常用英雄</div><div class="stat-val c-gold" style="font-size:18px;">${cs.topBrawlers[0] ? esc(trB(cs.topBrawlers[0].name)) : '-'}</div><div class="stat-sub">${cs.topBrawlers[0] ? `${cs.topBrawlers[0].seriesCount}大局 · ${cs.topBrawlers[0].winRate}%` : '等待数据'}</div></div>
-        <div class="stat-box"><div class="stat-label">本季最佳排位搭子</div><div class="stat-val c-hyper" style="font-size:18px;">${cs.topTeammates[0] ? esc(cs.topTeammates[0].name) : '单排战神'}</div><div class="stat-sub">${cs.topTeammates[0] ? `同队 ${cs.topTeammates[0].seriesCount} 大局 (${cs.topTeammates[0].winRate}%)` : '暂无固定队友'}</div></div>
-      `;
-
-      const srEl = document.getElementById('seasonReportsList');
+      // 历史赛季日志弹窗内容
       const reports = data.seasonReports || [];
-      srEl.innerHTML = reports.length
+      document.getElementById('seasonReportsList').innerHTML = reports.length
         ? reports.map((r) => `
-            <div class="season-card">
-              <div class="row-between" style="margin-bottom:10px;">
-                <div><span class="badge badge-ranked" style="margin-right:6px;">${esc(r.season_key)}</span><strong style="font-size:16px;">${esc(r.season_title)}</strong></div>
-                <span style="font-size:12px; color:var(--gold); font-weight:800;">${esc(r.peak_rank_name || '')} ${r.peak_elo ? `最高 ${r.peak_elo} 分` : ''}</span>
+            <div class="season-item">
+              <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                <strong>${esc(r.season_title)}</strong>
+                <span style="font-size:12px; color:var(--purple); font-weight:700;">${esc(r.peak_rank_name || '')} ${r.peak_elo ? r.peak_elo + '分' : ''}</span>
               </div>
-              <div style="font-size:13px; color:#cbd5e1;">排位共 <strong>${r.total_matches}</strong> 个大局（${r.wins}胜${r.losses}负，胜率 <strong>${r.win_rate}%</strong>）${r.notes ? `<div style="color:var(--gold); margin-top:6px;">复盘：${esc(r.notes)}</div>` : ''}</div>
-            </div>`).join('')
-        : `<p style="font-size:13px; color:var(--text-sub);">还没有已归档的赛季报告，月底会自动归档，也可点上方按钮手动生成。</p>`;
+              <div style="font-size:12px; color:var(--text-sec);">共 ${r.total_matches} 局 · ${r.wins}胜${r.losses}负 · 胜率 ${r.win_rate}%</div>
+              ${r.notes ? `<div style="font-size:12px; color:var(--terracotta); margin-top:4px;">${esc(r.notes)}</div>` : ''}
+            </div>
+          `).join('')
+        : '<div style="text-align:center; color:var(--text-muted); font-size:13px; padding:18px 0;">暂无已归档的赛季报告</div>';
     }
 
     function openAdjustModal() {
@@ -838,7 +1480,7 @@
         dashData.daySummary.isEloOverridden = eloVal !== '';
         dashData.daySummary.note = note;
         renderDashboard(dashData);
-        toast('演示模式：已更新');
+        toast('已更新');
         return;
       }
       try {
@@ -850,11 +1492,12 @@
         const d = await resp.json();
         if (!resp.ok) throw new Error(d.error || '保存失败');
         closeModal('adjustModal');
-        toast('已保存到云端日志！');
+        toast('已保存');
         await loadDashboard(date);
       } catch (e) { toast(e.message); }
     }
 
+    function openSeasonLogsModal() { document.getElementById('seasonLogsModal').classList.remove('hidden'); }
     function openArchiveSeasonModal() {
       const key = dashData?.currentSeason?.seasonKey || new Date().toISOString().slice(0, 7);
       document.getElementById('arcSeasonKey').value = key;
@@ -862,12 +1505,11 @@
       document.getElementById('arcSeasonNotes').value = '';
       document.getElementById('archiveModal').classList.remove('hidden');
     }
-
     async function confirmArchiveSeason() {
       const seasonKey = document.getElementById('arcSeasonKey').value;
       const seasonTitle = document.getElementById('arcSeasonTitle').value;
       const notes = document.getElementById('arcSeasonNotes').value;
-      if (isDemo) { closeModal('archiveModal'); toast('演示模式：已预览归档'); return; }
+      if (isDemo) { closeModal('archiveModal'); toast('演示模式已归档'); return; }
       try {
         const resp = await fetch('/api/brawl?action=archive_season', {
           method: 'POST',
@@ -877,7 +1519,7 @@
         const d = await resp.json();
         if (!resp.ok) throw new Error(d.error || '归档失败');
         closeModal('archiveModal');
-        toast('赛季报告已永久保存！');
+        toast('赛季报告已保存');
         await loadDashboard();
       } catch (e) { toast(e.message); }
     }
@@ -900,7 +1542,7 @@
         const [sk, rankName, elo] = line.split(/[,，]/).map((s) => s.trim());
         return { season_key: sk, season_title: `${sk} 赛季`, peak_rank_name: rankName || '-', peak_elo: elo ? Number(elo) : null };
       }).filter((x) => x.season_key);
-      if (isDemo) { closeModal('baselineModal'); toast('演示模式：已更新'); return; }
+      if (isDemo) { closeModal('baselineModal'); toast('演示模式已更新'); return; }
       try {
         const resp = await fetch('/api/brawl?action=save_baseline', {
           method: 'POST',
@@ -915,6 +1557,7 @@
       } catch (e) { toast(e.message); }
     }
 
+    // ---------- MODULE 2: 年终总结 ----------
     async function loadWrapped() {
       setAlert('wrappedAlert', '');
       if (isDemo) { renderWrapped(buildDemoWrapped()); return; }
@@ -932,73 +1575,65 @@
     }
 
     function destroyChart(key) { if (charts[key]) { charts[key].destroy(); delete charts[key]; } }
-    function getOwlTitle(hour) {
-      if (hour >= 0 && hour <= 4) return '🦉 深夜修仙党';
-      if (hour >= 5 && hour <= 11) return '🌅 清晨上分人';
-      if (hour >= 12 && hour <= 17) return '☀️ 午后摸鱼战神';
-      return '🔥 黄金档主力';
-    }
 
     function renderWrapped(data) {
       wrappedData = data;
       document.getElementById('wrappedBody').classList.remove('hidden');
       const p = data.player, m = data.metrics;
       document.getElementById('wrappedTrackHint').textContent = data.isTracked
-        ? `云端已统计 ${data.year} 年 ${m.recordedMatches} 个大局（共 ${m.recordedSmallRounds || m.recordedMatches} 个小局）`
-        : '该标签尚未绑定追踪';
-      document.getElementById('wrappedHeadline').textContent = `${p.name} 的 ${data.year} 年度报告`;
+        ? `${data.year} 年已记录 ${m.recordedMatches} 局`
+        : '未开启追踪（实时档案）';
+      document.getElementById('wrappedHeadline').textContent = `${p.name} · ${data.year} 年度总览`;
 
-      const gainStr = m.trophyGain !== null ? `${m.trophyGain >= 0 ? '+' : ''}${fmtNum(m.trophyGain)} 杯` : '待补录';
-      const timeStr = m.totalYearHours > 0 ? `${m.totalYearHours} 小时` : '累计中';
+      const gainStr = m.trophyGain !== null ? `${m.trophyGain >= 0 ? '+' : ''}${fmtNum(m.trophyGain)}` : '--';
+      const timeStr = m.totalYearHours > 0 ? `${m.totalYearHours}h` : '0h';
 
       document.getElementById('wrappedHeroKpis').innerHTML = `
-        <div class="stat-box"><div class="stat-label">${data.year} 累计游玩时间</div><div class="stat-val c-cyan">${timeStr}</div><div class="stat-sub">实测 ${m.recordedHours}h + 补录 ${m.baselineHours}h</div></div>
-        <div class="stat-box"><div class="stat-label">${data.year} 年度增加杯数</div><div class="stat-val c-gold">${gainStr}</div><div class="stat-sub">当前 ${fmtNum(p.currentTrophies)} 杯</div></div>
-        <div class="stat-box"><div class="stat-label">全年大局胜率</div><div class="stat-val ${m.winRate>=50?'c-green':'c-rose'}">${m.recordedMatches ? `${m.winRate}%` : '--'}</div><div class="stat-sub">${m.wins} 胜 ${m.losses} 负（共 ${m.recordedMatches} 大局）</div></div>
-        <div class="stat-box"><div class="stat-label">排位大局战绩</div><div class="stat-val c-hyper" style="font-size:18px;">${esc(p.peakRankedName || '-')}</div><div class="stat-sub">排位 ${m.rankedTotal} 大局（${m.rankedWinRate}%胜率）</div></div>
+        <div><div class="kpi-lbl">游玩时长</div><div class="kpi-val" style="color:var(--purple);">${timeStr}</div></div>
+        <div><div class="kpi-lbl">年度涨杯</div><div class="kpi-val" style="color:var(--terracotta);">${gainStr}</div></div>
+        <div><div class="kpi-lbl">总局数</div><div class="kpi-val">${m.recordedMatches}</div></div>
+        <div><div class="kpi-lbl">总胜率</div><div class="kpi-val ${m.winRate>=50?'green':'red'}">${m.recordedMatches ? m.winRate + '%' : '--'}</div></div>
       `;
 
       const seasons = data.seasons || [];
       document.getElementById('wrappedSeasonsTbody').innerHTML = seasons.length
-        ? seasons.map((s) => `<tr><td><strong>${esc(s.season_title || s.season_key)}</strong></td><td style="color:var(--gold); font-weight:700;">${esc(s.peak_rank_name || '-')}</td><td>${s.peak_elo ?? '-'} / ${s.end_elo ?? '-'}</td><td>${s.total_matches || '-'} 大局</td><td>${s.total_matches ? `${s.win_rate}%` : '-'}</td><td>${esc(s.source)}</td></tr>`).join('')
-        : `<tr><td colspan="6" style="text-align:center; color:var(--text-sub); padding:16px;">暂无赛季数据</td></tr>`;
+        ? seasons.map((s) => `<tr><td><strong>${esc(s.season_key)}</strong></td><td style="color:var(--purple);font-weight:700;">${esc(s.peak_rank_name || '-')}</td><td>${s.peak_elo ?? '-'}</td><td>${s.total_matches || '-'} 局</td><td style="color:${(s.win_rate||0)>=50?'var(--win-num)':'var(--loss-num)'};font-weight:700;">${s.total_matches ? s.win_rate + '%' : '-'}</td></tr>`).join('')
+        : `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:14px;">暂无赛季记录</td></tr>`;
 
       const favBrawlers = (data.topPlayedBrawlers || []).length ? data.topPlayedBrawlers : (data.topTrophyBrawlers || []);
       const fromPlayed = (data.topPlayedBrawlers || []).length > 0;
-      document.getElementById('wrappedBrawlersGrid').innerHTML = favBrawlers.map((b, i) => `
-        <div class="brawler-card ${i === 0 ? 'top1' : ''}">
+      document.getElementById('wrappedBrawlersGrid').innerHTML = favBrawlers.map((b) => `
+        <div class="brawler-item">
           <img src="https://cdn.brawlify.com/brawlers/borderless/${b.id}.png" alt="" crossorigin="anonymous" onerror="this.style.visibility='hidden';" />
-          <div>
-            <div style="font-size:11px; color:${i===0?'var(--gold)':'var(--text-sub)'}; font-weight:800;">TOP ${i + 1}</div>
-            <div style="font-size:16px; font-weight:900;">${esc(trB(b.name))}</div>
-            <div style="font-size:12px; color:var(--text-sub);">${fromPlayed ? `${b.seriesCount} 大局 · 胜率 ${b.winRate}%` : `最高 ${fmtNum(b.highestTrophies)} 杯`}</div>
+          <div style="min-width:0;">
+            <div style="font-size:13px; font-weight:800; color:var(--text-main);">${esc(trB(b.name))}</div>
+            <div style="font-size:11px; color:var(--text-muted);">${fromPlayed ? `${b.seriesCount}局 · ${b.winRate}%` : `最高 ${fmtNum(b.highestTrophies)}杯`}</div>
           </div>
         </div>
       `).join('');
 
       const mates = data.topTeammates || [];
       document.getElementById('wrappedMatesList').innerHTML = mates.length
-        ? `<div class="stat-grid">${mates.map((mt, idx) => `<div class="stat-box"><div class="stat-label">${idx===0?'🤝 最佳拍档':'队友'}</div><div class="stat-val" style="font-size:18px;">${esc(mt.name)}</div><div class="stat-sub">同队 ${mt.seriesCount} 大局 · 胜率 ${mt.winRate}%</div></div>`).join('')}</div>`
-        : `<p style="font-size:13px; color:var(--text-sub);">暂未记录到重复组队队友</p>`;
-
-      const owl = getOwlTitle(m.peakHour);
-      document.getElementById('wrappedHighlightsGrid').innerHTML = `
-        <div class="stat-box"><div class="stat-label">最爱出没时段</div><div class="stat-val c-gold" style="font-size:18px;">${owl}</div><div class="stat-sub">${m.peakHour}:00 峰值</div></div>
-        <div class="stat-box"><div class="stat-label">🔥 最强上分日</div><div class="stat-val c-green" style="font-size:18px;">${m.bestDay ? m.bestDay.date : '-'}</div><div class="stat-sub">${m.bestDay ? `${m.bestDay.wins}胜${m.bestDay.losses}负` : '-'}</div></div>
-        <div class="stat-box"><div class="stat-label">💢 血压飙升日</div><div class="stat-val c-rose" style="font-size:18px;">${m.worstDay ? m.worstDay.date : '-'}</div><div class="stat-sub">${m.worstDay ? `${m.worstDay.wins}胜${m.worstDay.losses}负` : '-'}</div></div>
-        <div class="stat-box"><div class="stat-label">累计大局耗时</div><div class="stat-val c-cyan" style="font-size:18px;">${timeStr}</div><div class="stat-sub">按三局两胜大局统计</div></div>
-      `;
+        ? `<div class="brawler-list">${mates.map((mt) => `
+            <div class="brawler-item" style="justify-content:space-between;">
+              <div style="min-width:0;">
+                <div style="font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(mt.name)}</div>
+                <div style="font-size:11px;color:var(--text-muted);">同队 ${mt.seriesCount} 局</div>
+              </div>
+              <strong style="font-size:13px;color:${mt.winRate>=50?'var(--win-num)':'var(--loss-num)'};">${mt.winRate}%</strong>
+            </div>`).join('')}</div>`
+        : '<div style="font-size:12px;color:var(--text-muted);">暂未记录到重复组队队友</div>';
 
       const top1B = favBrawlers[0], top1M = mates[0];
       document.getElementById('wrappedPosterTarget').innerHTML = `
-        <div style="font-size:11px; font-weight:900; color:var(--gold); margin-bottom:10px;">BRAWL WRAPPED · ${data.year}</div>
-        <div style="font-size:22px; font-weight:900;">${esc(p.name)}</div>
-        <div style="font-size:12px; color:var(--text-sub); margin-bottom:14px;">${esc(p.clubName)} · ${owl}</div>
-        <div class="stat-grid" style="grid-template-columns:1fr 1fr;">
-          <div class="stat-box" style="padding:10px;"><div class="stat-label">游玩时长</div><div class="stat-val c-cyan" style="font-size:17px;">${timeStr}</div></div>
-          <div class="stat-box" style="padding:10px;"><div class="stat-label">年度涨杯</div><div class="stat-val c-gold" style="font-size:17px;">${gainStr}</div></div>
-          <div class="stat-box" style="padding:10px;"><div class="stat-label">本命英雄</div><div class="stat-val" style="font-size:16px;">${top1B ? esc(trB(top1B.name)) : '-'}</div></div>
-          <div class="stat-box" style="padding:10px;"><div class="stat-label">最佳队友</div><div class="stat-val c-hyper" style="font-size:16px;">${top1M ? esc(top1M.name) : '单排'}</div></div>
+        <div class="hero-kicker">BRAWL WRAPPED · ${data.year}</div>
+        <div class="hero-name" style="margin-bottom:2px;">${esc(p.name)} <span>${esc(p.tag)}</span></div>
+        <div style="font-size:12px; color:rgba(255,255,255,0.7);">${esc(p.clubName)} · 排位巅峰 ${esc(p.peakRankedName || '-')}</div>
+        <div class="poster-grid">
+          <div class="poster-box"><div style="font-size:11px;color:rgba(255,255,255,0.6);">全年游玩时长</div><div style="font-size:18px;font-weight:900;color:#7ee2d1;">${timeStr}</div></div>
+          <div class="poster-box"><div style="font-size:11px;color:rgba(255,255,255,0.6);">年度净涨杯</div><div style="font-size:18px;font-weight:900;color:#f6c453;">${gainStr}</div></div>
+          <div class="poster-box"><div style="font-size:11px;color:rgba(255,255,255,0.6);">最爱英雄</div><div style="font-size:16px;font-weight:900;">${top1B ? esc(trB(top1B.name)) : '-'}</div></div>
+          <div class="poster-box"><div style="font-size:11px;color:rgba(255,255,255,0.6);">最佳拍档</div><div style="font-size:16px;font-weight:900;">${top1M ? esc(top1M.name) : '单排战神'}</div></div>
         </div>
       `;
 
@@ -1007,56 +1642,72 @@
 
     function renderWrappedCharts(data) {
       if (typeof Chart === 'undefined') return;
+      const gridColor = '#edf0f5';
+      const tickColor = '#8b95a7';
+
       destroyChart('season');
       const seasons = data.seasons || [];
       charts.season = new Chart(document.getElementById('wrappedSeasonChart'), {
         type: 'line',
         data: {
           labels: seasons.length ? seasons.map((s) => s.season_key) : ['暂无'],
-          datasets: [{ label: '赛季最高排位分', data: seasons.length ? seasons.map((s) => s.peak_elo || 0) : [0], borderColor: '#b84dff', backgroundColor: 'rgba(184,77,255,0.2)', fill: true, tension: 0.35 }],
+          datasets: [{
+            label: '赛季最高分',
+            data: seasons.length ? seasons.map((s) => s.peak_elo || 0) : [0],
+            borderColor: '#6b5ce7',
+            backgroundColor: 'rgba(107, 92, 231, 0.12)',
+            fill: true, tension: 0.35, pointRadius: 4,
+          }],
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#cbd5e1' } } }, scales: { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8' } } } },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: tickColor }, grid: { display: false } }, y: { ticks: { color: tickColor }, grid: { color: gridColor } } } },
       });
 
       destroyChart('hour');
       charts.hour = new Chart(document.getElementById('wrappedHourChart'), {
         type: 'bar',
-        data: { labels: Array.from({ length: 24 }, (_, i) => `${i}时`), datasets: [{ label: '大局数', data: data.metrics.hourly || Array(24).fill(0), backgroundColor: '#22d3ee' }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#94a3b8', maxTicksLimit: 12 } }, y: { ticks: { color: '#94a3b8' } } } },
+        data: {
+          labels: Array.from({ length: 24 }, (_, i) => `${i}时`),
+          datasets: [{ data: data.metrics.hourly || Array(24).fill(0), backgroundColor: '#11997c', borderRadius: 4 }],
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: tickColor, maxTicksLimit: 12 }, grid: { display: false } }, y: { ticks: { color: tickColor }, grid: { color: gridColor } } } },
       });
 
       destroyChart('trophy');
       const trend = data.trophyTrend || [];
       charts.trophy = new Chart(document.getElementById('wrappedTrophyChart'), {
         type: 'line',
-        data: { labels: trend.length ? trend.map((t) => t.date.slice(5)) : ['暂无'], datasets: [{ label: '总杯数', data: trend.length ? trend.map((t) => t.trophies) : [data.player.currentTrophies || 0], borderColor: '#f5b700', backgroundColor: 'rgba(245,183,0,0.16)', fill: true }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#94a3b8', maxTicksLimit: 8 } }, y: { ticks: { color: '#94a3b8' } } } },
+        data: {
+          labels: trend.length ? trend.map((t) => t.date.slice(5)) : ['暂无'],
+          datasets: [{ data: trend.length ? trend.map((t) => t.trophies) : [data.player.currentTrophies || 0], borderColor: '#c85c34', backgroundColor: 'rgba(200, 92, 52, 0.1)', fill: true, tension: 0.3 }],
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: tickColor, maxTicksLimit: 8 }, grid: { display: false } }, y: { ticks: { color: tickColor }, grid: { color: gridColor } } } },
       });
     }
 
     async function exportWrappedPoster() {
-      if (typeof html2canvas === 'undefined') { toast('导出组件加载中'); return; }
-      const canvas = await html2canvas(document.getElementById('wrappedPosterTarget'), { backgroundColor: '#070a12', scale: 2, useCORS: true });
+      if (typeof html2canvas === 'undefined') { toast('加载中，请稍候'); return; }
+      const canvas = await html2canvas(document.getElementById('wrappedPosterTarget'), { backgroundColor: '#2a1a35', scale: 2, useCORS: true });
       const a = document.createElement('a');
       a.download = `brawl-wrapped-${wrappedData?.year || 2026}.png`;
       a.href = canvas.toDataURL('image/png');
       a.click();
-      toast('年度海报已保存！');
+      toast('海报已保存');
     }
 
+    // ---------- 演示模式 ----------
     function enterDemoMode() {
       isDemo = true;
-      sessionTag = '#2026DEMO';
+      sessionTag = '#2G9CPYC2Y9';
       showLoggedInState();
       renderDashboard(buildDemoDashboard('2026-12-02'));
-      toast('已进入演示模式：排位按三局两胜“大局”统计，并标注每把加减分！');
+      toast('已进入演示模式');
     }
 
     function buildDemoDashboard(dateStr) {
       const sel = dateStr || '2026-12-02';
       return {
         profile: {
-          tag: '#2026DEMO', name: 'HMBLE | StarPlayer', iconId: 28000180,
+          tag: '#2G9CPYC2Y9', name: 'StarPlayer', iconId: 28000180,
           clubName: 'EMEA 银河战舰', lastTrophies: 74680, lastHighestTrophies: 76210,
           lastRankedElo: 10340, lastRankedName: '大师 II', lastSyncAt: new Date().toISOString(),
         },
@@ -1064,67 +1715,86 @@
         selectedDate: sel,
         scope: document.getElementById('scopeSelect').value || 'ranked',
         daySummary: {
-          total: 4, smallRoundsTotal: 10, wins: 3, losses: 1, draws: 0, winRate: 75.0, mvpCount: 2,
+          total: 4, smallRoundsTotal: 9, wins: 3, losses: 1, draws: 0, winRate: 75.0, mvpCount: 2,
           durationSeconds: 1840, startElo: 10020, endElo: 10340, autoEloDelta: 320, eloDelta: 320,
-          isEloOverridden: false, note: '今天打完 4 个排位大局（共 10 个小局），净赚 +320 分！',
-          topBrawlers: [{ name: 'MELODIE', seriesCount: 2, winRate: 100.0 }, { name: 'ANGELO', seriesCount: 1, winRate: 100.0 }],
+          isEloOverridden: false, note: '今天阿渤和麦乐迪手感在线，稳稳上分。',
+          topBrawlers: [{ name: 'BO', seriesCount: 2, winRate: 100.0 }, { name: 'MELODIE', seriesCount: 1, winRate: 100.0 }],
           topTeammates: [{ name: 'Lukii', seriesCount: 3, winRate: 66.7 }],
         },
-        activeDates: [{ date: '2026-12-02', total: 4, wins: 3, losses: 1 }],
+        activeDates: [
+          { date: '2026-12-02', total: 4, wins: 3, losses: 1 },
+          { date: '2026-12-01', total: 6, wins: 4, losses: 2 },
+        ],
         daySeries: [
           {
             series_id: 's1', is_ranked: true, battle_time: '2026-12-02T14:22:00.000Z',
-            mode: 'brawlBall', map: 'Center Stage', outcome: 'victory', score_text: '2 - 0',
-            elo_change: 145, duration: 420, is_star_player: true, brawler_name: 'MELODIE',
-            teammates: [{ name: 'Lukii', brawler: 'PIPER' }],
+            mode: 'hotZone', map: 'Ring of Fire', outcome: 'victory', wins: 2, losses: 0, score_text: '2 : 0',
+            elo_change: 145, duration: 246, is_star_player: true, brawler_id: 16000014, brawler_name: 'BO',
+            teammates: [{ name: 'Lukii', brawler: 'SPIKE' }, { name: 'Joker', brawler: 'CHUCK' }],
             rounds: [
-              { battle_time: '2026-12-02T14:16:00.000Z', result: 'victory', brawler_name: 'MELODIE', duration: 210 },
-              { battle_time: '2026-12-02T14:22:00.000Z', result: 'victory', brawler_name: 'MELODIE', duration: 210 },
+              { battle_time: '2026-12-02T14:18:00.000Z', result: 'victory', brawler_name: 'BO', duration: 136 },
+              { battle_time: '2026-12-02T14:22:00.000Z', result: 'victory', brawler_name: 'BO', duration: 110 },
             ],
           },
           {
             series_id: 's2', is_ranked: true, battle_time: '2026-12-02T13:55:00.000Z',
-            mode: 'knockout', map: 'Out in the Open', outcome: 'victory', score_text: '2 - 1',
-            elo_change: 130, duration: 540, is_star_player: false, brawler_name: 'ANGELO',
+            mode: 'knockout', map: 'Out in the Open', outcome: 'victory', wins: 2, losses: 1, score_text: '2 : 1',
+            elo_change: 130, duration: 420, is_star_player: false, brawler_id: 16000079, brawler_name: 'ANGELO',
             teammates: [{ name: 'Lukii', brawler: 'BYRON' }],
             rounds: [
-              { battle_time: '2026-12-02T13:40:00.000Z', result: 'defeat', brawler_name: 'ANGELO', duration: 180 },
-              { battle_time: '2026-12-02T13:47:00.000Z', result: 'victory', brawler_name: 'ANGELO', duration: 180 },
-              { battle_time: '2026-12-02T13:55:00.000Z', result: 'victory', brawler_name: 'ANGELO', duration: 180 },
+              { battle_time: '2026-12-02T13:45:00.000Z', result: 'defeat', brawler_name: 'ANGELO', duration: 140 },
+              { battle_time: '2026-12-02T13:50:00.000Z', result: 'victory', brawler_name: 'ANGELO', duration: 135 },
+              { battle_time: '2026-12-02T13:55:00.000Z', result: 'victory', brawler_name: 'ANGELO', duration: 145 },
             ],
           },
           {
             series_id: 's3', is_ranked: true, battle_time: '2026-12-02T13:20:00.000Z',
-            mode: 'heist', map: 'Safe Zone', outcome: 'defeat', score_text: '0 - 2',
-            elo_change: -95, duration: 360, is_star_player: false, brawler_name: 'COLT',
+            mode: 'heist', map: 'Safe Zone', outcome: 'defeat', wins: 0, losses: 2, score_text: '0 : 2',
+            elo_change: -95, duration: 280, is_star_player: false, brawler_id: 16000001, brawler_name: 'COLT',
             teammates: [{ name: 'Lukii', brawler: 'CHUCK' }],
             rounds: [
-              { battle_time: '2026-12-02T13:12:00.000Z', result: 'defeat', brawler_name: 'COLT', duration: 180 },
-              { battle_time: '2026-12-02T13:20:00.000Z', result: 'defeat', brawler_name: 'COLT', duration: 180 },
+              { battle_time: '2026-12-02T13:15:00.000Z', result: 'defeat', brawler_name: 'COLT', duration: 145 },
+              { battle_time: '2026-12-02T13:20:00.000Z', result: 'defeat', brawler_name: 'COLT', duration: 135 },
             ],
           },
         ],
-        currentSeason: { seasonKey: '2026-12', total: 8, wins: 6, losses: 2, winRate: 75.0, topBrawlers: [{ name: 'MELODIE', seriesCount: 4, winRate: 75.0 }], topTeammates: [] },
-        seasonReports: [],
+        currentSeason: { seasonKey: '2026-12', total: 14, wins: 10, losses: 4, winRate: 71.4, topBrawlers: [], topTeammates: [] },
+        seasonReports: [
+          { season_key: '2026-11', season_title: '2026年11月 排位赛季', peak_rank_name: '大师 II', peak_elo: 10850, total_matches: 58, wins: 37, losses: 21, win_rate: 63.8, notes: '11月稳稳上大师 II' },
+        ],
       };
     }
 
     function buildDemoWrapped() {
       return {
-        year: 2026, isTracked: true, trackingSince: '2026-01-01',
-        player: { tag: '#2026DEMO', name: 'HMBLE | StarPlayer', clubName: 'EMEA 银河战舰', currentTrophies: 74680, highestTrophies: 76210, peakRankedName: '大师 II' },
+        year: 2026, isTracked: true,
+        player: { tag: '#2G9CPYC2Y9', name: 'StarPlayer', clubName: 'EMEA 银河战舰', currentTrophies: 74680, highestTrophies: 76210, peakRankedName: '大师 II' },
         metrics: {
-          recordedMatches: 620, recordedSmallRounds: 1640, wins: 382, losses: 238, draws: 0, winRate: 61.6, mvpCount: 165,
-          rankedTotal: 280, rankedWinRate: 60.7, recordedHours: 142.5, baselineHours: 185.0, totalYearHours: 327.5,
-          baselineTrophies: 54200, trophyGain: 20480, activeDaysCount: 210, peakHour: 22, peakHourGames: 118,
-          hourly: Array.from({ length: 24 }, (_, i) => (i >= 19 && i <= 23 ? 80 : 12)),
-          bestDay: { date: '2026-10-18', wins: 6, losses: 0 },
-          worstDay: { date: '2026-07-09', wins: 0, losses: 4 },
+          recordedMatches: 420, wins: 268, losses: 152, winRate: 63.8,
+          totalYearHours: 245.5, trophyGain: 18420,
+          hourly: [22,12,4,0,0,0,2,6,10,14,18,22,34,28,24,20,26,38,52,72,96,112,124,62],
         },
-        seasons: [{ season_key: '2026-11', season_title: '2026年11月 排位赛季', peak_rank_name: '大师 II', peak_elo: 10850, end_elo: 10620, total_matches: 58, win_rate: 63.8, source: 'archived' }],
-        topPlayedBrawlers: [{ id: 16000078, name: 'MELODIE', seriesCount: 112, winRate: 67.0 }],
-        topTeammates: [{ name: 'Lukii', seriesCount: 148, winRate: 66.2 }],
-        trophyTrend: [{ date: '2026-01-01', trophies: 54200 }, { date: '2026-12-02', trophies: 74680 }],
+        seasons: [
+          { season_key: '2026-09', peak_rank_name: '大师 I', peak_elo: 9420, total_matches: 48, win_rate: 60.4 },
+          { season_key: '2026-10', peak_rank_name: '大师 I', peak_elo: 9890, total_matches: 52, win_rate: 61.5 },
+          { season_key: '2026-11', peak_rank_name: '大师 II', peak_elo: 10850, total_matches: 58, win_rate: 63.8 },
+        ],
+        topPlayedBrawlers: [
+          { id: 16000014, name: 'BO', seriesCount: 86, winRate: 68.6 },
+          { id: 16000078, name: 'MELODIE', seriesCount: 74, winRate: 66.2 },
+          { id: 16000079, name: 'ANGELO', seriesCount: 62, winRate: 64.5 },
+          { id: 16000032, name: 'MAX', seriesCount: 54, winRate: 61.1 },
+        ],
+        topTeammates: [
+          { name: 'Lukii', seriesCount: 148, winRate: 66.2 },
+          { name: 'Joker', seriesCount: 112, winRate: 64.3 },
+        ],
+        trophyTrend: [
+          { date: '2026-01-01', trophies: 56260 },
+          { date: '2026-04-01', trophies: 61500 },
+          { date: '2026-08-01', trophies: 68400 },
+          { date: '2026-12-02', trophies: 74680 },
+        ],
       };
     }
 
