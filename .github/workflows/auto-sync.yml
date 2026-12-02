@@ -1,0 +1,29 @@
+name: Brawl Stars Auto Sync (Every 30m)
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Vercel Sync Endpoint
+        run: |
+          if [ -z "${{ secrets.APP_URL }}" ] || [ -z "${{ secrets.CRON_SECRET }}" ]; then
+            echo "错误：请先在 GitHub 仓库 Settings -> Secrets and variables -> Actions 中配置 APP_URL 和 CRON_SECRET"
+            exit 1
+          fi
+          CLEAN_URL="${{ secrets.APP_URL }}"
+          CLEAN_URL="${CLEAN_URL%/}"
+          echo "Syncing via ${CLEAN_URL}/api/brawl?action=cron ..."
+          HTTP_CODE=$(curl -sS -w "%{http_code}" -o /tmp/sync_out.json \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
+            "${CLEAN_URL}/api/brawl?action=cron")
+          cat /tmp/sync_out.json
+          echo ""
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "Sync failed with HTTP $HTTP_CODE"
+            exit 1
+          fi
