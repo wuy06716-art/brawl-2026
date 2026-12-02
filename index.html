@@ -201,6 +201,7 @@
     .m-tag { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 5px; line-height: 1.2; }
     .m-tag.win { background: rgba(255, 255, 255, 0.9); color: var(--win-text); }
     .m-tag.loss { background: rgba(255, 255, 255, 0.9); color: var(--loss-text); }
+    .m-tag.draw { background: rgba(255, 255, 255, 0.9); color: #475569; }
     .m-tag.party { background: #8c7a3f; color: #ffffff; }
     .m-tag.mvp { background: #6b5ce7; color: #ffffff; }
     .match-row2 { font-size: 12px; font-weight: 600; color: #374151; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
@@ -763,7 +764,7 @@
 
   <main class="container">
     <!-- 未登录态 -->
-    <section id="authSection" class="auth-box">
+    <section id="authSection" class="auth-box hidden">
       <div class="hero-card" style="margin-bottom:14px;">
         <div class="hero-kicker">BRAWL STARS TRACKER</div>
         <div class="hero-name">个人排位日志与年度战报</div>
@@ -772,15 +773,21 @@
 
       <div class="w-card">
         <div class="auth-tabs">
-          <button id="btnModeLogin" class="auth-tab active" onclick="setAuthMode('login')">已有 ID 登录</button>
-          <button id="btnModeRegister" class="auth-tab" onclick="setAuthMode('register')">首次绑定追踪</button>
+          <button id="btnModeLogin" class="auth-tab active" type="button" onclick="setAuthMode('login')">已有 ID 登录</button>
+          <button id="btnModeRegister" class="auth-tab" type="button" onclick="setAuthMode('register')">首次绑定追踪</button>
         </div>
-        <div class="field"><label>国际服玩家标签（如 #2G9CPYC2Y9）</label><input id="authTag" class="input" type="text" placeholder="输入 #玩家标签" autocomplete="off" /></div>
-        <div class="field"><label id="pinLabel">个人口令 PIN（4~16 位）</label><input id="authPin" class="input" type="password" placeholder="输入个人口令" /></div>
-        <button id="authSubmitBtn" class="btn-primary" onclick="submitAuth()">登录查看战绩</button>
+        <form onsubmit="event.preventDefault(); submitAuth();">
+          <div class="field"><label>国际服玩家标签（如 #2G9CPYC2Y9）</label><input id="authTag" class="input" type="text" name="username" placeholder="输入 #玩家标签" autocomplete="username" /></div>
+          <div class="field"><label id="pinLabel">个人口令 PIN（4~16 位）</label><input id="authPin" class="input" type="password" name="password" placeholder="输入个人口令" autocomplete="current-password" /></div>
+          <label style="display:flex; align-items:center; gap:7px; font-size:12px; color:var(--text-sec); margin:4px 0 14px; cursor:pointer; user-select:none;">
+            <input id="rememberMeCheck" type="checkbox" checked style="width:15px; height:15px; accent-color:var(--purple);" />
+            <span>长期免登录（自动记住本机状态，下次打开直接进看板）</span>
+          </label>
+          <button id="authSubmitBtn" class="btn-primary" type="submit">登录查看战绩</button>
+        </form>
         <div id="authAlert" class="alert"></div>
         <div style="margin-top:12px; text-align:center;">
-          <button class="link-btn" style="font-size:12px; color:var(--text-muted);" onclick="enterDemoMode()">先点这里预览演示效果 ›</button>
+          <button class="link-btn" style="font-size:12px; color:var(--text-muted);" type="button" onclick="enterDemoMode()">先点这里预览演示效果 ›</button>
         </div>
       </div>
     </section>
@@ -1059,26 +1066,30 @@
     const BRAWLER_ZH = {
       SHELLY: '雪莉', COLT: '柯尔特', BULL: '公牛', BROCK: '布洛克', RICO: '瑞科',
       SPIKE: '斯派克', BARLEY: '巴利', JESSIE: '杰西', NITA: '妮塔', DYNAMIKE: '爆破麦克',
-      'EL PRIMO': '普里莫', MORTIS: '莫提斯', CROW: '黑鸦', POCO: '波克', BO: '阿渤',
+      'EL PRIMO': '艾尔·普里莫', MORTIS: '莫提斯', CROW: '黑鸦', POCO: '波克', BO: '阿渤',
       PIPER: '佩佩', PAM: '帕姆', TARA: '塔拉', DARRYL: '达里尔', PENNY: '潘妮',
       FRANK: '弗兰肯', GENE: '吉恩', TICK: '迪克', LEON: '里昂', ROSA: '罗莎',
       CARL: '卡尔', BIBI: '比比', '8-BIT': '8比特', SANDY: '沙迪', BEA: '贝亚',
       EMZ: '艾魅', 'MR. P': 'P先生', MAX: '麦克斯', JACKY: '雅琪', GALE: '格尔',
       NANI: '纳尼', SPROUT: '芽芽', SURGE: '瑟奇', COLETTE: '科莱特', AMBER: '琥珀',
-      LOU: '小罗', BYRON: '拜伦', EDGAR: '埃德加', RUFFS: '拉夫上校', STU: '斯图',
-      BELLE: '贝尔', SQUEAK: '史魁克', GROM: '格罗姆', BUZZ: '巴兹', GRIFF: '格里夫',
-      ASH: '阿拾', MEG: '梅格', LOLA: '萝拉', FANG: '阿方', EVE: '伊芙',
-      JANET: '珍妮特', BONNIE: '邦妮', OTIS: '奥蒂斯', SAM: '山姆', GUS: '格斯',
-      BUSTER: '巴斯特', CHESTER: '切斯特', GRAY: '戈雷', MANDY: '曼迪', 'R-T': 'R-T',
-      WILLOW: '薇洛', MAISIE: '麦茜', HANK: '汉克', CORDELIUS: '科迪琉斯', DOUG: '道格',
-      PEARL: '珀尔', CHUCK: '查克', CHARLIE: '查莉', MICO: '米科', KIT: '凯特',
-      'LARRY & LAWRIE': '拉里劳里', MELODIE: '麦乐迪', ANGELO: '安吉洛', DRACO: '德拉科',
-      LILY: '莉莉', BERRY: '拜瑞', CLANCY: '克兰西', MOE: '莫', KENJI: '健次',
-      SHADE: '谢德', JUJU: '珠珠', MEEPLE: '米普尔', OLLIE: '奥利', FINX: '芬克斯',
-      LUMI: '露米', 'JAE-YONG': '载勇', JAE_YONG: '载勇', KAZE: '风', ALLI: '艾莉',
-      TRUNK: '树干', MINA: '米娜', ZIGGY: '齐吉', GIGI: '琪琪', BOLT: '博尔特',
-      WENDY: '温迪', VINCE: '文斯', COSMO: '科斯莫', NORI: '诺里', SIRIUS: '天狼星',
-      DAMIAN: '达米安', RUBY: '露比', 'THUNDER FROGS': '雷霆蛙', 'STARR NOVA': '星妙新星',
+      LOU: '小罗', BYRON: '拜伦', EDGAR: '艾德加', RUFFS: '拉夫', 'COLONEL RUFFS': '拉夫',
+      STU: '斯图', BELLE: '贝尔', SQUEAK: '史魁克', GROM: '格罗姆', BUZZ: '巴兹',
+      GRIFF: '格里夫', ASH: '阿拾', MEG: '梅格', LOLA: '萝拉', FANG: '阿方',
+      EVE: '伊芙', JANET: '珍妮特', BONNIE: '邦妮', OTIS: '奥蒂斯', SAM: '山姆',
+      GUS: '格斯', BUSTER: '巴斯特', CHESTER: '切斯特', GRAY: '戈雷', MANDY: '曼迪',
+      'R-T': '阿尔缇', WILLOW: '薇洛', MAISIE: '麦茜', HANK: '汉克', CORDELIUS: '科迪琉斯',
+      DOUG: '道格', PEARL: '珀尔', CHUCK: '查克', CHARLIE: '查莉', MICO: '米科',
+      KIT: '凯特', 'LARRY & LAWRIE': '拉里和劳里', ANGELO: '安吉洛', MELODIE: '麦乐迪',
+      LILY: '莉莉', DRACO: '德拉科', BERRY: '拜瑞', CLANCY: '克兰西', KENJI: '健次',
+      MOE: '阿萌', JUJU: '珠珠', SHADE: '谢德', 'BUZZ LIGHTYEAR': '巴斯光年',
+      MEEPLE: '谜宝', OLLIE: '奥利', LUMI: '露米', FINX: '芬克斯',
+      'JAE-YONG': '载勇', JAE_YONG: '载勇', 'JAE YONG': '载勇',
+      KAZE: '风姬', ALLI: '鳄梨', TRUNK: '桩', MINA: '蜜娜', ZIGGY: '兹奇',
+      GIGI: '琪琪', PIERCE: '皮尔斯', GLOWBERT: '格鲁伊', SIRIUS: '西里乌斯',
+      NAJIA: '娜吉亚', DAMIAN: '达米安', 'STARR NOVA': '丝塔诺娃', STARR_NOVA: '丝塔诺娃',
+      'THUNDER FROGS': '雷电蛙', THUNDER_FROGS: '雷电蛙', BOLT: '博尔特',
+      NORI: '阿宪', WENDY: '温蒂', COSMO: '科斯莫', VINCE: '文斯',
+      REY: '雷伊', RUBY: '露比',
     };
 
     const FAME_ZH = {
@@ -1190,9 +1201,40 @@
       imgEl.src = urls[0];
     }
 
+    function setPersistCookie(name, value, days = 365) {
+      try {
+        const maxAge = days > 0 ? days * 86400 : 0;
+        document.cookie = `${name}=${encodeURIComponent(value || '')}; path=/; max-age=${maxAge}; SameSite=Lax`;
+      } catch (_) {}
+    }
+    function getPersistCookie(name) {
+      try {
+        const m = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+        return m ? decodeURIComponent(m[1]) : '';
+      } catch (_) { return ''; }
+    }
+    function saveSessionPersist(token, tag, pinToSave) {
+      try {
+        localStorage.setItem('bs_session_token', token || '');
+        localStorage.setItem('bs_session_tag', tag || '');
+        if (pinToSave !== undefined) {
+          if (pinToSave) localStorage.setItem('bs_saved_pin', pinToSave);
+          else localStorage.removeItem('bs_saved_pin');
+        }
+      } catch (_) {}
+      setPersistCookie('bs_session_token', token || '', token ? 365 : 0);
+      setPersistCookie('bs_session_tag', tag || '', tag ? 365 : 0);
+    }
+    function loadPersisted(key) {
+      let v = '';
+      try { v = localStorage.getItem(key) || ''; } catch (_) {}
+      if (!v) v = getPersistCookie(key);
+      return v;
+    }
+
     let authMode = 'login';
-    let sessionToken = localStorage.getItem('bs_session_token') || '';
-    let sessionTag = localStorage.getItem('bs_session_tag') || '';
+    let sessionToken = loadPersisted('bs_session_token');
+    let sessionTag = loadPersisted('bs_session_tag');
     let isDemo = false;
     let dashData = null;
     let wrappedData = null;
@@ -1300,8 +1342,8 @@
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.error || `请求失败 (${resp.status})`);
         isDemo = false; sessionToken = data.token; sessionTag = data.tag;
-        localStorage.setItem('bs_session_token', sessionToken);
-        localStorage.setItem('bs_session_tag', sessionTag);
+        const keepLogin = document.getElementById('rememberMeCheck')?.checked !== false;
+        saveSessionPersist(sessionToken, sessionTag, keepLogin ? pin : '');
         toast(data.isNew ? '绑定成功！' : '登录成功');
         showLoggedInState();
         await loadDashboard();
@@ -1310,15 +1352,47 @@
     }
 
     function showLoggedInState() {
-      document.getElementById('topRightArea').innerHTML = `<button class="nav-action" onclick="logout()">${isDemo ? '退出演示' : '退出'}</button>`;
+      document.getElementById('topRightArea').innerHTML = isDemo
+        ? `<button class="nav-action" onclick="logout()">退出演示</button>`
+        : `<button class="nav-action" style="color:var(--purple);" onclick="copyAutoLoginLink()" title="复制免登直达链接">直达</button><button class="nav-action" onclick="logout()">退出</button>`;
       switchMainModule(currentTab);
+    }
+
+    async function copyAutoLoginLink() {
+      if (!sessionToken || !sessionTag) return;
+      const url = `${location.origin}${location.pathname}?token=${encodeURIComponent(sessionToken)}&tag=${encodeURIComponent(sessionTag)}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        toast('已复制免登直达链接！存为书签或在微信打开都免输密码');
+      } catch (_) {
+        window.prompt('复制下面链接收藏为书签，以后点开直接免登：', url);
+      }
     }
 
     function logout() {
       isDemo = false; sessionToken = ''; sessionTag = ''; dashData = null; wrappedData = null;
-      localStorage.removeItem('bs_session_token'); localStorage.removeItem('bs_session_tag');
+      saveSessionPersist('', '', '');
       document.getElementById('topRightArea').innerHTML = `<button class="nav-action" onclick="enterDemoMode()">演示</button>`;
       switchMainModule('daily'); toast('已退出');
+    }
+
+    async function trySilentRelogin() {
+      let savedPin = '';
+      try { savedPin = localStorage.getItem('bs_saved_pin') || ''; } catch (_) {}
+      const savedTag = sessionTag || loadPersisted('bs_session_tag');
+      if (!savedTag || !savedPin) return false;
+      try {
+        const resp = await fetch('/api/brawl?action=auth', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: 'login', tag: savedTag, pin: savedPin }),
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.token) return false;
+        sessionToken = data.token;
+        sessionTag = data.tag;
+        saveSessionPersist(sessionToken, sessionTag, savedPin);
+        return true;
+      } catch (_) { return false; }
     }
 
     async function loadDashboard(overrideDate) {
@@ -1331,7 +1405,12 @@
         if (dateParam) qs.set('date', dateParam);
         const resp = await fetch(`/api/brawl?${qs.toString()}`, { headers: { Authorization: `Bearer ${sessionToken}` } });
         const data = await resp.json();
-        if (resp.status === 401) { logout(); return; }
+        if (resp.status === 401) {
+          const ok = await trySilentRelogin();
+          if (ok) return await loadDashboard(overrideDate);
+          logout();
+          return;
+        }
         if (!resp.ok) throw new Error(data.error || '加载失败');
         renderDashboard(data);
       } catch (e) { toast(`加载失败：${e.message}`); }
@@ -1474,7 +1553,7 @@
           const roundsHtml = (s.rounds || []).map((r, rIdx) => `
             <div class="round-line">
               <span>第 ${rIdx + 1} 小局 · ${formatCstHM(r.battle_time)} · ${esc(trB(r.brawler_name))}</span>
-              <span style="font-weight:700; color:${r.result === 'victory' ? 'var(--win-num)' : 'var(--loss-num)'};">${r.result === 'victory' ? '胜利' : '失败'} (${formatDur(r.duration)})</span>
+              <span style="font-weight:700; color:${r.result === 'victory' ? 'var(--win-num)' : (r.result === 'defeat' ? 'var(--loss-num)' : '#64748b')};">${r.result === 'victory' ? '胜利' : (r.result === 'defeat' ? '失败' : '平局')} (${formatDur(r.duration)})</span>
             </div>
           `).join('');
 
@@ -2515,10 +2594,34 @@
       };
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
+      // 支持通过专属免登链接 (?token=...&tag=...) 一键直达并写入本机长期缓存
+      const params = new URLSearchParams(location.search);
+      const urlToken = (params.get('token') || '').trim();
+      const urlTag = (params.get('tag') || '').trim();
+      if (urlToken && urlTag) {
+        sessionToken = urlToken;
+        sessionTag = urlTag;
+        saveSessionPersist(sessionToken, sessionTag);
+        try { history.replaceState(null, '', location.pathname); } catch (_) {}
+      }
+
       if (sessionToken && sessionTag) {
+        // 确保 localStorage 与 Cookie 双份同步
+        saveSessionPersist(sessionToken, sessionTag);
         showLoggedInState();
         loadDashboard();
+      } else {
+        const ok = await trySilentRelogin();
+        if (ok) {
+          showLoggedInState();
+          loadDashboard();
+        } else {
+          // 预填上次登录过的标签（若有），减少输入
+          const lastTag = loadPersisted('bs_session_tag');
+          if (lastTag) document.getElementById('authTag').value = lastTag;
+          switchMainModule('daily');
+        }
       }
     });
   </script>
