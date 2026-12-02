@@ -1,11 +1,4 @@
-// Vercel Serverless Unified API: /api/brawl
-// 零第三方依赖（基于 Node 20 原生 fetch & crypto），直连 RoyaleAPI 代理 + Supabase REST API
-// 所需 Vercel 环境变量：
-//   BRAWL_API_KEY              - Supercell 官方 Token（白名单 IP 填 45.79.218.79）
-//   SUPABASE_URL               - Supabase 项目 URL（例如 https://xxxx.supabase.co）
-//   SUPABASE_SERVICE_ROLE_KEY  - Supabase service_role 密钥（仅放服务端环境变量）
-//   CRON_SECRET                - 自定义定时同步密钥（用于 GitHub Actions 自动抓库）
-
+// Vercel Serverless Unified API: /api/brawl (v3 大局统计 & 大局加减分版)
 const crypto = require('crypto');
 
 const PROXY_BASE = 'https://bsproxy.royaleapi.dev/v1';
@@ -35,9 +28,9 @@ function parseBattleTime(str) {
 
 function toCstInfo(dateObj) {
   const cst = new Date(dateObj.getTime() + CST_OFFSET_MS);
-  const dateStr = cst.toISOString().slice(0, 10); // YYYY-MM-DD (UTC+8)
-  const hour = cst.getUTCHours();                 // 0-23 (UTC+8)
-  const seasonKey = dateStr.slice(0, 7);          // YYYY-MM
+  const dateStr = cst.toISOString().slice(0, 10);
+  const hour = cst.getUTCHours();
+  const seasonKey = dateStr.slice(0, 7);
   return { dateStr, hour, seasonKey };
 }
 
@@ -276,10 +269,132 @@ function normalizeBattleRow(playerTag, item) {
     is_star_player: isStar,
     teammates,
     opponents,
+    _ts: dt.getTime(),
   };
 }
 
-// ---------- 核心同步逻辑（写入 battles + snapshots + 更新 tracked_players） ----------
+// ---------- 排位赛三局两胜（BO3）“大局”分组核心算法 ----------
+// 荒野乱斗排位赛每个“大局”为三局两胜制（最多 3 个小局）：
+// 同一大局内连续小局的间隔通常在几分钟以内（BP + 结算 + 下一局通常 < 18 分钟），
+// 且一旦某一方先赢 2 局（2-0 或 2-1）该大局即结束，下一场会开启新的大局。
+// 同时若玩家当前排位 ELO 在两次同步间发生了变化，可把 ELO 净变化精准归属到刚结束的大局上！
+
+function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo) {
+  const sortedAsc = [...rawBattles].sort((a, b) => new Date(a.battle_time).getTime() - new Date(b.battle_time).getTime());
+  const seriesList = [];
+  let current = null;
+
+  for (let i = 0; i < sortedAsc.length; i++) {
+    const b = sortedAsc[i];
+    const ts = new Date(b.battle_time).getTime();
+
+    if (!b.is_ranked) {
+      // 非排位赛（如普通杯赛/活动），每个小局独立成一条记录
+      const sid = `ladder_${ts}_${i}`;
+      seriesList.push({
+        series_id: sid,
+        is_ranked: false,
+        battle_time: b.battle_time,
+        end_time: b.battle_time,
+        battle_date_cst: b.battle_date_cst,
+        battle_hour_cst: b.battle_hour_cst,
+        season_key: b.season_key,
+        mode: b.mode,
+        map: b.map,
+        outcome: b.result || 'draw',
+        wins: b.result === 'victory' ? 1 : 0,
+        losses: b.result === 'defeat' ? 1 : 0,
+        draws: b.result === 'draw' ? 1 : 0,
+        score_text: b.result === 'victory' ? '胜' : (b.result === 'defeat' ? '负' : '平'),
+        elo_change: null,
+        trophy_change: b.trophy_change,
+        duration: b.duration || 120,
+        is_star_player: Boolean(b.is_star_player),
+        brawler_name: b.brawler_name,
+        teammates: b.teammates || [],
+        opponents: b.opponents || [],
+        rounds: [b],
+      });
+      continue;
+    }
+
+    // 排位赛：判断是否属于同一个三局两胜（BO3）“大局”
+    const gapMinutes = current ? (ts - current._lastTs) / 60000 : Infinity;
+    const seriesFinished = current && (current.wins >= 2 || current.losses >= 2 || current.rounds.length >= 3);
+    const sameSeries = current && !seriesFinished && gapMinutes <= 22;
+
+    if (!sameSeries) {
+      current = {
+        series_id: `bo3_${ts}_${i}`,
+        is_ranked: true,
+        battle_time: b.battle_time,
+        end_time: b.battle_time,
+        battle_date_cst: b.battle_date_cst,
+        battle_hour_cst: b.battle_hour_cst,
+        season_key: b.season_key,
+        mode: b.mode,
+        map: b.map,
+        outcome: 'in_progress',
+        wins: 0,
+        losses: 0,
+        draws: 0,
+        score_text: '0-0',
+        elo_change: typeof b.series_elo_change === 'number' ? b.series_elo_change : null,
+        trophy_change: null,
+        duration: 0,
+        is_star_player: false,
+        brawler_name: b.brawler_name,
+        teammates: b.teammates || [],
+        opponents: b.opponents || [],
+        rounds: [],
+        _lastTs: ts,
+      };
+      seriesList.push(current);
+    }
+
+    current.rounds.push(b);
+    current.end_time = b.battle_time;
+    current._lastTs = ts;
+    current.duration += b.duration || 125;
+    if (b.is_star_player) current.is_star_player = true;
+    if (b.brawler_name) current.brawler_name = b.brawler_name;
+    if (Array.isArray(b.teammates) && b.teammates.length) current.teammates = b.teammates;
+    if (Array.isArray(b.opponents) && b.opponents.length) current.opponents = b.opponents;
+    if (typeof b.series_elo_change === 'number') current.elo_change = b.series_elo_change;
+
+    if (b.result === 'victory') current.wins++;
+    else if (b.result === 'defeat') current.losses++;
+    else current.draws++;
+
+    current.score_text = `${current.wins} - ${current.losses}`;
+    if (current.wins >= 2) current.outcome = 'victory';
+    else if (current.losses >= 2) current.outcome = 'defeat';
+    else if (current.rounds.length >= 3) {
+      current.outcome = current.wins > current.losses ? 'victory' : (current.losses > current.wins ? 'defeat' : 'draw');
+    } else {
+      current.outcome = current.wins > current.losses ? 'victory' : (current.losses > current.wins ? 'defeat' : 'in_progress');
+    }
+  }
+
+  // 如果最新一个排位大局刚打完且尚未记录 elo_change，且当前 ELO 相比上次已知 ELO 有变动，则把差值附在该大局上
+  if (
+    typeof currentRankedElo === 'number' &&
+    typeof prevRankedElo === 'number' &&
+    currentRankedElo !== prevRankedElo
+  ) {
+    for (let idx = seriesList.length - 1; idx >= 0; idx--) {
+      const s = seriesList[idx];
+      if (s.is_ranked && s.elo_change === null && (s.wins >= 2 || s.losses >= 2 || s.rounds.length >= 1)) {
+        s.elo_change = currentRankedElo - prevRankedElo;
+        break;
+      }
+    }
+  }
+
+  return seriesList;
+}
+
+// ---------- 核心同步逻辑 ----------
 
 async function syncPlayerToDb(tag) {
   const { player, battlelog } = await fetchBrawlApi(tag);
@@ -299,17 +414,51 @@ async function syncPlayerToDb(tag) {
       : (typeof player.highestSeasonRankedElo === 'number' ? player.highestSeasonRankedElo : null);
   const rankedName = player.rankedRankName || player.highestSeasonRankedRankName || null;
 
-  // 1. 写入去重对局
-  const battleRows = battlelog.map((item) => normalizeBattleRow(tag, item)).filter(Boolean);
+  // 读取玩家历史记录，拿到上一轮排位分以推算刚打完的“大局”加减分
+  const prevPlayers = await sbRequest(
+    `tracked_players?select=last_ranked_elo,prev_ranked_elo&player_tag=eq.${encodeURIComponent(tag)}&limit=1`
+  );
+  const pRow = Array.isArray(prevPlayers) && prevPlayers[0] ? prevPlayers[0] : {};
+  const lastKnownElo = typeof pRow.last_ranked_elo === 'number' ? pRow.last_ranked_elo : null;
+
+  // 归一化本次抓取的小局并按 BO3 合并为“大局”
+  const normalizedSmall = battlelog.map((item) => normalizeBattleRow(tag, item)).filter(Boolean);
+  const groupedSeries = groupBattlesIntoSeries(normalizedSmall, rankedElo, lastKnownElo);
+
+  const seriesMetaByBattleTime = {};
+  for (const s of groupedSeries) {
+    (s.rounds || []).forEach((r, rIdx) => {
+      seriesMetaByBattleTime[r.battle_time] = {
+        series_id: s.series_id,
+        series_round: rIdx + 1,
+        series_elo_change: rIdx === s.rounds.length - 1 ? s.elo_change : null,
+        series_outcome: s.outcome,
+      };
+    });
+  }
+
+  const battleRows = normalizedSmall.map((row) => {
+    const meta = seriesMetaByBattleTime[row.battle_time] || {};
+    const { _ts, ...cleanRow } = row;
+    return {
+      ...cleanRow,
+      series_id: meta.series_id || null,
+      series_round: meta.series_round || 1,
+      series_elo_change: typeof meta.series_elo_change === 'number' ? meta.series_elo_change : null,
+      series_outcome: meta.series_outcome || row.result,
+      raw_elo_after: typeof rankedElo === 'number' ? rankedElo : null,
+    };
+  });
+
   if (battleRows.length > 0) {
     await sbRequest('battles?on_conflict=player_tag,battle_time', {
       method: 'POST',
-      headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: battleRows,
     });
   }
 
-  // 2. 写入快照（如果最近 10 分钟内刚写入且杯数、排位分完全没变则跳过，节省空间）
+  // 写入快照
   const recentSnaps = await sbRequest(
     `snapshots?player_tag=eq.${encodeURIComponent(tag)}&order=captured_at.desc&limit=1`
   );
@@ -345,7 +494,7 @@ async function syncPlayerToDb(tag) {
     });
   }
 
-  // 3. 更新玩家基础信息
+  // 更新玩家基础信息，并把本轮排位分保存为下次对比的基准
   await sbRequest(`tracked_players?player_tag=eq.${encodeURIComponent(tag)}`, {
     method: 'PATCH',
     headers: { Prefer: 'return=minimal' },
@@ -356,13 +505,14 @@ async function syncPlayerToDb(tag) {
       club_name: player.club?.name || '',
       last_trophies: player.trophies || 0,
       last_highest_trophies: player.highestTrophies || 0,
+      prev_ranked_elo: lastKnownElo,
       last_ranked_elo: rankedElo,
       last_ranked_name: rankedName,
       last_sync_at: now.toISOString(),
     },
   });
 
-  // 4. 检测上个自然月赛季是否已归档（若上个月有排位记录且尚未生成赛季日志，则自动归档）
+  // 自动归档上月排位赛季报告
   const prevMonthDate = new Date(now.getTime() + CST_OFFSET_MS);
   prevMonthDate.setUTCDate(1);
   prevMonthDate.setUTCMonth(prevMonthDate.getUTCMonth() - 1);
@@ -379,9 +529,7 @@ async function syncPlayerToDb(tag) {
         await buildAndSaveSeasonReport(tag, prevSeasonKey, `${prevSeasonKey.replace('-', '年')}月 排位赛季`, '');
       }
     }
-  } catch (_) {
-    // 自动归档失败不影响主同步
-  }
+  } catch (_) {}
 
   return {
     tag,
@@ -390,59 +538,61 @@ async function syncPlayerToDb(tag) {
     rankedElo,
     rankedName,
     syncedBattles: battleRows.length,
+    syncedSeries: groupedSeries.length,
     syncedAt: now.toISOString(),
   };
 }
 
-// ---------- 聚合统计辅助函数 ----------
+// ---------- 按“大局”聚合统计（BO3 算 1 个大局，不把小局拆成多把） ----------
 
-function aggregateTopItems(battles) {
+function aggregateBySeries(seriesList) {
   const brawlerMap = {};
   const mateMap = {};
   const mapMap = {};
   const dailyMap = {};
 
-  for (const b of battles) {
-    const isWin = b.result === 'victory';
-    const isLoss = b.result === 'defeat';
+  for (const s of seriesList) {
+    const isWin = s.outcome === 'victory';
+    const isLoss = s.outcome === 'defeat';
 
-    if (b.brawler_name) {
-      if (!brawlerMap[b.brawler_name]) {
-        brawlerMap[b.brawler_name] = { name: b.brawler_name, id: b.brawler_id, games: 0, wins: 0, losses: 0, mvp: 0 };
+    if (s.brawler_name) {
+      if (!brawlerMap[s.brawler_name]) {
+        brawlerMap[s.brawler_name] = { name: s.brawler_name, id: s.brawler_id, seriesCount: 0, wins: 0, losses: 0, mvp: 0 };
       }
-      brawlerMap[b.brawler_name].games++;
-      if (isWin) brawlerMap[b.brawler_name].wins++;
-      if (isLoss) brawlerMap[b.brawler_name].losses++;
-      if (b.is_star_player) brawlerMap[b.brawler_name].mvp++;
+      brawlerMap[s.brawler_name].seriesCount++;
+      if (isWin) brawlerMap[s.brawler_name].wins++;
+      if (isLoss) brawlerMap[s.brawler_name].losses++;
+      if (s.is_star_player) brawlerMap[s.brawler_name].mvp++;
     }
 
-    if (Array.isArray(b.teammates)) {
-      for (const m of b.teammates) {
+    if (Array.isArray(s.teammates)) {
+      for (const m of s.teammates) {
         if (!m || !m.tag) continue;
-        if (!mateMap[m.tag]) mateMap[m.tag] = { tag: m.tag, name: m.name || m.tag, games: 0, wins: 0, losses: 0 };
+        if (!mateMap[m.tag]) mateMap[m.tag] = { tag: m.tag, name: m.name || m.tag, seriesCount: 0, wins: 0, losses: 0 };
         mateMap[m.tag].name = m.name || mateMap[m.tag].name;
-        mateMap[m.tag].games++;
+        mateMap[m.tag].seriesCount++;
         if (isWin) mateMap[m.tag].wins++;
         if (isLoss) mateMap[m.tag].losses++;
       }
     }
 
-    if (b.map) {
-      const key = `${b.mode || 'unknown'}|${b.map}`;
-      if (!mapMap[key]) mapMap[key] = { mode: b.mode || 'unknown', map: b.map, games: 0, wins: 0, losses: 0 };
-      mapMap[key].games++;
+    if (s.map) {
+      const key = `${s.mode || 'unknown'}|${s.map}`;
+      if (!mapMap[key]) mapMap[key] = { mode: s.mode || 'unknown', map: s.map, seriesCount: 0, wins: 0, losses: 0 };
+      mapMap[key].seriesCount++;
       if (isWin) mapMap[key].wins++;
       if (isLoss) mapMap[key].losses++;
     }
 
-    const d = b.battle_date_cst;
+    const d = s.battle_date_cst;
     if (d) {
-      if (!dailyMap[d]) dailyMap[d] = { date: d, games: 0, wins: 0, losses: 0, draws: 0, mvp: 0 };
-      dailyMap[d].games++;
+      if (!dailyMap[d]) dailyMap[d] = { date: d, seriesCount: 0, wins: 0, losses: 0, draws: 0, mvp: 0, eloDelta: 0 };
+      dailyMap[d].seriesCount++;
       if (isWin) dailyMap[d].wins++;
       else if (isLoss) dailyMap[d].losses++;
       else dailyMap[d].draws++;
-      if (b.is_star_player) dailyMap[d].mvp++;
+      if (s.is_star_player) dailyMap[d].mvp++;
+      if (typeof s.elo_change === 'number') dailyMap[d].eloDelta += s.elo_change;
     }
   }
 
@@ -452,13 +602,13 @@ function aggregateTopItems(battles) {
       winRate: x.wins + x.losses > 0 ? Number(((x.wins / (x.wins + x.losses)) * 100).toFixed(1)) : 0,
     }));
 
-  const topBrawlers = withRate(Object.values(brawlerMap)).sort((a, b) => b.games - a.games || b.winRate - a.winRate);
-  const topTeammates = withRate(Object.values(mateMap)).sort((a, b) => b.games - a.games || b.winRate - a.winRate);
+  const topBrawlers = withRate(Object.values(brawlerMap)).sort((a, b) => b.seriesCount - a.seriesCount || b.winRate - a.winRate);
+  const topTeammates = withRate(Object.values(mateMap)).sort((a, b) => b.seriesCount - a.seriesCount || b.winRate - a.winRate);
   const mapArr = withRate(Object.values(mapMap));
-  const qualifiedMaps = mapArr.filter((m) => m.games >= 2);
+  const qualifiedMaps = mapArr.filter((m) => m.seriesCount >= 2);
   const poolMaps = qualifiedMaps.length ? qualifiedMaps : mapArr;
-  const bestMaps = [...poolMaps].sort((a, b) => b.winRate - a.winRate || b.games - a.games).slice(0, 5);
-  const worstMaps = [...poolMaps].sort((a, b) => a.winRate - b.winRate || b.games - a.games).slice(0, 5);
+  const bestMaps = [...poolMaps].sort((a, b) => b.winRate - a.winRate || b.seriesCount - a.seriesCount).slice(0, 5);
+  const worstMaps = [...poolMaps].sort((a, b) => a.winRate - b.winRate || b.seriesCount - a.seriesCount).slice(0, 5);
   const dailySummary = withRate(Object.values(dailyMap)).sort((a, b) => b.date.localeCompare(a.date));
 
   return { topBrawlers, topTeammates, bestMaps, worstMaps, dailySummary };
@@ -469,6 +619,7 @@ async function buildAndSaveSeasonReport(tag, seasonKey, customTitle, notes) {
     'battles',
     `player_tag=eq.${encodeURIComponent(tag)}&season_key=eq.${encodeURIComponent(seasonKey)}&is_ranked=eq.true&order=battle_time.asc`
   );
+  const seriesList = groupBattlesIntoSeries(battles, null, null);
 
   const monthStart = `${seasonKey}-01`;
   const [y, m] = seasonKey.split('-').map(Number);
@@ -481,22 +632,22 @@ async function buildAndSaveSeasonReport(tag, seasonKey, customTitle, notes) {
   const eloSnaps = snaps.filter((s) => typeof s.ranked_elo === 'number');
 
   let wins = 0, losses = 0, draws = 0;
-  for (const b of battles) {
-    if (b.result === 'victory') wins++;
-    else if (b.result === 'defeat') losses++;
+  for (const s of seriesList) {
+    if (s.outcome === 'victory') wins++;
+    else if (s.outcome === 'defeat') losses++;
     else draws++;
   }
   const winRate = wins + losses > 0 ? Number(((wins / (wins + losses)) * 100).toFixed(1)) : 0;
-  const agg = aggregateTopItems(battles);
+  const agg = aggregateBySeries(seriesList);
 
   const startElo = eloSnaps.length ? eloSnaps[0].ranked_elo : null;
   const endElo = eloSnaps.length ? eloSnaps[eloSnaps.length - 1].ranked_elo : null;
   let peakElo = null;
   let peakRankName = null;
-  for (const s of eloSnaps) {
-    if (peakElo === null || s.ranked_elo > peakElo) {
-      peakElo = s.ranked_elo;
-      peakRankName = s.ranked_rank_name || peakRankName;
+  for (const sn of eloSnaps) {
+    if (peakElo === null || sn.ranked_elo > peakElo) {
+      peakElo = sn.ranked_elo;
+      peakRankName = sn.ranked_rank_name || peakRankName;
     }
   }
   const netElo = startElo !== null && endElo !== null ? endElo - startElo : null;
@@ -505,9 +656,9 @@ async function buildAndSaveSeasonReport(tag, seasonKey, customTitle, notes) {
     player_tag: tag,
     season_key: seasonKey,
     season_title: customTitle || `${seasonKey.replace('-', '年')}月 排位赛季`,
-    start_date: battles.length ? battles[0].battle_date_cst : monthStart,
-    end_date: battles.length ? battles[battles.length - 1].battle_date_cst : monthStart,
-    total_matches: battles.length,
+    start_date: seriesList.length ? seriesList[0].battle_date_cst : monthStart,
+    end_date: seriesList.length ? seriesList[seriesList.length - 1].battle_date_cst : monthStart,
+    total_matches: seriesList.length, // 存的是“大局”数
     wins,
     losses,
     draws,
@@ -541,7 +692,7 @@ async function handleAuth(req, res) {
     return res.status(500).json({ error: '尚未配置 Supabase 数据库环境变量（SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY）。' });
   }
   const body = await readJsonBody(req);
-  const mode = body.mode || 'login'; // login | register
+  const mode = body.mode || 'login';
   const tag = cleanPlayerTag(body.tag);
   const pin = String(body.pin || '').trim();
 
@@ -555,7 +706,6 @@ async function handleAuth(req, res) {
     if (user) {
       return res.status(409).json({ error: `标签 ${tag} 已经绑定过了，请直接切换到「登录」模式输入口令。` });
     }
-    // 先验证该标签在官方 API 是否存在
     await fetchBrawlApi(tag);
     const salt = crypto.randomBytes(12).toString('hex');
     const pinHash = hashPin(pin, salt);
@@ -600,16 +750,19 @@ async function handleDashboard(req, res) {
   if (!tag) return res.status(401).json({ error: '登录已过期，请重新登录。' });
 
   const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '') ? req.query.date : getTodayCst();
-  const scope = req.query.scope === 'all' ? 'all' : 'ranked'; // 默认只看排位赛
+  const scope = req.query.scope === 'all' ? 'all' : 'ranked';
 
-  const [players, dayBattles, recentDaysRaw, daySnaps, prevSnapRaw, adjRaw, seasonReports] = await Promise.all([
+  // 多拉取前一天最后几场小局，防止跨零点三局两胜大局被切断
+  const prevDayDate = new Date(new Date(`${targetDate}T12:00:00Z`).getTime() - 86400000).toISOString().slice(0, 10);
+
+  const [players, windowBattles, recentDaysRaw, daySnaps, prevSnapRaw, adjRaw, seasonReports] = await Promise.all([
     sbRequest(`tracked_players?player_tag=eq.${encodeURIComponent(tag)}&limit=1`),
     sbSelectAll(
       'battles',
-      `player_tag=eq.${encodeURIComponent(tag)}&battle_date_cst=eq.${targetDate}${scope === 'ranked' ? '&is_ranked=eq.true' : ''}&order=battle_time.desc`
+      `player_tag=eq.${encodeURIComponent(tag)}&battle_date_cst=gte.${prevDayDate}&battle_date_cst=lte.${targetDate}${scope === 'ranked' ? '&is_ranked=eq.true' : ''}&order=battle_time.asc`
     ),
     sbRequest(
-      `battles?select=battle_date_cst,is_ranked,result&player_tag=eq.${encodeURIComponent(tag)}&order=battle_date_cst.desc&limit=400`
+      `battles?select=battle_date_cst,is_ranked,result,series_id,series_outcome&player_tag=eq.${encodeURIComponent(tag)}&order=battle_date_cst.desc&limit=800`
     ),
     sbRequest(
       `snapshots?player_tag=eq.${encodeURIComponent(tag)}&snap_date_cst=eq.${targetDate}&order=captured_at.asc`
@@ -627,27 +780,36 @@ async function handleDashboard(req, res) {
 
   const profile = players?.[0] || { player_tag: tag };
 
-  // 计算当日（0:00-24:00 北京时间）战绩
-  let wins = 0, losses = 0, draws = 0, mvpCount = 0, totalDuration = 0, netTrophyFromLog = 0;
-  for (const b of dayBattles) {
-    if (b.result === 'victory') wins++;
-    else if (b.result === 'defeat') losses++;
-    else draws++;
-    if (b.is_star_player) mvpCount++;
-    totalDuration += b.duration || 0;
-    if (typeof b.trophy_change === 'number') netTrophyFromLog += b.trophy_change;
+  // 把小局合并为“大局”（三局两胜制只算 1 个大局）
+  const allWindowSeries = groupBattlesIntoSeries(windowBattles, profile.last_ranked_elo, profile.prev_ranked_elo);
+  const daySeries = allWindowSeries
+    .filter((s) => s.battle_date_cst === targetDate)
+    .sort((a, b) => new Date(b.end_time || b.battle_time).getTime() - new Date(a.end_time || a.battle_time).getTime());
+
+  let wins = 0, losses = 0, draws = 0, mvpCount = 0, totalDuration = 0, seriesEloSum = 0, hasAnySeriesElo = false;
+  for (const s of daySeries) {
+    if (s.outcome === 'victory') wins++;
+    else if (s.outcome === 'defeat') losses++;
+    else if (s.outcome === 'draw') draws++;
+    if (s.is_star_player) mvpCount++;
+    totalDuration += s.duration || 0;
+    if (typeof s.elo_change === 'number') {
+      seriesEloSum += s.elo_change;
+      hasAnySeriesElo = true;
+    }
   }
   const winRate = wins + losses > 0 ? Number(((wins / (wins + losses)) * 100).toFixed(1)) : 0;
 
-  // 计算当日排位分 ELO 变化（对比当天0点前最近一条快照 -> 当天最后一条快照）
+  // 快照差值作为兜底；若大局上有累计 ELO 变动则优先展示更精准的排位分净变化
   const prevSnap = prevSnapRaw?.[0] || null;
-  const eloSnapsToday = (daySnaps || []).filter((s) => typeof s.ranked_elo === 'number');
+  const eloSnapsToday = (daySnaps || []).filter((sn) => typeof sn.ranked_elo === 'number');
   const startElo =
     prevSnap && typeof prevSnap.ranked_elo === 'number'
       ? prevSnap.ranked_elo
       : (eloSnapsToday.length ? eloSnapsToday[0].ranked_elo : null);
   const endElo = eloSnapsToday.length ? eloSnapsToday[eloSnapsToday.length - 1].ranked_elo : startElo;
-  const autoEloDelta = startElo !== null && endElo !== null ? endElo - startElo : null;
+  const snapEloDelta = startElo !== null && endElo !== null ? endElo - startElo : null;
+  const autoEloDelta = hasAnySeriesElo ? seriesEloSum : snapEloDelta;
 
   const adjustment = adjRaw?.[0] || null;
   const finalEloDelta =
@@ -655,35 +817,42 @@ async function handleDashboard(req, res) {
       ? adjustment.elo_override
       : autoEloDelta;
 
-  // 统计最近有对局的日期列表（用于日期快捷切换）
+  // 统计最近日期的“大局”数量
   const dateSummaryMap = {};
+  const seenSeriesByDate = {};
   for (const row of recentDaysRaw || []) {
     if (scope === 'ranked' && !row.is_ranked) continue;
     const d = row.battle_date_cst;
+    const sid = row.series_id || `${d}_${row.result}`;
+    const key = `${d}__${sid}`;
+    if (seenSeriesByDate[key]) continue;
+    seenSeriesByDate[key] = true;
+
     if (!dateSummaryMap[d]) dateSummaryMap[d] = { date: d, total: 0, wins: 0, losses: 0 };
     dateSummaryMap[d].total++;
-    if (row.result === 'victory') dateSummaryMap[d].wins++;
-    else if (row.result === 'defeat') dateSummaryMap[d].losses++;
+    const out = row.series_outcome || row.result;
+    if (out === 'victory') dateSummaryMap[d].wins++;
+    else if (out === 'defeat') dateSummaryMap[d].losses++;
   }
   const activeDates = Object.values(dateSummaryMap)
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 14);
 
-  // 当日英雄与队友小计
-  const dayAgg = aggregateTopItems(dayBattles);
+  const dayAgg = aggregateBySeries(daySeries);
 
-  // 当前赛季实时进度（当前自然月 YYYY-MM）
+  // 当前赛季实时大局进度
   const currentSeasonKey = getTodayCst().slice(0, 7);
   const currentSeasonBattles = await sbSelectAll(
     'battles',
-    `player_tag=eq.${encodeURIComponent(tag)}&season_key=eq.${encodeURIComponent(currentSeasonKey)}&is_ranked=eq.true&order=battle_time.desc`
+    `player_tag=eq.${encodeURIComponent(tag)}&season_key=eq.${encodeURIComponent(currentSeasonKey)}&is_ranked=eq.true&order=battle_time.asc`
   );
+  const currentSeasonSeries = groupBattlesIntoSeries(currentSeasonBattles, null, null);
   let curWins = 0, curLosses = 0;
-  for (const b of currentSeasonBattles) {
-    if (b.result === 'victory') curWins++;
-    else if (b.result === 'defeat') curLosses++;
+  for (const s of currentSeasonSeries) {
+    if (s.outcome === 'victory') curWins++;
+    else if (s.outcome === 'defeat') curLosses++;
   }
-  const curSeasonAgg = aggregateTopItems(currentSeasonBattles);
+  const curSeasonAgg = aggregateBySeries(currentSeasonSeries);
 
   return res.status(200).json({
     profile: {
@@ -706,7 +875,8 @@ async function handleDashboard(req, res) {
     selectedDate: targetDate,
     scope,
     daySummary: {
-      total: dayBattles.length,
+      total: daySeries.length, // 大局总数
+      smallRoundsTotal: daySeries.reduce((acc, s) => acc + (s.rounds?.length || 1), 0),
       wins,
       losses,
       draws,
@@ -719,15 +889,14 @@ async function handleDashboard(req, res) {
       eloDelta: finalEloDelta,
       isEloOverridden: Boolean(adjustment && typeof adjustment.elo_override === 'number'),
       note: adjustment?.note || '',
-      netTrophyFromLog,
       topBrawlers: dayAgg.topBrawlers.slice(0, 5),
       topTeammates: dayAgg.topTeammates.slice(0, 5),
     },
-    dayBattles,
+    daySeries,
     activeDates,
     currentSeason: {
       seasonKey: currentSeasonKey,
-      total: currentSeasonBattles.length,
+      total: currentSeasonSeries.length, // 本季排位大局数
       wins: curWins,
       losses: curLosses,
       winRate: curWins + curLosses > 0 ? Number(((curWins / (curWins + curLosses)) * 100).toFixed(1)) : 0,
@@ -749,7 +918,6 @@ async function handleWrapped(req, res) {
     return res.status(400).json({ error: '请先登录个人 ID，或输入要查看年度总结的玩家标签。' });
   }
 
-  // 实时拉一次官方档案用于补充全英雄池数据
   let livePlayer = null;
   try {
     const live = await fetchBrawlApi(tag);
@@ -790,8 +958,9 @@ async function handleWrapped(req, res) {
     return res.status(404).json({ error: `未找到玩家 ${tag} 的档案或云端追踪记录。` });
   }
 
-  // 1. 游玩时间（真实入库总时长 + 补录/生涯参考）
-  const recordedDurationSec = yearBattles.reduce((acc, b) => acc + (b.duration || 0), 0);
+  const yearSeries = groupBattlesIntoSeries(yearBattles, null, null);
+
+  const recordedDurationSec = yearSeries.reduce((acc, s) => acc + (s.duration || 0), 0);
   const recordedHours = Number((recordedDurationSec / 3600).toFixed(1));
   const baselineHours =
     profile && profile.baseline_year === year && Number(profile.baseline_play_hours) > 0
@@ -799,7 +968,6 @@ async function handleWrapped(req, res) {
       : 0;
   const totalYearHours = Number((recordedHours + baselineHours).toFixed(1));
 
-  // 2. 增加的杯数（对比年初补录基线或本年首条快照）
   const currentTrophies = livePlayer?.trophies ?? profile?.last_trophies ?? 0;
   const earliestSnapTrophies = yearSnaps.length ? yearSnaps[0].trophies : null;
   const baselineTrophies =
@@ -808,54 +976,51 @@ async function handleWrapped(req, res) {
       : earliestSnapTrophies;
   const trophyGain = baselineTrophies !== null ? currentTrophies - baselineTrophies : null;
 
-  // 3. 全年对局聚合（最爱玩的英雄、组队最多的队友、地图、24小时活跃、神仙日/血压日）
   let wins = 0, losses = 0, draws = 0, mvpCount = 0, rankedTotal = 0, rankedWins = 0, rankedLosses = 0;
   const hourly = Array(24).fill(0);
   const modeCounts = {};
   const seasonLiveMap = {};
 
-  for (const b of yearBattles) {
-    if (b.result === 'victory') wins++;
-    else if (b.result === 'defeat') losses++;
+  for (const s of yearSeries) {
+    if (s.outcome === 'victory') wins++;
+    else if (s.outcome === 'defeat') losses++;
     else draws++;
-    if (b.is_star_player) mvpCount++;
-    if (typeof b.battle_hour_cst === 'number' && b.battle_hour_cst >= 0 && b.battle_hour_cst < 24) {
-      hourly[b.battle_hour_cst]++;
+    if (s.is_star_player) mvpCount++;
+    if (typeof s.battle_hour_cst === 'number' && s.battle_hour_cst >= 0 && s.battle_hour_cst < 24) {
+      hourly[s.battle_hour_cst]++;
     }
-    const m = b.mode || 'unknown';
+    const m = s.mode || 'unknown';
     modeCounts[m] = (modeCounts[m] || 0) + 1;
 
-    if (b.is_ranked) {
+    if (s.is_ranked) {
       rankedTotal++;
-      if (b.result === 'victory') rankedWins++;
-      else if (b.result === 'defeat') rankedLosses++;
+      if (s.outcome === 'victory') rankedWins++;
+      else if (s.outcome === 'defeat') rankedLosses++;
 
-      const sk = b.season_key || b.battle_date_cst.slice(0, 7);
+      const sk = s.season_key || s.battle_date_cst.slice(0, 7);
       if (!seasonLiveMap[sk]) {
         seasonLiveMap[sk] = { season_key: sk, season_title: `${sk.replace('-', '年')}月 排位赛季`, total_matches: 0, wins: 0, losses: 0, peak_elo: null, end_elo: null, peak_rank_name: null, source: 'auto' };
       }
       seasonLiveMap[sk].total_matches++;
-      if (b.result === 'victory') seasonLiveMap[sk].wins++;
-      else if (b.result === 'defeat') seasonLiveMap[sk].losses++;
+      if (s.outcome === 'victory') seasonLiveMap[sk].wins++;
+      else if (s.outcome === 'defeat') seasonLiveMap[sk].losses++;
     }
   }
 
-  // 把快照里的每月排位峰值填进实时赛季表
-  for (const s of yearSnaps) {
-    if (typeof s.ranked_elo !== 'number') continue;
-    const sk = s.snap_date_cst.slice(0, 7);
+  for (const sn of yearSnaps) {
+    if (typeof sn.ranked_elo !== 'number') continue;
+    const sk = sn.snap_date_cst.slice(0, 7);
     if (!seasonLiveMap[sk]) {
-      seasonLiveMap[sk] = { season_key: sk, season_title: `${sk.replace('-', '年')}月 排位赛季`, total_matches: 0, wins: 0, losses: 0, peak_elo: s.ranked_elo, end_elo: s.ranked_elo, peak_rank_name: s.ranked_rank_name, source: 'auto' };
+      seasonLiveMap[sk] = { season_key: sk, season_title: `${sk.replace('-', '年')}月 排位赛季`, total_matches: 0, wins: 0, losses: 0, peak_elo: sn.ranked_elo, end_elo: sn.ranked_elo, peak_rank_name: sn.ranked_rank_name, source: 'auto' };
     } else {
-      if (seasonLiveMap[sk].peak_elo === null || s.ranked_elo > seasonLiveMap[sk].peak_elo) {
-        seasonLiveMap[sk].peak_elo = s.ranked_elo;
-        seasonLiveMap[sk].peak_rank_name = s.ranked_rank_name || seasonLiveMap[sk].peak_rank_name;
+      if (seasonLiveMap[sk].peak_elo === null || sn.ranked_elo > seasonLiveMap[sk].peak_elo) {
+        seasonLiveMap[sk].peak_elo = sn.ranked_elo;
+        seasonLiveMap[sk].peak_rank_name = sn.ranked_rank_name || seasonLiveMap[sk].peak_rank_name;
       }
-      seasonLiveMap[sk].end_elo = s.ranked_elo;
+      seasonLiveMap[sk].end_elo = sn.ranked_elo;
     }
   }
 
-  // 合并：历史补录赛季 + 实时自动赛季 + 已归档赛季（优先级：归档 > 实时 > 补录）
   const mergedSeasons = {};
   if (profile && profile.baseline_year === year && Array.isArray(profile.baseline_seasons)) {
     for (const bs of profile.baseline_seasons) {
@@ -883,28 +1048,24 @@ async function handleWrapped(req, res) {
   }
   const seasonsList = Object.values(mergedSeasons).sort((a, b) => a.season_key.localeCompare(b.season_key));
 
-  const agg = aggregateTopItems(yearBattles);
+  const agg = aggregateBySeries(yearSeries);
 
-  // 活跃日、最强日、血压飙升日
   const activeDaysCount = agg.dailySummary.length;
   const bestDay = [...agg.dailySummary].sort((a, b) => (b.wins - b.losses) - (a.wins - a.losses) || b.wins - a.wins)[0] || null;
   const worstDay = [...agg.dailySummary].sort((a, b) => (a.wins - a.losses) - (b.wins - b.losses) || b.losses - a.losses)[0] || null;
 
-  // 找出最爱打游戏的时段
   let peakHour = 21;
   let peakHourGames = 0;
   hourly.forEach((c, h) => {
     if (c > peakHourGames) { peakHourGames = c; peakHour = h; }
   });
 
-  // 快照趋势（每日取最后一条快照用于年度杯数曲线）
   const snapByDay = {};
-  for (const s of yearSnaps) snapByDay[s.snap_date_cst] = s;
+  for (const sn of yearSnaps) snapByDay[sn.snap_date_cst] = sn;
   const trophyTrend = Object.values(snapByDay)
     .sort((a, b) => a.snap_date_cst.localeCompare(b.snap_date_cst))
-    .map((s) => ({ date: s.snap_date_cst, trophies: s.trophies, rankedElo: s.ranked_elo }));
+    .map((sn) => ({ date: sn.snap_date_cst, trophies: sn.trophies, rankedElo: sn.ranked_elo }));
 
-  // 英雄池练度（来自实时档案）
   const liveBrawlers = livePlayer?.brawlers || [];
   const topByTrophies = [...liveBrawlers]
     .sort((a, b) => (b.highestTrophies - a.highestTrophies) || (b.trophies - a.trophies))
@@ -919,10 +1080,6 @@ async function handleWrapped(req, res) {
       hasHyper: Array.isArray(b.hyperCharges) && b.hyperCharges.length > 0,
     }));
 
-  const maxPowerCount = liveBrawlers.filter((b) => b.power >= 11).length;
-  const hyperCount = liveBrawlers.reduce((a, b) => a + (Array.isArray(b.hyperCharges) ? b.hyperCharges.length : 0), 0);
-  const tier1kCount = liveBrawlers.filter((b) => (b.highestTrophies || 0) >= 1000).length;
-
   return res.status(200).json({
     year,
     isTracked: Boolean(profile),
@@ -935,18 +1092,12 @@ async function handleWrapped(req, res) {
       clubName: livePlayer?.club?.name || profile?.club_name || '暂无战队',
       currentTrophies,
       highestTrophies: livePlayer?.highestTrophies ?? profile?.last_highest_trophies ?? currentTrophies,
-      v3Wins: livePlayer?.['3vs3Victories'] || 0,
-      soloWins: livePlayer?.soloVictories || 0,
-      duoWins: livePlayer?.duoVictories || 0,
       peakRankedName: livePlayer?.highestAllTimeRankedRankName || profile?.last_ranked_name || '-',
       peakRankedElo: livePlayer?.highestAllTimeRankedElo || profile?.last_ranked_elo || null,
-      brawlerCount: liveBrawlers.length,
-      maxPowerCount,
-      hyperCount,
-      tier1kCount,
     },
     metrics: {
-      recordedMatches: yearBattles.length,
+      recordedMatches: yearSeries.length, // 大局总数
+      recordedSmallRounds: yearBattles.length,
       wins,
       losses,
       draws,
@@ -965,7 +1116,6 @@ async function handleWrapped(req, res) {
       peakHour,
       peakHourGames,
       hourly,
-      modeCounts,
       bestDay,
       worstDay,
     },
@@ -998,7 +1148,6 @@ module.exports = async function handler(req, res) {
   const action = String(req.query.action || '').toLowerCase();
 
   try {
-    // 兼容旧版直接传 ?tag=XXX 的只读查询
     if (!action && req.query.tag) {
       const tag = cleanPlayerTag(req.query.tag);
       if (!tag) return res.status(400).json({ error: '无效玩家标签' });
