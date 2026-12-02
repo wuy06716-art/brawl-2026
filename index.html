@@ -360,6 +360,390 @@
     .modal { width: 100%; max-width: 440px; max-height: 86vh; overflow-y: auto; background: #ffffff; border-radius: 16px; padding: 18px; box-shadow: 0 18px 40px rgba(15, 23, 42, 0.18); }
     .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #1e293b; color: #ffffff; padding: 9px 16px; border-radius: 999px; font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 99; white-space: nowrap; }
     .toast.show { opacity: 1; }
+
+    /* ========== v7 WRAPPED STORY DECK (翻页卡片 + 赛季开屏海报淡化背景) ========== */
+    .wrapped-toolbar {
+      background: var(--bg-card);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid rgba(232, 236, 242, 0.85);
+    }
+    .wrapped-subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .story-stage {
+      position: relative;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 14px 36px rgba(24, 16, 44, 0.24);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: pan-y;
+      background: #161124;
+    }
+
+    /* Top Story Progress Segments */
+    .story-progress {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      z-index: 25;
+      display: flex;
+      gap: 5px;
+    }
+    .story-seg {
+      flex: 1;
+      height: 3.5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.24);
+      cursor: pointer;
+      overflow: hidden;
+      transition: background 0.2s;
+    }
+    .story-seg.done { background: rgba(255, 255, 255, 0.78); }
+    .story-seg.active { background: #f6c453; box-shadow: 0 0 8px rgba(246, 196, 83, 0.7); }
+
+    /* Track & Slides */
+    .story-viewport {
+      overflow: hidden;
+      width: 100%;
+    }
+    .story-track {
+      display: flex;
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .story-slide {
+      flex: 0 0 100%;
+      width: 100%;
+      min-height: 555px;
+      position: relative;
+      overflow: hidden;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      padding: 32px 18px 20px;
+    }
+
+    /* Faded Brawl Stars Season Poster Backdrop Layers */
+    .story-bg-base {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+    }
+    .story-bg-dots {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      opacity: 0.14;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.65) 1px, transparent 1px);
+      background-size: 14px 14px;
+      pointer-events: none;
+    }
+    .story-bg-rays {
+      position: absolute;
+      inset: -30%;
+      z-index: 1;
+      opacity: 0.14;
+      background: repeating-conic-gradient(from 0deg, rgba(255,255,255,0.28) 0deg 8deg, transparent 8deg 24deg);
+      pointer-events: none;
+    }
+    .story-poster-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      opacity: 0.30;
+      filter: blur(0.6px) saturate(1.18);
+      z-index: 2;
+      pointer-events: none;
+    }
+    .story-art-fallback {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .story-art-char {
+      position: absolute;
+      object-fit: contain;
+      opacity: 0.22;
+      filter: saturate(1.2) drop-shadow(0 12px 24px rgba(0, 0, 0, 0.45));
+      pointer-events: none;
+    }
+    .story-art-char.c-main {
+      right: -28px;
+      bottom: 24px;
+      width: 240px;
+      height: 240px;
+      transform: rotate(-4deg);
+    }
+    .story-art-char.c-sub {
+      left: -34px;
+      top: 56px;
+      width: 175px;
+      height: 175px;
+      opacity: 0.15;
+      transform: rotate(7deg);
+    }
+    .story-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      background: linear-gradient(180deg, rgba(14, 11, 28, 0.42) 0%, rgba(16, 12, 32, 0.68) 52%, rgba(12, 9, 24, 0.90) 100%);
+      pointer-events: none;
+    }
+
+    /* Slide Foreground Content */
+    .story-content {
+      position: relative;
+      z-index: 5;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .story-season-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      align-self: flex-start;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      background: rgba(255, 255, 255, 0.13);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(8px);
+      margin-bottom: 14px;
+    }
+    .story-h1 {
+      font-size: 24px;
+      font-weight: 900;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    }
+    .story-desc {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.74);
+      margin-bottom: 16px;
+    }
+    .story-hero-big {
+      font-size: 46px;
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+    .story-hero-unit {
+      font-size: 16px;
+      font-weight: 800;
+      margin-left: 4px;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    /* Glass Panels inside Story Cards */
+    .s-glass {
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 12px 13px;
+      backdrop-filter: blur(10px);
+    }
+    .s-glass-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+    .s-glass-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .s-stat-num {
+      font-size: 20px;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+    .s-stat-lbl {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.68);
+      margin-top: 3px;
+    }
+    .s-gold { color: #f6c453 !important; }
+    .s-mint { color: #7ee2d1 !important; }
+    .s-pink { color: #f9a8d4 !important; }
+    .s-sky  { color: #7dd3fc !important; }
+
+    /* Cover Avatar */
+    .story-cover-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px 0 12px;
+    }
+    .story-cover-avatar {
+      width: 92px;
+      height: 92px;
+      border-radius: 22px;
+      object-fit: cover;
+      border: 3px solid rgba(246, 196, 83, 0.85);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      background: rgba(255, 255, 255, 0.12);
+      margin-bottom: 14px;
+    }
+
+    /* Story Ranked & Season Rows */
+    .story-rank-duo {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .story-rank-card {
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 15px;
+      padding: 13px 10px;
+      text-align: center;
+      backdrop-filter: blur(10px);
+    }
+    .story-rank-icon {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .story-rank-icon img {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+    }
+
+    .story-row-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      margin-bottom: 7px;
+      font-size: 12px;
+    }
+    .story-row-item:last-child { margin-bottom: 0; }
+
+    /* Spotlight Brawler & Streak */
+    .story-hero-brawler {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: linear-gradient(135deg, rgba(246, 196, 83, 0.22), rgba(255, 255, 255, 0.09));
+      border: 1px solid rgba(246, 196, 83, 0.45);
+      border-radius: 16px;
+      padding: 13px 14px;
+      margin-bottom: 11px;
+      backdrop-filter: blur(10px);
+    }
+    .story-hero-brawler img {
+      width: 74px;
+      height: 74px;
+      object-fit: contain;
+      flex-shrink: 0;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+    }
+    .story-mini-brawler {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 8px 9px;
+      backdrop-filter: blur(8px);
+    }
+    .story-mini-brawler img {
+      width: 38px;
+      height: 38px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .story-footnote {
+      margin-top: auto;
+      padding-top: 12px;
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.52);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Deck Bottom Navigation Bar */
+    .story-nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .story-nav-btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 800;
+      padding: 9px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.12s, opacity 0.2s;
+    }
+    .story-nav-btn:active { transform: scale(0.96); }
+    .story-nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .story-nav-btn.primary {
+      background: linear-gradient(135deg, #6b5ce7, #8474f0);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(107, 92, 231, 0.25);
+    }
+    .story-page-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-sec);
+    }
+    .story-chart-wrap {
+      height: 135px;
+      position: relative;
+      margin-top: 4px;
+    }
+
   </style>
 </head>
 <body>
@@ -580,10 +964,10 @@
     </section>
 
     <!-- ============================================================
-         TAB 3: 年终总结（全量官方接口数据 + 智能年度场次/时长估算）
+         TAB 3: 年终总结（翻页卡片 + 荒野乱斗赛季开屏海报淡化背景）
          ============================================================ -->
     <section id="moduleWrapped" class="hidden">
-      <div class="w-card">
+      <div class="wrapped-toolbar">
         <div style="display:flex; gap:8px; align-items:center;">
           <input id="wrappedTagInput" class="input" type="text" placeholder="输入玩家标签 #TAG" style="padding:8px 11px; font-size:13px;" />
           <select id="wrappedYearSelect" class="clean-select" style="padding:8px 24px 8px 10px;">
@@ -596,73 +980,27 @@
       </div>
 
       <div id="wrappedBody" class="hidden">
-        <div class="status-row">
-          <span id="wrappedTrackHint" class="sync-time" style="color:var(--text-sec); font-weight:600;">-</span>
+        <div class="wrapped-subbar">
+          <span id="wrappedTrackHint" style="font-size:12px; color:var(--text-sec); font-weight:700;">左右滑动翻页浏览</span>
           <div class="status-right">
             <button class="btn-ghost" style="padding:5px 10px; font-size:11px;" onclick="openBaselineModal()">补录基准</button>
-            <button class="refresh-btn" style="padding:5px 12px; font-size:11px;" onclick="exportWrappedPoster()">保存海报</button>
+            <button class="refresh-btn" style="padding:5px 12px; font-size:11px;" onclick="exportWrappedPoster()">保存当前页</button>
           </div>
         </div>
 
-        <div id="wrappedEstBanner" class="est-banner hidden"></div>
-
-        <!-- 年度总览 4 核心指标 -->
-        <div class="w-card">
-          <div class="card-hd" style="margin-bottom:8px;">
-            <div class="card-title" id="wrappedHeadline">年度核心战绩</div>
-          </div>
-          <div id="wrappedHeroKpis" class="kpi-strip" style="grid-template-columns:repeat(4,1fr); padding-bottom:2px;"></div>
-        </div>
-
-        <!-- 官方接口全量账号资产与练度（3v3胜场/单双排/经验等级/声望/满级/极限充能/千杯/连胜之王） -->
-        <div class="w-card">
-          <div class="card-hd">
-            <div class="card-title">账号全维度资产 <span class="card-badge">官方接口全量解析</span></div>
-          </div>
-          <div id="wrappedAccountDeepGrid" class="deep-grid"></div>
-          <div id="wrappedStreakBar" style="margin-top:10px;"></div>
-        </div>
-
-        <!-- 全年官方排位赛季轨迹 -->
-        <div class="w-card">
-          <div class="card-hd">
-            <div class="card-title">全年官方排位赛季轨迹</div>
-            <span style="font-size:11px; color:var(--text-muted);">按 S41–S52 周期</span>
-          </div>
-          <div class="chart-h" style="margin-bottom:12px;"><canvas id="wrappedSeasonChart"></canvas></div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>赛季</th><th>最高段位</th><th>最高分</th><th>局数</th><th>胜率</th></tr></thead>
-              <tbody id="wrappedSeasonsTbody"></tbody>
-            </table>
+        <!-- 沉浸式翻页卡片舞台 -->
+        <div id="storyStage" class="story-stage">
+          <div id="storyProgress" class="story-progress"></div>
+          <div class="story-viewport">
+            <div id="storyTrack" class="story-track"></div>
           </div>
         </div>
 
-        <!-- 年度最爱英雄 & 最佳队友 -->
-        <div class="w-card">
-          <div class="card-hd">
-            <div class="card-title" id="wrappedBrawlersTitle">年度最爱英雄</div>
-          </div>
-          <div id="wrappedBrawlersGrid" class="rich-brawler-grid" style="margin-bottom:16px;"></div>
-
-          <div class="card-hd" style="margin-bottom:8px;">
-            <div class="card-title">全年组队最多的队友</div>
-          </div>
-          <div id="wrappedMatesList" class="mate-list"></div>
-        </div>
-
-        <!-- 作息 & 涨杯趋势 -->
-        <div class="w-card">
-          <div class="card-hd"><div class="card-title">24小时出战分布</div></div>
-          <div class="chart-h" style="margin-bottom:16px;"><canvas id="wrappedHourChart"></canvas></div>
-          <div class="card-hd"><div class="card-title">年度总杯数趋势</div></div>
-          <div class="chart-h"><canvas id="wrappedTrophyChart"></canvas></div>
-        </div>
-
-        <!-- 分享海报 -->
-        <div class="w-card">
-          <div id="wrappedPosterTarget" class="poster-card"></div>
-          <button class="btn-primary" style="margin-top:12px;" onclick="exportWrappedPoster()">保存年度总结海报 PNG</button>
+        <!-- 翻页控制栏 -->
+        <div class="story-nav-bar">
+          <button id="btnStoryPrev" class="story-nav-btn" onclick="stepStory(-1)">‹ 上一页</button>
+          <div id="storyPageIndicator" class="story-page-dots">1 / 7</div>
+          <button id="btnStoryNext" class="story-nav-btn primary" onclick="stepStory(1)">下一页 ›</button>
         </div>
       </div>
     </section>
@@ -1441,7 +1779,175 @@
       } catch (e) { toast(e.message); }
     }
 
-    // ---------- MODULE 3: 年终总结 ----------
+    // ---------- MODULE 3: 年终总结（翻页卡片 + 赛季开屏海报淡化背景） ----------
+    // 7 个荒野乱斗经典赛季主题海报配色 + 开屏海报尝试 + 高清英雄立绘淡化兜底
+    const SEASON_POSTER_THEMES = [
+      {
+        label: 'STARR FORCE · 星妙纪元',
+        grad: 'linear-gradient(145deg, #1b133d 0%, #371b68 52%, #192b5e 100%)',
+        posterUrls: [
+          'https://brawlstars.fandom.com/wiki/Special:FilePath/Loading_Screen_Starr_Force.png',
+          'https://brawlstars.fandom.com/wiki/Special:FilePath/Starr_Force_Loading_Screen.png',
+        ],
+        fallbackBrawlers: [16000005, 16000001],
+      },
+      {
+        label: 'CYBERBRAWL · 赛博乱斗',
+        grad: 'linear-gradient(145deg, #0b1b3a 0%, #1d2b64 48%, #4d194d 100%)',
+        posterUrls: [
+          'https://brawlstars.fandom.com/wiki/Special:FilePath/Loading_Screen_Cyberbrawl.png',
+          'https://brawlstars.fandom.com/wiki/Special:FilePath/Cyberbrawl_Loading_Screen.png',
+        ],
+        fallbackBrawlers: [16000003, 16000032],
+      },
+      {
+        label: 'ANGELS VS DEMONS · 天使与恶魔',
+        grad: 'linear-gradient(145deg, #3b0d1d 0%, #5c1632 50%, #24133a 100%)',
+        posterUrls: [
+          'https://brawlstars.fandom.com/wiki/Special:FilePath/Loading_Screen_Angels_vs._Demons.png',
+          'https://brawlstars.fandom.com/wiki/Special:FilePath/Angels_vs_Demons_Loading_Screen.png',
+        ],
+        fallbackBrawlers: [16000011, 16000043],
+      },
+      {
+        label: 'GODS VS MONSTERS · 众神与怪兽',
+        grad: 'linear-gradient(145deg, #102542 0%, #1b4965 50%, #4b2e19 100%)',
+        posterUrls: [
+          'https://brawlstars.fandom.com/wiki/Special:FilePath/Loading_Screen_Gods_vs_Monsters.png',
+          'https://brawlstars.fandom.com/wiki/Special:FilePath/Gods_vs_Monsters_Loading_Screen.png',
+        ],
+        fallbackBrawlers: [16000012, 16000023],
+      },
+      {
+        label: 'KATANA KINGDOM · 武士刀王国',
+        grad: 'linear-gradient(145deg, #2b1331 0%, #6b1d3a 52%, #1d2247 100%)',
+        posterUrls: [
+          'https://brawlstars.fandom.com/wiki/Special:FilePath/Loading_Screen_Katana_Kingdom.png',
+          'https://brawlstars.fandom.com/wiki/Special:FilePath/Katana_Kingdom_Loading_Screen.png',
+        ],
+        fallbackBrawlers: [16000085, 16000078],
+      },
+      {
+        label: 'STARR TOONS · 卡通星妙',
+        grad: 'linear-gradient(145deg, #0e343c 0%, #16565c 48%, #282452 100%)',
+        posterUrls: [
+          'https://brawlstars.fandom.com/wiki/Special:FilePath/Loading_Screen_Starr_Toons.png',
+          'https://brawlstars.fandom.com/wiki/Special:FilePath/Starr_Toons_Loading_Screen.png',
+        ],
+        fallbackBrawlers: [16000076, 16000039],
+      },
+      {
+        label: 'BRAWLIDAYS · 乱斗终章',
+        grad: 'linear-gradient(145deg, #2a1a35 0%, #472151 50%, #1c2c4c 100%)',
+        posterUrls: [
+          'https://brawlstars.fandom.com/wiki/Special:FilePath/Loading_Screen_Brawlidays_2024.png',
+          'https://brawlstars.fandom.com/wiki/Special:FilePath/Loading_Screen_Brawlidays.png',
+        ],
+        fallbackBrawlers: [16000005, 16000012],
+      },
+    ];
+
+    let storyIndex = 0;
+    let storyTotal = 7;
+    let storyTouchStartX = 0;
+    let storyTouchStartY = 0;
+    let storySwipeBound = false;
+
+    function buildStoryBackdrop(themeIdx, customMainBrawlerId, customSubBrawlerId) {
+      const t = SEASON_POSTER_THEMES[themeIdx % SEASON_POSTER_THEMES.length];
+      const mainB = customMainBrawlerId || t.fallbackBrawlers[0];
+      const subB = customSubBrawlerId || t.fallbackBrawlers[1];
+      const urlsJson = esc(JSON.stringify(t.posterUrls));
+      return `
+        <div class="story-bg-base" style="background:${t.grad};"></div>
+        <div class="story-bg-rays"></div>
+        <div class="story-bg-dots"></div>
+        <div class="story-art-fallback" id="sfb-${themeIdx}">
+          <img class="story-art-char c-main" src="https://cdn.brawlify.com/brawlers/borderless/${mainB}.png" crossorigin="anonymous" alt="" onerror="this.style.display='none';" />
+          <img class="story-art-char c-sub" src="https://cdn.brawlify.com/brawlers/borderless/${subB}.png" crossorigin="anonymous" alt="" onerror="this.style.display='none';" />
+        </div>
+        <img class="story-poster-img" data-urls="${urlsJson}" data-idx="0" src="${t.posterUrls[0]}" crossorigin="anonymous" alt=""
+          onload="var fb=document.getElementById('sfb-${themeIdx}'); if(fb) fb.style.opacity='0.35';"
+          onerror="handlePosterFallback(this)" />
+        <div class="story-scrim"></div>
+      `;
+    }
+
+    function handlePosterFallback(img) {
+      try {
+        const urls = JSON.parse(img.getAttribute('data-urls') || '[]');
+        const nextIdx = Number(img.getAttribute('data-idx') || 0) + 1;
+        if (nextIdx < urls.length) {
+          img.setAttribute('data-idx', String(nextIdx));
+          img.src = urls[nextIdx];
+        } else {
+          img.style.display = 'none';
+        }
+      } catch (_) {
+        img.style.display = 'none';
+      }
+    }
+
+    function getPersonaByHour(hour) {
+      if (hour >= 0 && hour <= 4) return { icon: '🦉', title: '深夜修仙党', sub: '凌晨时分依然在星妙乐园冲分' };
+      if (hour >= 5 && hour <= 11) return { icon: '🌅', title: '清晨上分人', sub: '早起的乱斗玩家手感最好' };
+      if (hour >= 12 && hour <= 17) return { icon: '☀️', title: '午后乱斗战神', sub: '下午茶时间来几局刚刚好' };
+      return { icon: '🔥', title: '晚间黄金档主力', sub: '夜幕降临，正是上分黄金期' };
+    }
+
+    function bindStorySwipe() {
+      if (storySwipeBound) return;
+      const stage = document.getElementById('storyStage');
+      if (!stage) return;
+      storySwipeBound = true;
+
+      stage.addEventListener('touchstart', (e) => {
+        if (!e.touches || !e.touches.length) return;
+        storyTouchStartX = e.touches[0].clientX;
+        storyTouchStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      stage.addEventListener('touchend', (e) => {
+        if (!e.changedTouches || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - storyTouchStartX;
+        const dy = e.changedTouches[0].clientY - storyTouchStartY;
+        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+          stepStory(dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
+    }
+
+    function goToStory(idx) {
+      storyIndex = Math.max(0, Math.min(storyTotal - 1, idx));
+      const track = document.getElementById('storyTrack');
+      if (track) track.style.transform = `translateX(-${storyIndex * 100}%)`;
+
+      const segs = document.querySelectorAll('#storyProgress .story-seg');
+      segs.forEach((el, i) => {
+        el.classList.toggle('active', i === storyIndex);
+        el.classList.toggle('done', i < storyIndex);
+      });
+
+      const ind = document.getElementById('storyPageIndicator');
+      if (ind) ind.textContent = `${storyIndex + 1} / ${storyTotal}`;
+
+      const prevBtn = document.getElementById('btnStoryPrev');
+      const nextBtn = document.getElementById('btnStoryNext');
+      if (prevBtn) prevBtn.disabled = storyIndex === 0;
+      if (nextBtn) {
+        nextBtn.disabled = false;
+        nextBtn.textContent = storyIndex === storyTotal - 1 ? '回到首页 ↺' : '下一页 ›';
+      }
+    }
+
+    function stepStory(delta) {
+      if (delta > 0 && storyIndex === storyTotal - 1) {
+        goToStory(0);
+        return;
+      }
+      goToStory(storyIndex + delta);
+    }
+
     async function loadWrapped() {
       setAlert('wrappedAlert', '');
       if (isDemo) { renderWrapped(buildDemoWrapped()); return; }
@@ -1461,151 +1967,483 @@
     function renderWrapped(data) {
       wrappedData = data;
       document.getElementById('wrappedBody').classList.remove('hidden');
-      const p = data.player, m = data.metrics, a = data.accountStats;
+      const p = data.player, m = data.metrics, a = data.accountStats || {};
 
-      document.getElementById('wrappedTrackHint').textContent = data.isTracked
-        ? `云端已实测 ${m.recordedMatches} 局 · 官方档案全量解析`
-        : '实时官方档案解析';
-      document.getElementById('wrappedHeadline').textContent = `${p.name} · ${data.year} 年度总览`;
+      document.getElementById('wrappedTrackHint').textContent = `${p.name} · ${data.year} 年度翻页画册`;
 
-      const estBanner = document.getElementById('wrappedEstBanner');
-      if (m.isEstimatedYear && a) {
-        estBanner.classList.remove('hidden');
-        estBanner.innerHTML = `💡 <strong>智能估算说明：</strong>你刚开启云端追踪不久（已实测 ${m.recordedMatches} 局）。以下年度时长与场次根据官方接口返回的<strong>总胜场（${fmtNum(a.totalWins)} 胜）与经验等级（Lv.${a.expLevel}）</strong>按约 ${a.estYearSharePct}% 本年活跃占比推算（生涯总计约 ${fmtNum(a.estCareerMatches)} 场 / ${a.estCareerHours} 小时）。也可点右上角「补录基准」自定义。`;
-      } else {
-        estBanner.classList.add('hidden');
-      }
-
-      const gainStr = m.trophyGain !== null ? `${m.isEstimatedGain ? '~' : ''}${m.trophyGain >= 0 ? '+' : ''}${fmtNum(m.trophyGain)}` : '--';
-      const timeStr = `${m.isEstimatedYear ? '~' : ''}${m.totalYearHours}h`;
-      const matchStr = `${m.isEstimatedYear ? '~' : ''}${fmtNum(m.displayMatches)}`;
-
-      document.getElementById('wrappedHeroKpis').innerHTML = `
-        <div><div class="kpi-lbl">${m.isEstimatedYear ? '估算时长' : '游玩时长'}</div><div class="kpi-val" style="color:var(--purple);">${timeStr}</div></div>
-        <div><div class="kpi-lbl">${m.isEstimatedGain ? '估算涨杯' : '年度涨杯'}</div><div class="kpi-val" style="color:var(--terracotta);">${gainStr}</div></div>
-        <div><div class="kpi-lbl">${m.isEstimatedYear ? '估算场次' : '总局数'}</div><div class="kpi-val">${matchStr}</div></div>
-        <div><div class="kpi-lbl">实测胜率</div><div class="kpi-val ${m.winRate>=50?'green':'red'}">${m.recordedMatches ? m.winRate + '%' : '--'}</div></div>
-      `;
-
-      // 全量官方接口资产卡
-      if (a) {
-        document.getElementById('wrappedAccountDeepGrid').innerHTML = `
-          <div class="deep-box"><div class="deep-num">${fmtNum(a.v3Wins)}</div><div class="deep-lbl">3v3 累计胜场</div></div>
-          <div class="deep-box"><div class="deep-num">${fmtNum(a.soloWins + a.duoWins)}</div><div class="deep-lbl">单/双排胜场</div></div>
-          <div class="deep-box"><div class="deep-num">Lv.${a.expLevel}</div><div class="deep-lbl">账号经验等级</div></div>
-          <div class="deep-box"><div class="deep-num">${a.brawlerCount} <span style="font-size:11px;color:var(--text-muted);">(${a.maxPowerCount}满级)</span></div><div class="deep-lbl">已解锁 / 11级</div></div>
-          <div class="deep-box"><div class="deep-num" style="color:var(--purple);">${a.hyperChargeCount}</div><div class="deep-lbl">极限充能数</div></div>
-          <div class="deep-box"><div class="deep-num" style="color:var(--terracotta);">${a.tier1kCount}</div><div class="deep-lbl">千杯英雄数</div></div>
-          <div class="deep-box"><div class="deep-num" style="font-size:13px;">${esc(trFame(a.fameTierName))}</div><div class="deep-lbl">声望等级</div></div>
-          <div class="deep-box"><div class="deep-num">${a.totalPrestigeLevel || 0}</div><div class="deep-lbl">总威望等级</div></div>
-          <div class="deep-box"><div class="deep-num">${a.starPowerCount}/${a.gadgetCount}</div><div class="deep-lbl">星徽 / 妙具</div></div>
-        `;
-        const streakHtml = a.maxWinStreakBrawler
-          ? `<div class="note-strip">
-              <span>🔥 <strong>最高连胜纪录：</strong>${esc(trB(a.maxWinStreakBrawler.name))} 达成 <strong style="color:var(--terracotta);">${a.maxWinStreakBrawler.streak} 连胜</strong></span>
-              <span style="color:var(--text-muted); font-size:11px;">生涯约 ${a.estCareerHours}h</span>
-            </div>`
-          : '';
-        document.getElementById('wrappedStreakBar').innerHTML = streakHtml;
-      }
-
-      // 赛季表
-      const seasons = data.seasons || [];
-      document.getElementById('wrappedSeasonsTbody').innerHTML = seasons.length
-        ? seasons.map((s) => `<tr><td><strong>${esc(s.season_key)}</strong></td><td style="color:var(--purple);font-weight:700;">${esc(trRank(s.peak_rank_name, null))}</td><td>${s.peak_elo ? fmtNum(s.peak_elo) : '-'}</td><td>${s.total_matches || '-'} 局</td><td style="color:${(s.win_rate||0)>=50?'var(--win-num)':'var(--loss-num)'};font-weight:700;">${s.total_matches ? s.win_rate + '%' : '-'}</td></tr>`).join('')
-        : `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:14px;">暂无赛季记录（可点上方「补录基准」添加 S41–S50 赛季）</td></tr>`;
-
-      // 最爱英雄（实测优先，不足则展示官方练度/最高杯 Top 6）
       const fromPlayed = (data.topPlayedBrawlers || []).length >= 3;
       const favBrawlers = fromPlayed ? data.topPlayedBrawlers : (data.topTrophyBrawlers || []);
-      document.getElementById('wrappedBrawlersTitle').textContent = fromPlayed ? '年度最爱英雄（按出场局数）' : '最强主力英雄池（按最高杯数）';
-      document.getElementById('wrappedBrawlersGrid').innerHTML = favBrawlers.map((b, i) => `
-        <div class="rich-brawler-card ${i === 0 ? 'top1' : ''}">
-          <img src="https://cdn.brawlify.com/brawlers/borderless/${b.id || 16000000}.png" alt="" crossorigin="anonymous" onerror="this.style.visibility='hidden';" />
-          <div class="rb-info">
-            <div class="rb-top">
-              <span class="rb-name">${esc(trB(b.name))}</span>
-              <span class="rb-wr" style="color:${fromPlayed ? (b.winRate>=50?'var(--win-num)':'var(--loss-num)') : 'var(--terracotta)'};">
-                ${fromPlayed ? b.winRate + '%' : fmtNum(b.highestTrophies) + '杯'}
-              </span>
+      const top1B = favBrawlers[0] || null;
+      const top2B = favBrawlers[1] || null;
+      const mates = data.topTeammates || [];
+      const top1M = mates[0] || null;
+      const seasons = data.seasons || [];
+      const streakB = a.maxWinStreakBrawler || null;
+      const persona = getPersonaByHour(typeof m.peakHour === 'number' ? m.peakHour : 21);
+
+      const hoursVal = m.totalYearHours || 0;
+      const matchVal = m.displayMatches || m.recordedMatches || 0;
+      const gainStr = m.trophyGain !== null && m.trophyGain !== undefined
+        ? `${m.trophyGain >= 0 ? '+' : ''}${fmtNum(m.trophyGain)}`
+        : '--';
+      const estSmallNote = (m.isEstimatedYear || m.isEstimatedGain) ? '* 含账号胜场模型推算' : '基于全年云端追踪数据';
+
+      const slide1 = `
+        <div class="story-slide" id="storySlide-0">
+          ${buildStoryBackdrop(0, top1B?.id, top2B?.id)}
+          <div class="story-content">
+            <div class="story-season-chip">✦ ${SEASON_POSTER_THEMES[0].label}</div>
+            <div class="story-cover-center">
+              <img id="wrappedCoverAvatar" class="story-cover-avatar" src="https://cdn.brawlify.com/profile-icons/regular/${p.iconId || 28000000}.png" crossorigin="anonymous" alt="" />
+              <div style="font-size:11px; font-weight:800; letter-spacing:2px; color:#7ee2d1; margin-bottom:6px;">BRAWL STARS · ${data.year} WRAPPED</div>
+              <div class="story-h1" style="font-size:28px; margin-bottom:4px;">${esc(p.name)}</div>
+              <div style="font-size:13px; color:rgba(255,255,255,0.72); margin-bottom:18px;">${esc(p.tag)} · ${esc(p.clubName || '星妙独行侠')}</div>
+
+              <div class="s-glass-grid-3" style="width:100%; margin-bottom:14px;">
+                <div class="s-glass" style="padding:10px 6px;">
+                  <div class="s-stat-num s-gold" style="font-size:17px;">${fmtNum(p.currentTrophies)}</div>
+                  <div class="s-stat-lbl">当前总杯</div>
+                </div>
+                <div class="s-glass" style="padding:10px 6px;">
+                  <div class="s-stat-num s-mint" style="font-size:17px;">Lv.${a.expLevel || '--'}</div>
+                  <div class="s-stat-lbl">经验等级</div>
+                </div>
+                <div class="s-glass" style="padding:10px 6px;">
+                  <div class="s-stat-num" style="font-size:13px; line-height:20px;">${esc(trFame(a.fameTierName))}</div>
+                  <div class="s-stat-lbl">账号声望</div>
+                </div>
+              </div>
+
+              <div style="font-size:13px; color:rgba(255,255,255,0.82); line-height:1.6;">
+                这一年，你在星妙乐园留下的每一场热血对决<br/>都被妥善封存成这本年度画册。
+              </div>
             </div>
-            <div class="rb-sub">
-              ${fromPlayed ? `${b.seriesCount}局 (${b.wins}胜${b.losses}负)` : `Lv.${b.power}${b.maxWinStreak ? ` · ${b.maxWinStreak}连胜` : ''}`}
+            <div class="story-footnote">
+              <span>${data.year} 年度个人战报</span>
+              <span style="color:#f6c453; font-weight:700;">左滑或点下一页翻看 →</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const slide2 = `
+        <div class="story-slide" id="storySlide-1">
+          ${buildStoryBackdrop(1)}
+          <div class="story-content">
+            <div class="story-season-chip">⚡ ${SEASON_POSTER_THEMES[1].label}</div>
+            <div class="story-h1">你的 ${data.year} 乱斗时光</div>
+            <div class="story-desc">每一次匹配按下准备，都是高光的前奏</div>
+
+            <div class="s-glass" style="text-align:center; padding:18px 14px; margin-bottom:11px;">
+              <div style="font-size:11px; color:rgba(255,255,255,0.7); margin-bottom:4px;">${data.year} 年度累计游玩时长</div>
+              <div><span class="story-hero-big s-mint">${hoursVal}</span><span class="story-hero-unit">小时</span></div>
+              ${a.estCareerHours ? `<div style="font-size:11px; color:rgba(255,255,255,0.58); margin-top:6px;">生涯总计约 ${a.estCareerHours} 小时 · 累计 ${fmtNum(a.estCareerMatches || 0)} 场</div>` : ''}
+            </div>
+
+            <div class="s-glass-grid-2" style="margin-bottom:10px;">
+              <div class="s-glass">
+                <div class="s-stat-num s-gold">${fmtNum(matchVal)} <span style="font-size:12px;">场</span></div>
+                <div class="s-stat-lbl">年度征战场次</div>
+              </div>
+              <div class="s-glass">
+                <div class="s-stat-num s-sky">${gainStr} <span style="font-size:12px;">杯</span></div>
+                <div class="s-stat-lbl">年度奖杯增长</div>
+              </div>
+              <div class="s-glass">
+                <div class="s-stat-num">${fmtNum(a.v3Wins || 0)}</div>
+                <div class="s-stat-lbl">3v3 累计胜场</div>
+              </div>
+              <div class="s-glass">
+                <div class="s-stat-num">${fmtNum((a.soloWins || 0) + (a.duoWins || 0))}</div>
+                <div class="s-stat-lbl">单 / 双排胜场</div>
+              </div>
+            </div>
+
+            <div class="story-footnote">
+              <span>${estSmallNote}</span>
+              <span>2 / 7</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const seasonRowsHtml = seasons.length
+        ? seasons.slice(-4).reverse().map((s) => `
+            <div class="story-row-item">
+              <div style="display:flex; align-items:center; gap:7px;">
+                <span style="background:rgba(246,196,83,0.22); color:#f6c453; padding:2px 7px; border-radius:6px; font-weight:800; font-size:11px;">${esc(s.season_key)}</span>
+                <span style="font-weight:700;">${esc(trRank(s.peak_rank_name, null))}</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span style="color:#f6c453; font-weight:800;">${s.peak_elo ? fmtNum(s.peak_elo) + '分' : '-'}</span>
+                <span style="color:rgba(255,255,255,0.68);">${s.total_matches ? `${s.total_matches}局 · ${s.win_rate}%` : '-'}</span>
+              </div>
+            </div>
+          `).join('')
+        : `<div class="story-row-item" style="justify-content:center; color:rgba(255,255,255,0.65);">可点击上方「补录基准」补充往期排位赛季</div>`;
+
+      const showSeasonChart = seasons.filter((s) => typeof s.peak_elo === 'number' && s.peak_elo > 0).length >= 2;
+
+      const slide3 = `
+        <div class="story-slide" id="storySlide-2">
+          ${buildStoryBackdrop(2)}
+          <div class="story-content">
+            <div class="story-season-chip">⚔️ ${SEASON_POSTER_THEMES[2].label}</div>
+            <div class="story-h1">排位征途与巅峰荣耀</div>
+            <div class="story-desc">从神话到传奇，每一分都是实力的见证</div>
+
+            <div class="story-rank-duo">
+              <div class="story-rank-card">
+                <div id="wRankIconBest" class="story-rank-icon"></div>
+                <div style="font-size:15px; font-weight:900;">${esc(trRank(p.peakRankedName, p.peakRankedRank))}</div>
+                <div style="font-size:13px; font-weight:800; color:#f6c453; margin-top:2px;">${p.peakRankedElo ? fmtNum(p.peakRankedElo) + ' 分' : '--'}</div>
+                <div style="font-size:10px; color:rgba(255,255,255,0.58); margin-top:2px;">历史最高排位</div>
+              </div>
+              <div class="story-rank-card">
+                <div id="wRankIconNow" class="story-rank-icon"></div>
+                <div style="font-size:15px; font-weight:900;">${esc(trRank(p.currentRankedName, p.currentRankedRank))}</div>
+                <div style="font-size:13px; font-weight:800; color:#7ee2d1; margin-top:2px;">${p.currentRankedElo ? fmtNum(p.currentRankedElo) + ' 分' : '--'}</div>
+                <div style="font-size:10px; color:rgba(255,255,255,0.58); margin-top:2px;">当前赛季段位</div>
+              </div>
+            </div>
+
+            ${showSeasonChart ? `
+              <div class="s-glass" style="padding:10px 12px; margin-bottom:10px;">
+                <div style="font-size:11px; color:rgba(255,255,255,0.72); margin-bottom:4px;">各赛季巅峰分数轨迹</div>
+                <div class="story-chart-wrap" style="height:105px;"><canvas id="wrappedSeasonChart"></canvas></div>
+              </div>
+            ` : ''}
+
+            <div style="margin-top:2px;">
+              <div style="font-size:11px; font-weight:700; color:rgba(255,255,255,0.68); margin-bottom:7px;">已记录排位赛季（实测胜率 ${m.recordedMatches ? m.winRate + '%' : '--'}）</div>
+              ${seasonRowsHtml}
+            </div>
+
+            <div class="story-footnote">
+              <span>官方排位日历 · 每月第三个周四换季</span>
+              <span>3 / 7</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const slide4 = `
+        <div class="story-slide" id="storySlide-3">
+          ${buildStoryBackdrop(3, streakB?.id)}
+          <div class="story-content">
+            <div class="story-season-chip">🏛️ ${SEASON_POSTER_THEMES[3].label}</div>
+            <div class="story-h1">硬核账号资产 &amp; 连胜之王</div>
+            <div class="story-desc">满级练度与极限充能，构筑你的赛场底气</div>
+
+            <div class="s-glass-grid-3" style="margin-bottom:12px;">
+              <div class="s-glass" style="text-align:center; padding:12px 6px;">
+                <div class="s-stat-num">${a.brawlerCount || 0}</div>
+                <div class="s-stat-lbl">已解锁英雄</div>
+              </div>
+              <div class="s-glass" style="text-align:center; padding:12px 6px;">
+                <div class="s-stat-num s-gold">${a.maxPowerCount || 0}</div>
+                <div class="s-stat-lbl">11 级满级</div>
+              </div>
+              <div class="s-glass" style="text-align:center; padding:12px 6px;">
+                <div class="s-stat-num s-pink">${a.hyperChargeCount || 0}</div>
+                <div class="s-stat-lbl">极限充能</div>
+              </div>
+              <div class="s-glass" style="text-align:center; padding:12px 6px;">
+                <div class="s-stat-num s-mint">${a.tier1kCount || 0}</div>
+                <div class="s-stat-lbl">千杯英雄</div>
+              </div>
+              <div class="s-glass" style="text-align:center; padding:12px 6px;">
+                <div class="s-stat-num s-sky">${a.totalPrestigeLevel || 0}</div>
+                <div class="s-stat-lbl">总威望等级</div>
+              </div>
+              <div class="s-glass" style="text-align:center; padding:12px 6px;">
+                <div class="s-stat-num" style="font-size:16px; line-height:24px;">${a.starPowerCount || 0}/${a.gadgetCount || 0}</div>
+                <div class="s-stat-lbl">星徽 / 妙具</div>
+              </div>
+            </div>
+
+            ${streakB ? `
+              <div class="story-hero-brawler" style="margin-top:4px;">
+                <img src="https://cdn.brawlify.com/brawlers/borderless/${streakB.id || 16000012}.png" crossorigin="anonymous" alt="" onerror="this.style.visibility='hidden';" />
+                <div style="flex:1; min-width:0;">
+                  <div style="font-size:10px; font-weight:800; letter-spacing:1px; color:#f6c453; margin-bottom:3px;">🔥 最高连胜纪录之王</div>
+                  <div style="font-size:20px; font-weight:900; line-height:1.2;">${esc(trB(streakB.name))}</div>
+                  <div style="font-size:13px; color:rgba(255,255,255,0.86); margin-top:4px;">
+                    势不可挡达成 <strong style="color:#f6c453; font-size:18px;">${streakB.streak} 连胜</strong>
+                  </div>
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="s-glass" style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+              <span style="color:rgba(255,255,255,0.72);">账号声望里程碑</span>
+              <strong style="color:#7ee2d1;">${esc(trFame(a.fameTierName))}</strong>
+            </div>
+
+            <div class="story-footnote">
+              <span>全量账号资产实时解析</span>
+              <span>4 / 7</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const otherBrawlersHtml = favBrawlers.slice(1, 7).map((b) => `
+        <div class="story-mini-brawler">
+          <img src="https://cdn.brawlify.com/brawlers/borderless/${b.id || 16000000}.png" crossorigin="anonymous" alt="" onerror="this.style.visibility='hidden';" />
+          <div style="min-width:0; flex:1;">
+            <div style="font-size:12px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(trB(b.name))}</div>
+            <div style="font-size:10px; color:rgba(255,255,255,0.72);">
+              ${fromPlayed ? `${b.seriesCount}局 · ${b.winRate}%` : `${fmtNum(b.highestTrophies)}杯${b.maxWinStreak ? ` · ${b.maxWinStreak}连胜` : ''}`}
             </div>
           </div>
         </div>
       `).join('');
 
-      const mates = data.topTeammates || [];
-      document.getElementById('wrappedMatesList').innerHTML = mates.length
-        ? mates.slice(0, 5).map((mt, i) => `
-            <div class="mate-row">
-              <div class="mate-rank ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</div>
-              <div class="mate-mid">
-                <div class="mate-name">${esc(mt.name)}</div>
-                <div style="font-size:11px; color:var(--text-muted);">同队 ${mt.seriesCount} 局 · ${mt.wins} 胜 ${mt.losses} 负</div>
-              </div>
-              <span class="mate-pill ${mt.winRate >= 50 ? 'pos' : 'neg'}">${mt.winRate}%</span>
-            </div>`).join('')
-        : '<div class="map-empty">暂未记录到重复组队队友</div>';
+      const slide5 = `
+        <div class="story-slide" id="storySlide-4">
+          ${buildStoryBackdrop(4, top1B?.id, top2B?.id)}
+          <div class="story-content">
+            <div class="story-season-chip">⚔️ ${SEASON_POSTER_THEMES[4].label}</div>
+            <div class="story-h1">你的本命英雄殿堂</div>
+            <div class="story-desc">${fromPlayed ? '这一年陪伴你出战最多的王牌阵容' : '你账号中最具统治力的王牌英雄池'}</div>
 
-      const top1B = favBrawlers[0], top1M = mates[0];
-      document.getElementById('wrappedPosterTarget').innerHTML = `
-        <div class="hero-kicker">BRAWL WRAPPED · ${data.year}</div>
-        <div class="hero-name" style="margin-bottom:2px;">${esc(p.name)} <span class="hero-tag">${esc(p.tag)}</span></div>
-        <div style="font-size:12px; color:rgba(255,255,255,0.72);">
-          ${esc(p.clubName)} · 排位巅峰 ${esc(trRank(p.peakRankedName, p.peakRankedRank))}${p.peakRankedElo ? ` (${fmtNum(p.peakRankedElo)}分)` : ''}
-        </div>
-        <div class="poster-grid">
-          <div class="poster-box"><div style="font-size:11px;color:rgba(255,255,255,0.6);">${m.isEstimatedYear ? '2026估算时长' : '全年游玩时长'}</div><div style="font-size:18px;font-weight:900;color:#7ee2d1;">${timeStr}</div></div>
-          <div class="poster-box"><div style="font-size:11px;color:rgba(255,255,255,0.6);">${m.isEstimatedYear ? '2026估算场次' : '全年总局数'}</div><div style="font-size:18px;font-weight:900;color:#f6c453;">${matchStr} 局</div></div>
-          <div class="poster-box"><div style="font-size:11px;color:rgba(255,255,255,0.6);">最爱英雄</div><div style="font-size:16px;font-weight:900;">${top1B ? esc(trB(top1B.name)) : '-'}</div></div>
-          <div class="poster-box"><div style="font-size:11px;color:rgba(255,255,255,0.6);">最佳拍档</div><div style="font-size:16px;font-weight:900;">${top1M ? esc(top1M.name) : '单排战神'}</div></div>
+            ${top1B ? `
+              <div class="story-hero-brawler">
+                <img src="https://cdn.brawlify.com/brawlers/borderless/${top1B.id || 16000000}.png" crossorigin="anonymous" alt="" onerror="this.style.visibility='hidden';" />
+                <div style="flex:1; min-width:0;">
+                  <div style="font-size:10px; font-weight:900; letter-spacing:1px; color:#f6c453; margin-bottom:2px;">👑 TOP 1 王牌本命</div>
+                  <div style="font-size:22px; font-weight:900;">${esc(trB(top1B.name))}</div>
+                  <div style="font-size:12px; color:rgba(255,255,255,0.85); margin-top:4px;">
+                    ${fromPlayed
+                      ? `出战 <strong>${top1B.seriesCount}</strong> 局 · 胜率 <strong style="color:#7ee2d1;">${top1B.winRate}%</strong>`
+                      : `历史最高 <strong style="color:#f6c453;">${fmtNum(top1B.highestTrophies)}</strong> 杯 · Lv.${top1B.power}${top1B.maxWinStreak ? ` · ${top1B.maxWinStreak}连胜` : ''}`}
+                  </div>
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="s-glass-grid-2">
+              ${otherBrawlersHtml || '<div class="s-glass" style="grid-column:1/-1; text-align:center; font-size:12px;">暂无英雄数据</div>'}
+            </div>
+
+            <div class="story-footnote">
+              <span>${fromPlayed ? '按全年出战场次排序' : '按英雄历史最高奖杯排序'}</span>
+              <span>5 / 7</span>
+            </div>
+          </div>
         </div>
       `;
 
-      setTimeout(() => renderWrappedCharts(data), 60);
+      const matesStoryHtml = mates.length
+        ? mates.slice(0, 3).map((mt, i) => `
+            <div class="story-row-item">
+              <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                <span style="width:20px; height:20px; border-radius:6px; background:${i===0?'#f6c453':'rgba(255,255,255,0.18)'}; color:${i===0?'#1b133d':'#fff'}; font-weight:900; font-size:11px; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">${i + 1}</span>
+                <span style="font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(mt.name)}</span>
+              </div>
+              <span style="white-space:nowrap; color:#7ee2d1; font-weight:800;">${mt.seriesCount}局 · ${mt.winRate}%</span>
+            </div>
+          `).join('')
+        : `<div class="story-row-item" style="justify-content:center; color:rgba(255,255,255,0.72);">以单排上分为主，一人也能带飞全场</div>`;
+
+      const slide6 = `
+        <div class="story-slide" id="storySlide-5">
+          ${buildStoryBackdrop(5)}
+          <div class="story-content">
+            <div class="story-season-chip">🎬 ${SEASON_POSTER_THEMES[5].label}</div>
+            <div class="story-h1">荒野作息 &amp; 最佳拍档</div>
+            <div class="story-desc">什么时候最爱开黑，谁与你并肩作战最多</div>
+
+            <div class="s-glass" style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:11px;">
+              <div>
+                <div style="font-size:11px; color:rgba(255,255,255,0.68);">你的荒野出没画像</div>
+                <div style="font-size:19px; font-weight:900; color:#f6c453; margin-top:2px;">${persona.icon} ${persona.title}</div>
+                <div style="font-size:11px; color:rgba(255,255,255,0.72); margin-top:2px;">${persona.sub}</div>
+              </div>
+              <div style="text-align:right; flex-shrink:0;">
+                <div style="font-size:22px; font-weight:900; color:#7ee2d1;">${m.peakHour ?? 21}:00</div>
+                <div style="font-size:10px; color:rgba(255,255,255,0.6);">最活跃时段</div>
+              </div>
+            </div>
+
+            <div class="s-glass" style="padding:10px 12px; margin-bottom:11px;">
+              <div style="font-size:11px; color:rgba(255,255,255,0.72); margin-bottom:4px;">24 小时出战活跃节奏</div>
+              <div class="story-chart-wrap"><canvas id="wrappedHourChart"></canvas></div>
+            </div>
+
+            <div>
+              <div style="font-size:11px; font-weight:700; color:rgba(255,255,255,0.68); margin-bottom:7px;">年度默契队友 TOP 3</div>
+              ${matesStoryHtml}
+            </div>
+
+            <div class="story-footnote">
+              <span>北京时间 00:00 – 24:00 活跃分布</span>
+              <span>6 / 7</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const slide7 = `
+        <div class="story-slide" id="storySlide-6">
+          ${buildStoryBackdrop(6, top1B?.id, streakB?.id)}
+          <div class="story-content">
+            <div class="story-season-chip">🎁 ${SEASON_POSTER_THEMES[6].label}</div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
+              <div style="display:flex; align-items:center; gap:11px; min-width:0;">
+                <img id="wrappedFinalAvatar" src="https://cdn.brawlify.com/profile-icons/regular/${p.iconId || 28000000}.png" crossorigin="anonymous" alt="" style="width:52px; height:52px; border-radius:14px; border:2px solid #f6c453; object-fit:cover; flex-shrink:0;" />
+                <div style="min-width:0;">
+                  <div style="font-size:19px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(p.name)}</div>
+                  <div style="font-size:11px; color:rgba(255,255,255,0.72);">${esc(p.tag)} · ${esc(p.clubName || '暂无战队')}</div>
+                </div>
+              </div>
+              <div id="wRankIconFinal" class="rank-icon-box" style="width:46px; height:46px;"></div>
+            </div>
+
+            <div class="s-glass-grid-2" style="margin-bottom:10px;">
+              <div class="s-glass">
+                <div class="s-stat-num s-mint">${hoursVal} <span style="font-size:12px;">小时</span></div>
+                <div class="s-stat-lbl">${data.year} 游玩时长</div>
+              </div>
+              <div class="s-glass">
+                <div class="s-stat-num s-gold">${fmtNum(matchVal)} <span style="font-size:12px;">场</span></div>
+                <div class="s-stat-lbl">${data.year} 征战场次</div>
+              </div>
+              <div class="s-glass">
+                <div class="s-stat-num">${fmtNum(p.currentTrophies)}</div>
+                <div class="s-stat-lbl">当前总杯数</div>
+              </div>
+              <div class="s-glass">
+                <div class="s-stat-num s-pink">${esc(trRank(p.peakRankedName, p.peakRankedRank))}</div>
+                <div class="s-stat-lbl">排位巅峰${p.peakRankedElo ? ` · ${fmtNum(p.peakRankedElo)}分` : ''}</div>
+              </div>
+              <div class="s-glass">
+                <div class="s-stat-num s-sky">${a.tier1kCount || 0} / ${a.hyperChargeCount || 0}</div>
+                <div class="s-stat-lbl">千杯英雄 / 极限充能</div>
+              </div>
+              <div class="s-glass">
+                <div class="s-stat-num s-gold">${streakB ? `${streakB.streak} 连胜` : '--'}</div>
+                <div class="s-stat-lbl">${streakB ? `连胜之王 · ${esc(trB(streakB.name))}` : '最高连胜纪录'}</div>
+              </div>
+            </div>
+
+            <div class="s-glass" style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 13px;">
+              <div style="display:flex; align-items:center; gap:9px; min-width:0;">
+                ${top1B ? `<img src="https://cdn.brawlify.com/brawlers/borderless/${top1B.id || 16000000}.png" crossorigin="anonymous" alt="" style="width:40px; height:40px; object-fit:contain;" onerror="this.style.visibility='hidden';" />` : ''}
+                <div style="min-width:0;">
+                  <div style="font-size:10px; color:rgba(255,255,255,0.62);">年度本命 · 最佳拍档</div>
+                  <div style="font-size:13px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    ${top1B ? esc(trB(top1B.name)) : '-'} · ${top1M ? esc(top1M.name) : '单排战神'}
+                  </div>
+                </div>
+              </div>
+              <span style="font-size:11px; font-weight:800; color:#7ee2d1; white-space:nowrap;">${esc(trFame(a.fameTierName))}</span>
+            </div>
+
+            <div class="story-footnote">
+              <span>${estSmallNote}</span>
+              <span>BRAWL TRACKER · ${data.year}</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const slides = [slide1, slide2, slide3, slide4, slide5, slide6, slide7];
+      storyTotal = slides.length;
+      document.getElementById('storyTrack').innerHTML = slides.join('');
+      document.getElementById('storyProgress').innerHTML = slides.map((_, i) =>
+        `<div class="story-seg ${i === 0 ? 'active' : ''}" onclick="goToStory(${i})"></div>`
+      ).join('');
+
+      setAvatarWithFallback(document.getElementById('wrappedCoverAvatar'), p.iconId);
+      setAvatarWithFallback(document.getElementById('wrappedFinalAvatar'), p.iconId);
+      mountRankIcon('wRankIconBest', p.peakRankedName, p.peakRankedRank, 52);
+      mountRankIcon('wRankIconNow', p.currentRankedName, p.currentRankedRank, 52);
+      mountRankIcon('wRankIconFinal', p.peakRankedName, p.peakRankedRank, 46);
+
+      bindStorySwipe();
+      goToStory(0);
+      setTimeout(() => renderWrappedCharts(data), 80);
     }
 
     function renderWrappedCharts(data) {
       if (typeof Chart === 'undefined') return;
-      const gridColor = '#edf0f5', tickColor = '#8b95a7';
+      const tickColor = 'rgba(255,255,255,0.62)';
+      const gridColor = 'rgba(255,255,255,0.09)';
 
       destroyChart('season');
-      const seasons = data.seasons || [];
-      charts.season = new Chart(document.getElementById('wrappedSeasonChart'), {
-        type: 'line',
-        data: {
-          labels: seasons.length ? seasons.map((s) => s.season_key) : ['暂无'],
-          datasets: [{ data: seasons.length ? seasons.map((s) => s.peak_elo || 0) : [0], borderColor: '#6b5ce7', backgroundColor: 'rgba(107, 92, 231, 0.12)', fill: true, tension: 0.35, pointRadius: 4 }],
-        },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: tickColor }, grid: { display: false } }, y: { ticks: { color: tickColor }, grid: { color: gridColor } } } },
-      });
+      const sCanvas = document.getElementById('wrappedSeasonChart');
+      if (sCanvas) {
+        const seasons = (data.seasons || []).filter((s) => typeof s.peak_elo === 'number' && s.peak_elo > 0);
+        charts.season = new Chart(sCanvas, {
+          type: 'line',
+          data: {
+            labels: seasons.map((s) => s.season_key),
+            datasets: [{
+              data: seasons.map((s) => s.peak_elo),
+              borderColor: '#f6c453',
+              backgroundColor: 'rgba(246, 196, 83, 0.18)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.35,
+              pointRadius: 4,
+              pointBackgroundColor: '#ffffff',
+              pointBorderColor: '#f6c453',
+            }],
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false } },
+              y: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
+            },
+          },
+        });
+      }
 
       destroyChart('hour');
-      charts.hour = new Chart(document.getElementById('wrappedHourChart'), {
-        type: 'bar',
-        data: { labels: Array.from({ length: 24 }, (_, i) => `${i}时`), datasets: [{ data: data.metrics.hourly || Array(24).fill(0), backgroundColor: '#11997c', borderRadius: 4 }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: tickColor, maxTicksLimit: 12 }, grid: { display: false } }, y: { ticks: { color: tickColor }, grid: { color: gridColor } } } },
-      });
-
-      destroyChart('trophy');
-      const trend = data.trophyTrend || [];
-      charts.trophy = new Chart(document.getElementById('wrappedTrophyChart'), {
-        type: 'line',
-        data: { labels: trend.length ? trend.map((t) => t.date.slice(5)) : ['暂无'], datasets: [{ data: trend.length ? trend.map((t) => t.trophies) : [data.player.currentTrophies || 0], borderColor: '#c85c34', backgroundColor: 'rgba(200, 92, 52, 0.1)', fill: true, tension: 0.3 }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: tickColor, maxTicksLimit: 8 }, grid: { display: false } }, y: { ticks: { color: tickColor }, grid: { color: gridColor } } } },
-      });
+      const hCanvas = document.getElementById('wrappedHourChart');
+      if (hCanvas) {
+        charts.hour = new Chart(hCanvas, {
+          type: 'bar',
+          data: {
+            labels: Array.from({ length: 24 }, (_, i) => `${i}时`),
+            datasets: [{
+              data: data.metrics.hourly || Array(24).fill(0),
+              backgroundColor: 'rgba(126, 226, 209, 0.85)',
+              borderRadius: 4,
+            }],
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: tickColor, maxTicksLimit: 8, font: { size: 10 } }, grid: { display: false } },
+              y: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
+            },
+          },
+        });
+      }
     }
 
     async function exportWrappedPoster() {
-      if (typeof html2canvas === 'undefined') { toast('加载中'); return; }
-      const canvas = await html2canvas(document.getElementById('wrappedPosterTarget'), { backgroundColor: '#2a1a35', scale: 2, useCORS: true });
-      const a = document.createElement('a');
-      a.download = `brawl-wrapped-${wrappedData?.year || 2026}.png`;
-      a.href = canvas.toDataURL('image/png');
-      a.click();
-      toast('海报已保存');
+      if (typeof html2canvas === 'undefined') { toast('导出组件加载中，请稍候'); return; }
+      const target = document.getElementById(`storySlide-${storyIndex}`);
+      if (!target) { toast('请先生成年度报告'); return; }
+      toast('正在生成高清图片...');
+      try {
+        const canvas = await html2canvas(target, { backgroundColor: '#161124', scale: 2, useCORS: true, allowTaint: false });
+        const a = document.createElement('a');
+        a.download = `brawl-wrapped-${wrappedData?.year || 2026}-p${storyIndex + 1}.png`;
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+        toast(`已保存第 ${storyIndex + 1} 页年度海报`);
+      } catch (e) {
+        toast('导出失败，请直接手机截屏保存');
+      }
     }
 
     function enterDemoMode() {
