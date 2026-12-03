@@ -875,13 +875,12 @@
     }
 
 
-    .sub-pill-toggle {
-      display: inline-flex; align-items: center; gap: 3px;
-      margin-top: 7px; padding: 2px 8px; border-radius: 999px;
-      border: 1px solid #dde3ee; background: rgba(255, 255, 255, 0.88);
-      color: var(--text-sec); font-size: 10px; font-weight: 700; cursor: pointer;
+    .mini-expand-btn {
+      display: inline-flex; align-items: center; gap: 2px;
+      margin-top: 6px; padding: 0; border: none; background: transparent;
+      color: var(--text-muted); font-size: 11px; font-weight: 700; cursor: pointer;
     }
-    .sub-pill-toggle:active { background: var(--purple-light); color: var(--purple); border-color: rgba(107, 92, 231, 0.25); }
+    .mini-expand-btn:hover, .mini-expand-btn:active { color: var(--purple); }
 
     /* ========== v14 SCROLLABLE SEASON BRAWLER & MAP PANELS ========== */
     .seg-switch {
@@ -2233,13 +2232,15 @@
     const expandedBrawlerMaps = new Set();
     const expandedMapBrawlers = new Set();
 
-    function toggleBrawlerMapList(key) {
+    function toggleBrawlerMapList(encodedKey) {
+      const key = decodeURIComponent(encodedKey || '');
       if (expandedBrawlerMaps.has(key)) expandedBrawlerMaps.delete(key);
       else expandedBrawlerMaps.add(key);
       if (dashData?.currentSeason) renderSeasonBrawlersPanel(dashData.currentSeason);
     }
 
-    function toggleMapBrawlerList(key) {
+    function toggleMapBrawlerList(encodedKey) {
+      const key = decodeURIComponent(encodedKey || '');
       if (expandedMapBrawlers.has(key)) expandedMapBrawlers.delete(key);
       else expandedMapBrawlers.add(key);
       if (dashData?.currentSeason) renderSeasonMapsPanel(dashData.currentSeason);
@@ -2272,8 +2273,8 @@
         const maps = Array.isArray(b.maps) ? b.maps : [];
         const mapsSectionHtml = maps.length
           ? `<div>
-              <button type="button" class="sub-pill-toggle" onclick="toggleBrawlerMapList('${esc(bKey)}')">
-                ${isOpen ? '收起地图 ▴' : `出场地图 (${maps.length}) ▾`}
+              <button type="button" class="mini-expand-btn" onclick="toggleBrawlerMapList('${encodeURIComponent(bKey)}')">
+                ${isOpen ? '收起 ▴' : '展开 ▾'}
               </button>
               ${isOpen ? `<div class="sb-map-tags">
                 ${maps.map((mp) => {
@@ -2352,10 +2353,11 @@
         const usedBrawlers = Array.isArray(m.topBrawlers) ? m.topBrawlers.slice(0, 4) : [];
         const brawlersSectionHtml = usedBrawlers.length
           ? `<div>
-              <button type="button" class="sub-pill-toggle" onclick="toggleMapBrawlerList('${esc(mKey)}')">
-                ${isOpen ? '收起常用英雄 ▴' : `常用英雄 (${usedBrawlers.length}) ▾`}
+              <button type="button" class="mini-expand-btn" onclick="toggleMapBrawlerList('${encodeURIComponent(mKey)}')">
+                ${isOpen ? '收起 ▴' : '展开 ▾'}
               </button>
               ${isOpen ? `<div class="smap-brawlers-row">
+                <span style="font-size:10px; color:var(--text-muted); font-weight:700;">常用：</span>
                 ${usedBrawlers.map((ub) => {
                   const ubId = resolveBrawlerId(ub.name, ub.id);
                   return `<span class="smap-brawler-pill">
