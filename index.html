@@ -1172,11 +1172,11 @@
         <button class="nav-action" onclick="closeModal('seasonEndModal')">关闭</button>
       </div>
       <div class="field">
-        <label>赛季结束时间（北京时间，如 2026-12-17 17:00；留空恢复默认日历）</label>
-        <input id="seasonEndInput" class="input" type="datetime-local" />
+        <label>赛季结束时间（北京时间，如 2026-12-16 16:00；留空恢复默认日历）</label>
+        <input id="seasonEndInput" class="input" type="datetime-local" oninput="updateSeasonEndPreview()" />
       </div>
-      <div style="font-size:11px; color:var(--text-muted); margin-bottom:12px; line-height:1.5;">
-        设置后将按该时间切分赛季边界，赛季结束后预留 1 天休赛重置期，并在同步时自动结算归档。
+      <div id="seasonEndPreviewBox" style="background:#f8f9fc; border:1px solid #e8ecf2; border-radius:10px; padding:9px 11px; font-size:11px; color:var(--text-sec); margin-bottom:12px; line-height:1.6;">
+        选择时间后将自动推算休赛期与下赛季结束时间
       </div>
       <button class="btn-primary" onclick="saveCustomSeasonEnd()">保存赛季结束时间</button>
     </div>
@@ -1752,7 +1752,16 @@
       setAvatarWithFallback(document.getElementById('heroWatermark'), p.iconId);
 
       document.getElementById('syncTimeText').textContent = `更新于 ${formatCstHMS(p.lastSyncAt)}`;
-      document.getElementById('seasonBadgeTop').textContent = `${cs.shortTitle || cs.seasonKey} · 剩${cs.daysLeft ?? '--'}天`;
+      const topBadgeEl = document.getElementById('seasonBadgeTop');
+      if (cs.isRestPeriod) {
+        topBadgeEl.textContent = `${cs.shortTitle || cs.seasonKey} · 休赛期(剩${cs.restHoursLeft || 24}h)`;
+        topBadgeEl.style.background = '#fef3c7';
+        topBadgeEl.style.color = '#b45309';
+      } else {
+        topBadgeEl.textContent = `${cs.shortTitle || cs.seasonKey} · 剩${cs.daysLeft ?? '--'}天(含1天休赛)`;
+        topBadgeEl.style.background = '';
+        topBadgeEl.style.color = '';
+      }
 
       document.getElementById('dashName').textContent = p.name || p.tag;
       document.getElementById('dashTag').textContent = p.tag;
@@ -1878,12 +1887,68 @@
       renderSeasonTab(cs, data.seasonReports || [], p);
     }
 
+    function calcNextSeasonPreview(endIsoStr) {
+      const endDt = new Date(endIsoStr);
+      if (isNaN(endDt.getTime())) return null;
+      const restEndDt = new Date(endDt.getTime() + 86400000);
+      const anchorCst = new Date(endDt.getTime() + 8 * 3600 * 1000);
+      let ny = anchorCst.getUTCFullYear();
+      let nm = anchorCst.getUTCMonth() + 2;
+      if (nm > 12) { nm = 1; ny += 1; }
+      const firstDay = new Date(Date.UTC(ny, nm - 1, 1, 9, 0, 0));
+      const offsetThu = (4 - firstDay.getUTCDay() + 7) % 7;
+      const thirdThuDate = 1 + offsetThu + 14;
+      const baseCst = new Date(Date.UTC(ny, nm - 1, thirdThuDate, 17, 0, 0));
+      let diffDays = anchorCst.getUTCDay() - baseCst.getUTCDay();
+      if (diffDays > 3) diffDays -= 7;
+      if (diffDays < -3) diffDays += 7;
+      const nextEndCstMs = Date.UTC(ny, nm - 1, baseCst.getUTCDate() + diffDays, anchorCst.getUTCHours(), anchorCst.getUTCMinutes(), 0);
+      const nextEndDt = new Date(nextEndCstMs - 8 * 3600 * 1000);
+      return {
+        restStartCst: formatCstFull(endDt.toISOString()),
+        restEndCst: formatCstFull(restEndDt.toISOString()),
+        nextEndCst: formatCstFull(nextEndDt.toISOString()),
+        isRestNow: Date.now() >= endDt.getTime() && Date.now() < restEndDt.getTime(),
+        restHoursLeft: Math.max(1, Math.ceil((restEndDt.getTime() - Date.now()) / 3600000)),
+        daysLeft: Math.max(0, Math.ceil((endDt.getTime() - Date.now()) / 86400000)),
+      };
+    }
+
     function renderSeasonTab(cs, reports, p) {
       document.getElementById('sBannerNum').textContent = `官方第 ${cs.seasonNum || 51} 赛季`;
-      document.getElementById('sBannerCountdown').textContent = `距换季剩 ${cs.daysLeft ?? '--'} 天`;
       document.getElementById('sBannerTitle').textContent = cs.shortTitle || cs.seasonKey;
+      let localCustomEnd = '';
+      try { localCustomEnd = localStorage.getItem('bs_custom_season_end_iso') || ''; } catch (_) {}
+      const effEndIso = cs.customEndIso || localCustomEnd || cs.endIso || '';
+      const preview = effEndIso ? calcNextSeasonPreview(effEndIso) : null;
+      const isRest = cs.isRestPeriod || Boolean(preview?.isRestNow);
+      const effDaysLeft = preview ? preview.daysLeft : (cs.daysLeft ?? '--');
+      const effRestHours = preview ? preview.restHoursLeft : (cs.restHoursLeft || 24);
+
+      const countdownEl = document.getElementById('sBannerCountdown');
+      const topBadgeEl = document.getElementById('seasonBadgeTop');
+      if (isRest) {
+        countdownEl.textContent = `休赛重置期 · 剩 ${effRestHours} 小时开新季`;
+        topBadgeEl.textContent = `${cs.shortTitle || cs.seasonKey} · 休赛期(剩${effRestHours}h)`;
+        topBadgeEl.style.background = '#fef3c7';
+        topBadgeEl.style.color = '#b45309';
+      } else {
+        countdownEl.textContent = `距结算剩 ${effDaysLeft} 天 · 含1天休赛期`;
+        topBadgeEl.textContent = `${cs.shortTitle || cs.seasonKey} · 剩${effDaysLeft}天(含1天休赛)`;
+        topBadgeEl.style.background = '';
+        topBadgeEl.style.color = '';
+      }
+
+      const startHmStr = cs.startHm || '17:00';
+      const endHmStr = effEndIso && !isNaN(new Date(effEndIso).getTime())
+        ? new Date(new Date(effEndIso).getTime() + 8 * 3600 * 1000).toISOString().slice(11, 16)
+        : (cs.endHm || '17:00');
+      const effEndDate = effEndIso && !isNaN(new Date(effEndIso).getTime())
+        ? new Date(new Date(effEndIso).getTime() + 8 * 3600 * 1000).toISOString().slice(0, 10)
+        : (cs.endDate || '');
+      const nextHint = preview ? ` ｜ 休赛1天 → 下季至 ${preview.nextEndCst.slice(5)}` : '';
       document.getElementById('sBannerDates').textContent =
-        `周期：${(cs.startDate || '').replace(/-/g, '/')} 17:00 – ${(cs.endDate || '').replace(/-/g, '/')} 17:00 (北京时间)`;
+        `周期：${(cs.startDate || '').replace(/-/g, '/')} ${startHmStr} – ${effEndDate.replace(/-/g, '/')} ${endHmStr}${nextHint}`;
       const startStr = typeof cs.startElo === 'number' ? `开季 ${fmtNum(cs.startElo)} 分` : '';
       const curStr = typeof cs.currentElo === 'number' ? `${startStr ? startStr + ' · ' : ''}当前 ${fmtNum(cs.currentElo)} 分` : startStr;
       const peakStr = typeof cs.peakElo === 'number' ? `本季最高 ${trRank(cs.peakRankName, cs.peakRank)} (${fmtNum(cs.peakElo)} 分)` : '';
@@ -2231,17 +2296,40 @@
       } catch (e) { toast(e.message); }
     }
 
+    function updateSeasonEndPreview() {
+      const box = document.getElementById('seasonEndPreviewBox');
+      const rawVal = (document.getElementById('seasonEndInput')?.value || '').trim();
+      if (!box) return;
+      if (!rawVal) {
+        box.innerHTML = '留空将恢复官方默认日历（每月第三个周四 17:00 换季）';
+        return;
+      }
+      const endIso = new Date(`${rawVal}:00+08:00`).toISOString();
+      const pv = calcNextSeasonPreview(endIso);
+      if (!pv) return;
+      box.innerHTML = `
+        <div>• <strong>本季结算</strong>：${pv.restStartCst}</div>
+        <div>• <strong>1 天休赛重置期</strong>：${pv.restStartCst} – ${pv.restEndCst}</div>
+        <div>• <strong>下季自动开始</strong>：${pv.restEndCst}</div>
+        <div>• <strong>下季自动结束</strong>：<span style="color:var(--purple); font-weight:800;">${pv.nextEndCst}</span></div>
+      `;
+    }
+
     function openSeasonEndModal() {
       const cs = dashData?.currentSeason;
       const inp = document.getElementById('seasonEndInput');
+      let localCustomEnd = '';
+      try { localCustomEnd = localStorage.getItem('bs_custom_season_end_iso') || ''; } catch (_) {}
+      const effIso = cs?.customEndIso || localCustomEnd || '';
       if (inp) {
-        if (cs?.customEndIso) {
-          const cst = new Date(new Date(cs.customEndIso).getTime() + 8 * 3600 * 1000);
+        if (effIso && !isNaN(new Date(effIso).getTime())) {
+          const cst = new Date(new Date(effIso).getTime() + 8 * 3600 * 1000);
           inp.value = cst.toISOString().slice(0, 16);
         } else if (cs?.endDate) {
           inp.value = `${cs.endDate}T17:00`;
         }
       }
+      updateSeasonEndPreview();
       document.getElementById('seasonEndModal').classList.remove('hidden');
     }
 
@@ -2262,8 +2350,16 @@
         });
         const d = await resp.json();
         if (!resp.ok) throw new Error(d.error || '保存失败');
+        try {
+          if (endIso) localStorage.setItem('bs_custom_season_end_iso', endIso);
+          else localStorage.removeItem('bs_custom_season_end_iso');
+        } catch (_) {}
         closeModal('seasonEndModal');
-        toast(endIso ? '已更新本赛季结束时间' : '已恢复默认换季日历');
+        if (d.warning) {
+          toast('已生效（建议在 Supabase 加 custom_season_end_iso 列实现永久保存）');
+        } else {
+          toast(endIso ? '已更新本赛季结束时间' : '已恢复默认换季日历');
+        }
         await loadDashboard();
       } catch (e) {
         toast(e.message);
