@@ -2082,6 +2082,49 @@
     const MAP_IMAGE_CACHE = {};
     let mapMetaFetched = false;
 
+    function normalizeMapKey(name) {
+      return String(name || '')
+        .toLowerCase()
+        .replace(/[’'`´]/g, '')
+        .replace(/[^a-z0-9\u4e00-\u9fa5]/g, '');
+    }
+
+    // 常用排位地图官方 ID 兜底表（解决 Belle's Rock 等单引号/特殊符号导致匹配失败的问题）
+    const KNOWN_MAP_IDS = {
+      bellesrock: 15000368,
+      flaringphoenix: 15000440,
+      outintheopen: 15000548,
+      goldarmgulch: 15000367,
+      newperspective: 15000722,
+      ringoffire: 15000300,
+      duelingbeetles: 15000306,
+      openbusiness: 15000292,
+      parallelplays: 15000293,
+      hotpotato: 15000053,
+      safezone: 15000019,
+      kaboomcanyon: 15000018,
+      pitstop: 15000137,
+      bridgetoofar: 15000072,
+      shootingstar: 15000005,
+      canalgrande: 15000054,
+      layercake: 15000082,
+      hideout: 15000022,
+      dryseason: 15000116,
+      hardrockmine: 15000007,
+      doubletrouble: 15000010,
+      undermine: 15000115,
+      gemfort: 15000008,
+      laststop: 15000703,
+      centerstage: 15000132,
+      pinballdreams: 15000118,
+      tripledribble: 15000260,
+      sneakyfields: 15000050,
+      beachball: 15000026,
+      backyardbowl: 15000024,
+      penaltykick: 15000258,
+      sunnysoccer: 15000144,
+    };
+
     async function ensureMapMetaLoaded() {
       if (mapMetaFetched) return;
       mapMetaFetched = true;
@@ -2091,8 +2134,10 @@
         const json = await resp.json();
         const list = Array.isArray(json.list) ? json.list : [];
         for (const item of list) {
-          if (item && item.name && item.imageUrl) {
-            MAP_IMAGE_CACHE[String(item.name).toLowerCase().trim()] = item.imageUrl;
+          if (item && item.name) {
+            const norm = normalizeMapKey(item.name);
+            const url = item.imageUrl || (item.id ? `https://cdn.brawlify.com/maps/regular/${item.id}.png` : '');
+            if (norm && url) MAP_IMAGE_CACHE[norm] = url;
           }
         }
         if (dashData?.currentSeason && currentTab === 'season') {
@@ -2102,8 +2147,10 @@
     }
 
     function getMapImageUrl(mapName) {
-      const key = String(mapName || '').toLowerCase().trim();
-      return MAP_IMAGE_CACHE[key] || '';
+      const norm = normalizeMapKey(mapName);
+      if (MAP_IMAGE_CACHE[norm]) return MAP_IMAGE_CACHE[norm];
+      if (KNOWN_MAP_IDS[norm]) return `https://cdn.brawlify.com/maps/regular/${KNOWN_MAP_IDS[norm]}.png`;
+      return '';
     }
 
     function setSeasonBrawlerSort(mode) {
@@ -2210,7 +2257,7 @@
         const imgUrl = getMapImageUrl(m.map);
         const modeLabel = trM(m.mode);
         const avatarHtml = imgUrl
-          ? `<img class="smap-avatar" src="${esc(imgUrl)}" alt="" onerror="this.outerHTML='<div class=\'smap-avatar-fallback\'>${esc(modeLabel.slice(0, 2))}</div>';" />`
+          ? `<img class="smap-avatar" src="${esc(imgUrl)}" alt="" data-fallback="${esc(modeLabel.slice(0, 2))}" onerror="var d=document.createElement('div');d.className='smap-avatar-fallback';d.textContent=this.getAttribute('data-fallback')||'图';this.replaceWith(d);" />`
           : `<div class="smap-avatar-fallback">${esc(modeLabel.slice(0, 2))}</div>`;
 
         const usedBrawlers = Array.isArray(m.topBrawlers) ? m.topBrawlers.slice(0, 4) : [];
