@@ -138,10 +138,13 @@
     .kpi-val.red { color: var(--loss-num); }
 
     .expand-toggle {
-      width: 100%; border: none; border-top: 1px solid #f0f2f6; background: transparent;
-      color: var(--text-muted); font-size: 12px; font-weight: 600; padding: 9px 0 0; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; gap: 4px;
+      display: inline-flex; width: auto; margin: 6px auto 0;
+      border: 1px solid #e6ebf2; border-top: 1px solid #e6ebf2; border-radius: 999px;
+      background: #f8f9fc; color: var(--text-sec);
+      font-size: 11px; font-weight: 700; padding: 3px 11px; cursor: pointer;
+      align-items: center; justify-content: center; gap: 3px; line-height: 1.3;
     }
+    .expand-toggle:active { background: var(--purple-light); color: var(--purple); border-color: rgba(107, 92, 231, 0.25); }
     .drawer-body { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
 
     .date-bar { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; scrollbar-width: none; }
@@ -872,6 +875,14 @@
     }
 
 
+    .sub-pill-toggle {
+      display: inline-flex; align-items: center; gap: 3px;
+      margin-top: 7px; padding: 2px 8px; border-radius: 999px;
+      border: 1px solid #dde3ee; background: rgba(255, 255, 255, 0.88);
+      color: var(--text-sec); font-size: 10px; font-weight: 700; cursor: pointer;
+    }
+    .sub-pill-toggle:active { background: var(--purple-light); color: var(--purple); border-color: rgba(107, 92, 231, 0.25); }
+
     /* ========== v14 SCROLLABLE SEASON BRAWLER & MAP PANELS ========== */
     .seg-switch {
       display: inline-flex;
@@ -1227,55 +1238,37 @@
         </div>
 </div>
 
-      <!-- 本季主力英雄（可展开/收起 + 上下滑动 + 出场次数/胜率切换 + 出场地图统计） -->
+      <!-- 本季主力英雄（支持上下滑动 + 出场次数/胜率切换 + 单个英雄出场地图可展开/收起） -->
       <div class="w-card">
-        <div class="card-hd" style="margin-bottom:6px;">
+        <div class="card-hd">
           <div class="card-title">本季主力英雄 <span id="seasonBrawlerCountBadge" class="card-badge">0 位</span></div>
           <div class="seg-switch">
             <button type="button" id="btnBrawlerSortCount" class="seg-btn active" onclick="setSeasonBrawlerSort('count')">按出场次数</button>
             <button type="button" id="btnBrawlerSortWr" class="seg-btn" onclick="setSeasonBrawlerSort('winRate')">按胜率</button>
           </div>
         </div>
-        <div id="seasonBrawlersPreview" style="font-size:12px; color:var(--text-sec); padding:2px 0 6px;">点击下方「展开」查看全部英雄与出场地图统计</div>
-        <div id="seasonBrawlersDrawer" class="hidden" style="margin-top:6px;">
-          <div id="seasonBrawlersGrid" class="scroll-panel"></div>
-        </div>
-        <button class="expand-toggle" type="button" onclick="toggleSeasonSection('brawlers')">
-          <span id="expLabelBrawlers">展开</span> <span id="expArrowBrawlers">∨</span>
-        </button>
+        <div id="seasonBrawlersGrid" class="scroll-panel"></div>
       </div>
 
-      <!-- 本季排位搭子（可展开/收起） -->
+      <!-- 本季排位搭子（排名徽章 + 彩色胜率胶囊） -->
       <div class="w-card">
-        <div class="card-hd" style="margin-bottom:6px;">
-          <div class="card-title">本季排位搭子 <span id="seasonMateCountBadge" class="card-badge">0 人</span></div>
+        <div class="card-hd">
+          <div class="card-title">本季排位搭子</div>
           <span style="font-size:11px; color:var(--text-muted);">同队并肩作战</span>
         </div>
-        <div id="seasonMatesPreview" style="font-size:12px; color:var(--text-sec); padding:2px 0 6px;">点击下方「展开」查看排位搭子胜率排行</div>
-        <div id="seasonMatesDrawer" class="hidden" style="margin-top:6px;">
-          <div id="seasonMatesList" class="mate-list"></div>
-        </div>
-        <button class="expand-toggle" type="button" onclick="toggleSeasonSection('mates')">
-          <span id="expLabelMates">展开</span> <span id="expArrowMates">∨</span>
-        </button>
+        <div id="seasonMatesList" class="mate-list"></div>
       </div>
 
-      <!-- 本季地图表现（可展开/收起 + 胜率>50% / 胜率<=50% 互斥筛选 + 地图头像 + 常用英雄） -->
+      <!-- 本季地图表现（支持上下滑动 + >50% / <=50% 互斥筛选 + 地图头像 + 常用英雄可展开/收起） -->
       <div class="w-card">
-        <div class="card-hd" style="margin-bottom:6px;">
+        <div class="card-hd">
           <div class="card-title">本季地图表现 <span id="seasonMapCountBadge" class="card-badge">0 张</span></div>
           <div class="seg-switch">
             <button type="button" id="btnMapFilterHigh" class="seg-btn active" onclick="setSeasonMapFilter('high')">&gt;50% 胜率</button>
             <button type="button" id="btnMapFilterLow" class="seg-btn" onclick="setSeasonMapFilter('low')">&le;50% 胜率</button>
           </div>
         </div>
-        <div id="seasonMapsPreview" style="font-size:12px; color:var(--text-sec); padding:2px 0 6px;">点击下方「展开」查看地图头像与常用英雄</div>
-        <div id="seasonMapsDrawer" class="hidden" style="margin-top:6px;">
-          <div id="seasonMapsGrid" class="scroll-panel"></div>
-        </div>
-        <button class="expand-toggle" type="button" onclick="toggleSeasonSection('maps')">
-          <span id="expLabelMaps">展开</span> <span id="expArrowMaps">∨</span>
-        </button>
+        <div id="seasonMapsGrid" class="scroll-panel"></div>
       </div>
 
       <!-- 官方赛季历届归档日志 -->
@@ -2237,29 +2230,82 @@
       }).join('');
     }
 
-    const seasonExpanded = { brawlers: false, mates: false, maps: false };
+    const expandedBrawlerMaps = new Set();
+    const expandedMapBrawlers = new Set();
 
-    function toggleSeasonSection(sec) {
-      seasonExpanded[sec] = !seasonExpanded[sec];
-      const mapIds = {
-        brawlers: { drawer: 'seasonBrawlersDrawer', preview: 'seasonBrawlersPreview', lbl: 'expLabelBrawlers', arr: 'expArrowBrawlers' },
-        mates:    { drawer: 'seasonMatesDrawer',    preview: 'seasonMatesPreview',    lbl: 'expLabelMates',    arr: 'expArrowMates' },
-        maps:     { drawer: 'seasonMapsDrawer',     preview: 'seasonMapsPreview',     lbl: 'expLabelMaps',     arr: 'expArrowMaps' },
-      };
-      const cfg = mapIds[sec];
-      if (!cfg) return;
-      const open = seasonExpanded[sec];
-      document.getElementById(cfg.drawer)?.classList.toggle('hidden', !open);
-      document.getElementById(cfg.preview)?.classList.toggle('hidden', open);
-      if (document.getElementById(cfg.lbl)) document.getElementById(cfg.lbl).textContent = open ? '收起' : '展开';
-      if (document.getElementById(cfg.arr)) document.getElementById(cfg.arr).textContent = open ? '∧' : '∨';
+    function toggleBrawlerMapList(key) {
+      if (expandedBrawlerMaps.has(key)) expandedBrawlerMaps.delete(key);
+      else expandedBrawlerMaps.add(key);
+      if (dashData?.currentSeason) renderSeasonBrawlersPanel(dashData.currentSeason);
+    }
+
+    function toggleMapBrawlerList(key) {
+      if (expandedMapBrawlers.has(key)) expandedMapBrawlers.delete(key);
+      else expandedMapBrawlers.add(key);
+      if (dashData?.currentSeason) renderSeasonMapsPanel(dashData.currentSeason);
+    }
+
+    function renderSeasonBrawlersPanel(cs) {
+      const bGrid = document.getElementById('seasonBrawlersGrid');
+      const badgeEl = document.getElementById('seasonBrawlerCountBadge');
+      if (!bGrid) return;
+      const rawList = [...(cs.allBrawlers || cs.topBrawlers || [])];
+      if (badgeEl) badgeEl.textContent = `${rawList.length} 位`;
+
+      if (!rawList.length) {
+        bGrid.innerHTML = '<div style="text-align:center; color:var(--text-muted); font-size:12px; padding:18px;">本季暂无排位英雄记录</div>';
+        return;
+      }
+
+      rawList.sort((a, b) => {
+        if (seasonBrawlerSortMode === 'winRate') {
+          return (b.winRate - a.winRate) || (b.seriesCount - a.seriesCount) || (b.wins - a.wins);
+        }
+        return (b.seriesCount - a.seriesCount) || (b.winRate - a.winRate) || (b.wins - a.wins);
+      });
+
+      bGrid.innerHTML = rawList.map((b, i) => {
+        const barColor = b.winRate >= 55 ? '#10965e' : (b.winRate >= 45 ? '#f59e0b' : '#e11d48');
+        const bId = resolveBrawlerId(b.name, b.id);
+        const bKey = String(b.name || bId);
+        const isOpen = expandedBrawlerMaps.has(bKey);
+        const maps = Array.isArray(b.maps) ? b.maps : [];
+        const mapsSectionHtml = maps.length
+          ? `<div>
+              <button type="button" class="sub-pill-toggle" onclick="toggleBrawlerMapList('${esc(bKey)}')">
+                ${isOpen ? '收起地图 ▴' : `出场地图 (${maps.length}) ▾`}
+              </button>
+              ${isOpen ? `<div class="sb-map-tags">
+                ${maps.map((mp) => {
+                  const wrCls = mp.winRate >= 50 ? 'wr-pos' : 'wr-neg';
+                  return `<span class="sb-map-chip">${esc(mp.map)} · ${mp.seriesCount}局 <span class="${wrCls}">${mp.winRate}%</span></span>`;
+                }).join('')}
+              </div>` : ''}
+            </div>`
+          : '';
+
+        return `
+          <div class="sb-detail-card ${i === 0 ? 'top1' : ''}">
+            <div class="sb-main-row">
+              <img src="https://cdn.brawlify.com/brawlers/borderless/${bId}.png" alt="" onerror="this.style.visibility='hidden';" />
+              <div class="rb-info">
+                <div class="rb-top">
+                  <span class="rb-name">${esc(trB(b.name))}</span>
+                  <span class="rb-wr" style="color:${barColor};">${b.winRate}%</span>
+                </div>
+                <div class="rb-sub">出场 ${b.seriesCount} 局（${b.wins}胜 ${b.losses}负）${b.mvp ? ` · MVP ${b.mvp}` : ''}</div>
+                <div class="wr-bar"><div class="wr-bar-fill" style="width:${Math.max(8, b.winRate)}%; background:${barColor};"></div></div>
+              </div>
+            </div>
+            ${mapsSectionHtml}
+          </div>`;
+      }).join('');
     }
 
     function renderSeasonMapsPanel(cs) {
       ensureMapMetaLoaded();
       const mGrid = document.getElementById('seasonMapsGrid');
       const badgeEl = document.getElementById('seasonMapCountBadge');
-      const prevEl = document.getElementById('seasonMapsPreview');
       if (!mGrid) return;
 
       let baseMaps = Array.isArray(cs.allMaps) && cs.allMaps.length
@@ -2274,7 +2320,6 @@
         return true;
       });
 
-      // 严格按 >50% 与 <=50% 互斥分组
       let allMaps = [];
       if (seasonMapFilterMode === 'high') {
         allMaps = baseMaps
@@ -2287,14 +2332,6 @@
       }
 
       if (badgeEl) badgeEl.textContent = `${allMaps.length} 张`;
-      if (prevEl) {
-        if (!allMaps.length) {
-          prevEl.textContent = seasonMapFilterMode === 'high' ? '本季暂无胜率 >50% 的地图' : '本季暂无胜率 ≤50% 的地图';
-        } else {
-          const names = allMaps.slice(0, 3).map((x) => `${x.map}(${x.winRate}%)`).join(' · ');
-          prevEl.textContent = `${names}${allMaps.length > 3 ? ` 等共 ${allMaps.length} 张` : ''} · 点下方展开查看详情`;
-        }
-      }
 
       if (!allMaps.length) {
         mGrid.innerHTML = `<div style="text-align:center; color:var(--text-muted); font-size:12px; padding:18px;">${seasonMapFilterMode === 'high' ? '本季暂无胜率 >50% 的地图' : '本季暂无胜率 ≤50% 的地图'}</div>`;
@@ -2306,22 +2343,28 @@
         const wrColor = isHigh ? 'var(--win-num)' : 'var(--loss-num)';
         const imgUrl = getMapImageUrl(m.map);
         const modeLabel = trM(m.mode);
+        const mKey = m.key || `${m.mode}|${m.map}`;
+        const isOpen = expandedMapBrawlers.has(mKey);
         const avatarHtml = imgUrl
           ? `<img class="smap-avatar" src="${esc(imgUrl)}" alt="" data-fallback="${esc(modeLabel.slice(0, 2))}" onerror="var d=document.createElement('div');d.className='smap-avatar-fallback';d.textContent=this.getAttribute('data-fallback')||'图';this.replaceWith(d);" />`
           : `<div class="smap-avatar-fallback">${esc(modeLabel.slice(0, 2))}</div>`;
 
         const usedBrawlers = Array.isArray(m.topBrawlers) ? m.topBrawlers.slice(0, 4) : [];
-        const brawlersHtml = usedBrawlers.length
-          ? `<div class="smap-brawlers-row">
-              <span style="font-size:10px; color:var(--text-muted); font-weight:700;">常用：</span>
-              ${usedBrawlers.map((ub) => {
-                const ubId = resolveBrawlerId(ub.name, ub.id);
-                return `<span class="smap-brawler-pill">
-                  <img src="https://cdn.brawlify.com/brawlers/borderless/${ubId}.png" alt="" onerror="this.style.visibility='hidden';" />
-                  <span>${esc(trB(ub.name))}</span>
-                  <span style="color:var(--text-muted); font-size:10px;">${ub.seriesCount}局</span>
-                </span>`;
-              }).join('')}
+        const brawlersSectionHtml = usedBrawlers.length
+          ? `<div>
+              <button type="button" class="sub-pill-toggle" onclick="toggleMapBrawlerList('${esc(mKey)}')">
+                ${isOpen ? '收起常用英雄 ▴' : `常用英雄 (${usedBrawlers.length}) ▾`}
+              </button>
+              ${isOpen ? `<div class="smap-brawlers-row">
+                ${usedBrawlers.map((ub) => {
+                  const ubId = resolveBrawlerId(ub.name, ub.id);
+                  return `<span class="smap-brawler-pill">
+                    <img src="https://cdn.brawlify.com/brawlers/borderless/${ubId}.png" alt="" onerror="this.style.visibility='hidden';" />
+                    <span>${esc(trB(ub.name))}</span>
+                    <span style="color:var(--text-muted); font-size:10px;">${ub.seriesCount}局</span>
+                  </span>`;
+                }).join('')}
+              </div>` : ''}
             </div>`
           : '';
 
@@ -2337,7 +2380,7 @@
                 <div style="font-size:11px; color:var(--text-sec);">${esc(modeLabel)} · 共 ${m.seriesCount || (m.wins + m.losses)} 局（${m.wins}胜 ${m.losses}负）</div>
               </div>
             </div>
-            ${brawlersHtml}
+            ${brawlersSectionHtml}
           </div>`;
       }).join('');
     }
@@ -2400,26 +2443,9 @@
       // 渲染本季主力英雄（动态滚动 + 排序切换 + 出场地图统计）
       renderSeasonBrawlersPanel(cs);
 
-      // 主力英雄收起态摘要
-      const rawBrawlers = cs.allBrawlers || cs.topBrawlers || [];
-      const bPrevEl = document.getElementById('seasonBrawlersPreview');
-      if (bPrevEl) {
-        bPrevEl.textContent = rawBrawlers.length
-          ? `${rawBrawlers.slice(0, 3).map((b) => `${trB(b.name)}(${b.seriesCount}局·${b.winRate}%)`).join(' · ')}${rawBrawlers.length > 3 ? ` 等共 ${rawBrawlers.length} 位` : ''} · 点下方展开`
-          : '本季暂无排位英雄记录';
-      }
-
       // 排位搭子（排名徽章 + 彩色胶囊）
       const matesEl = document.getElementById('seasonMatesList');
       const mates = cs.topTeammates || [];
-      if (document.getElementById('seasonMateCountBadge')) {
-        document.getElementById('seasonMateCountBadge').textContent = `${mates.length} 人`;
-      }
-      if (document.getElementById('seasonMatesPreview')) {
-        document.getElementById('seasonMatesPreview').textContent = mates.length
-          ? `${mates.slice(0, 2).map((m) => `${m.name}(${m.seriesCount}局·${m.winRate}%)`).join(' · ')}${mates.length > 2 ? ` 等共 ${mates.length} 位` : ''} · 点下方展开`
-          : '本季以单排为主，和好友开黑会自动上榜';
-      }
       matesEl.innerHTML = mates.length
         ? mates.slice(0, 5).map((m, i) => `
             <div class="mate-row">
