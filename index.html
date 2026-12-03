@@ -871,6 +871,162 @@
       border-radius: 999px;
     }
 
+
+    /* ========== v14 SCROLLABLE SEASON BRAWLER & MAP PANELS ========== */
+    .seg-switch {
+      display: inline-flex;
+      background: #eef1f6;
+      padding: 2.5px;
+      border-radius: 999px;
+      gap: 2px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sec);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .seg-btn.active {
+      background: #ffffff;
+      color: var(--purple);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.10);
+    }
+    .scroll-panel {
+      max-height: 365px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      padding-right: 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .scroll-panel::-webkit-scrollbar { width: 4px; }
+    .scroll-panel::-webkit-scrollbar-thumb { background: #d5dce8; border-radius: 999px; }
+
+    .sb-detail-card {
+      border-radius: 13px;
+      padding: 11px 12px;
+      background: linear-gradient(135deg, #fafbfe 0%, #f4f6fb 100%);
+      border: 1px solid #e8edf5;
+    }
+    .sb-detail-card.top1 {
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border-color: #fde68a;
+    }
+    .sb-main-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sb-main-row img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .sb-map-tags {
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px dashed #e5eaf3;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .sb-map-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2.5px 8px;
+      border-radius: 7px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      color: var(--text-sec);
+    }
+    .sb-map-chip .wr-pos { color: var(--win-num); font-weight: 800; }
+    .sb-map-chip .wr-neg { color: var(--loss-num); font-weight: 800; }
+
+    /* Rich Map Cards with Map Image Avatar & Top Brawlers Below */
+    .smap-detail-card {
+      border-radius: 13px;
+      padding: 11px 12px;
+      border: 1px solid #e6ebf4;
+      background: #ffffff;
+    }
+    .smap-detail-card.high {
+      background: linear-gradient(100deg, rgba(16, 150, 94, 0.11) 0%, rgba(250, 252, 251, 0.96) 55%, #ffffff 100%);
+      border-color: rgba(16, 150, 94, 0.24);
+    }
+    .smap-detail-card.low {
+      background: linear-gradient(100deg, rgba(225, 29, 72, 0.10) 0%, rgba(253, 250, 251, 0.96) 55%, #ffffff 100%);
+      border-color: rgba(225, 29, 72, 0.22);
+    }
+    .smap-top-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .smap-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #1e293b;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      flex-shrink: 0;
+    }
+    .smap-avatar-fallback {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #3b2663, #6b5ce7);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+    .smap-brawlers-row {
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px dashed rgba(148, 163, 184, 0.28);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .smap-brawler-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #e2e8f0;
+      border-radius: 999px;
+      padding: 2px 8px 2px 3px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .smap-brawler-pill img {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      object-fit: contain;
+      background: #f1f5f9;
+    }
+
   </style>
 </head>
 <body>
@@ -1071,13 +1227,16 @@
         </div>
 </div>
 
-      <!-- 视觉重构：本季主力英雄（带头像 + 彩色胜率进度条） -->
+      <!-- 本季主力英雄（支持上下滑动 + 出场次数/胜率切换 + 出场地图统计） -->
       <div class="w-card">
         <div class="card-hd">
-          <div class="card-title">本季主力英雄</div>
-          <span style="font-size:11px; color:var(--text-muted);">按出场局数排序</span>
+          <div class="card-title">本季主力英雄 <span id="seasonBrawlerCountBadge" class="card-badge">0 位</span></div>
+          <div class="seg-switch">
+            <button type="button" id="btnBrawlerSortCount" class="seg-btn active" onclick="setSeasonBrawlerSort('count')">按出场次数</button>
+            <button type="button" id="btnBrawlerSortWr" class="seg-btn" onclick="setSeasonBrawlerSort('winRate')">按胜率</button>
+          </div>
         </div>
-        <div id="seasonBrawlersGrid" class="rich-brawler-grid"></div>
+        <div id="seasonBrawlersGrid" class="scroll-panel"></div>
       </div>
 
       <!-- 视觉重构：本季排位搭子（排名徽章 + 彩色胜率胶囊） -->
@@ -1089,13 +1248,16 @@
         <div id="seasonMatesList" class="mate-list"></div>
       </div>
 
-      <!-- 视觉重构 + 严格互斥：胜率神图 vs 克星图 -->
+      <!-- 本季地图表现（支持上下滑动 + 胜率高/胜率低切换 + 地图头像 + 常用英雄展示） -->
       <div class="w-card">
         <div class="card-hd">
-          <div class="card-title">本季地图表现</div>
-          <span style="font-size:11px; color:var(--text-muted);">神图 ≥50% · 克星图有败场</span>
+          <div class="card-title">本季地图表现 <span id="seasonMapCountBadge" class="card-badge">0 张</span></div>
+          <div class="seg-switch">
+            <button type="button" id="btnMapFilterHigh" class="seg-btn active" onclick="setSeasonMapFilter('high')">胜率高</button>
+            <button type="button" id="btnMapFilterLow" class="seg-btn" onclick="setSeasonMapFilter('low')">胜率低</button>
+          </div>
         </div>
-        <div id="seasonMapsGrid" class="map-grid"></div>
+        <div id="seasonMapsGrid" class="scroll-panel"></div>
       </div>
 
       <!-- 官方赛季历届归档日志 -->
@@ -1914,6 +2076,175 @@
       };
     }
 
+
+    let seasonBrawlerSortMode = 'count'; // 'count' | 'winRate'
+    let seasonMapFilterMode = 'high';    // 'high' | 'low'
+    const MAP_IMAGE_CACHE = {};
+    let mapMetaFetched = false;
+
+    async function ensureMapMetaLoaded() {
+      if (mapMetaFetched) return;
+      mapMetaFetched = true;
+      try {
+        const resp = await fetch('https://api.brawlapi.com/v1/maps');
+        if (!resp.ok) return;
+        const json = await resp.json();
+        const list = Array.isArray(json.list) ? json.list : [];
+        for (const item of list) {
+          if (item && item.name && item.imageUrl) {
+            MAP_IMAGE_CACHE[String(item.name).toLowerCase().trim()] = item.imageUrl;
+          }
+        }
+        if (dashData?.currentSeason && currentTab === 'season') {
+          renderSeasonMapsPanel(dashData.currentSeason);
+        }
+      } catch (_) {}
+    }
+
+    function getMapImageUrl(mapName) {
+      const key = String(mapName || '').toLowerCase().trim();
+      return MAP_IMAGE_CACHE[key] || '';
+    }
+
+    function setSeasonBrawlerSort(mode) {
+      seasonBrawlerSortMode = mode;
+      document.getElementById('btnBrawlerSortCount')?.classList.toggle('active', mode === 'count');
+      document.getElementById('btnBrawlerSortWr')?.classList.toggle('active', mode === 'winRate');
+      if (dashData?.currentSeason) renderSeasonBrawlersPanel(dashData.currentSeason);
+    }
+
+    function setSeasonMapFilter(mode) {
+      seasonMapFilterMode = mode;
+      document.getElementById('btnMapFilterHigh')?.classList.toggle('active', mode === 'high');
+      document.getElementById('btnMapFilterLow')?.classList.toggle('active', mode === 'low');
+      if (dashData?.currentSeason) renderSeasonMapsPanel(dashData.currentSeason);
+    }
+
+    function renderSeasonBrawlersPanel(cs) {
+      const bGrid = document.getElementById('seasonBrawlersGrid');
+      const badgeEl = document.getElementById('seasonBrawlerCountBadge');
+      if (!bGrid) return;
+      const rawList = [...(cs.allBrawlers || cs.topBrawlers || [])];
+      if (badgeEl) badgeEl.textContent = `${rawList.length} 位`;
+
+      if (!rawList.length) {
+        bGrid.innerHTML = '<div style="text-align:center; color:var(--text-muted); font-size:12px; padding:18px;">本季暂无排位英雄记录</div>';
+        return;
+      }
+
+      rawList.sort((a, b) => {
+        if (seasonBrawlerSortMode === 'winRate') {
+          // 按胜率降序；若胜率相同，按出场次数降序
+          return (b.winRate - a.winRate) || (b.seriesCount - a.seriesCount) || (b.wins - a.wins);
+        }
+        // 按出场次数降序；若出场次数相同，按胜率降序
+        return (b.seriesCount - a.seriesCount) || (b.winRate - a.winRate) || (b.wins - a.wins);
+      });
+
+      bGrid.innerHTML = rawList.map((b, i) => {
+        const barColor = b.winRate >= 55 ? '#10965e' : (b.winRate >= 45 ? '#f59e0b' : '#e11d48');
+        const bId = resolveBrawlerId(b.name, b.id);
+        const maps = Array.isArray(b.maps) ? b.maps : [];
+        const mapsHtml = maps.length
+          ? `<div class="sb-map-tags">
+              ${maps.map((mp) => {
+                const wrCls = mp.winRate >= 50 ? 'wr-pos' : 'wr-neg';
+                return `<span class="sb-map-chip">${esc(mp.map)} · ${mp.seriesCount}局 <span class="${wrCls}">${mp.winRate}%</span></span>`;
+              }).join('')}
+            </div>`
+          : '';
+
+        return `
+          <div class="sb-detail-card ${i === 0 ? 'top1' : ''}">
+            <div class="sb-main-row">
+              <img src="https://cdn.brawlify.com/brawlers/borderless/${bId}.png" alt="" onerror="this.style.visibility='hidden';" />
+              <div class="rb-info">
+                <div class="rb-top">
+                  <span class="rb-name">${esc(trB(b.name))}</span>
+                  <span class="rb-wr" style="color:${barColor};">${b.winRate}%</span>
+                </div>
+                <div class="rb-sub">出场 ${b.seriesCount} 局（${b.wins}胜 ${b.losses}负）${b.mvp ? ` · MVP ${b.mvp}` : ''}</div>
+                <div class="wr-bar"><div class="wr-bar-fill" style="width:${Math.max(8, b.winRate)}%; background:${barColor};"></div></div>
+              </div>
+            </div>
+            ${mapsHtml}
+          </div>`;
+      }).join('');
+    }
+
+    function renderSeasonMapsPanel(cs) {
+      ensureMapMetaLoaded();
+      const mGrid = document.getElementById('seasonMapsGrid');
+      const badgeEl = document.getElementById('seasonMapCountBadge');
+      if (!mGrid) return;
+
+      let allMaps = Array.isArray(cs.allMaps) && cs.allMaps.length
+        ? [...cs.allMaps]
+        : [...(cs.bestMaps || []), ...(cs.worstMaps || [])];
+
+      // 去重
+      const seen = new Set();
+      allMaps = allMaps.filter((m) => {
+        const k = m.key || `${m.mode}|${m.map}`;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+
+      if (badgeEl) badgeEl.textContent = `${allMaps.length} 张`;
+
+      if (!allMaps.length) {
+        mGrid.innerHTML = '<div style="text-align:center; color:var(--text-muted); font-size:12px; padding:18px;">本季暂无排位地图记录</div>';
+        return;
+      }
+
+      if (seasonMapFilterMode === 'high') {
+        allMaps.sort((a, b) => (b.winRate - a.winRate) || (b.seriesCount - a.seriesCount) || (b.wins - a.wins));
+      } else {
+        allMaps.sort((a, b) => (a.winRate - b.winRate) || (b.seriesCount - a.seriesCount) || (b.losses - a.losses));
+      }
+
+      mGrid.innerHTML = allMaps.map((m) => {
+        const isHigh = m.winRate >= 50;
+        const wrColor = isHigh ? 'var(--win-num)' : 'var(--loss-num)';
+        const imgUrl = getMapImageUrl(m.map);
+        const modeLabel = trM(m.mode);
+        const avatarHtml = imgUrl
+          ? `<img class="smap-avatar" src="${esc(imgUrl)}" alt="" onerror="this.outerHTML='<div class=\'smap-avatar-fallback\'>${esc(modeLabel.slice(0, 2))}</div>';" />`
+          : `<div class="smap-avatar-fallback">${esc(modeLabel.slice(0, 2))}</div>`;
+
+        const usedBrawlers = Array.isArray(m.topBrawlers) ? m.topBrawlers.slice(0, 4) : [];
+        const brawlersHtml = usedBrawlers.length
+          ? `<div class="smap-brawlers-row">
+              <span style="font-size:10px; color:var(--text-muted); font-weight:700;">常用：</span>
+              ${usedBrawlers.map((ub) => {
+                const ubId = resolveBrawlerId(ub.name, ub.id);
+                return `<span class="smap-brawler-pill">
+                  <img src="https://cdn.brawlify.com/brawlers/borderless/${ubId}.png" alt="" onerror="this.style.visibility='hidden';" />
+                  <span>${esc(trB(ub.name))}</span>
+                  <span style="color:var(--text-muted); font-size:10px;">${ub.seriesCount}局</span>
+                </span>`;
+              }).join('')}
+            </div>`
+          : '';
+
+        return `
+          <div class="smap-detail-card ${isHigh ? 'high' : 'low'}">
+            <div class="smap-top-row">
+              ${avatarHtml}
+              <div style="flex:1; min-width:0;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:2px;">
+                  <span style="font-size:13px; font-weight:900; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(m.map)}</span>
+                  <strong style="font-size:14px; color:${wrColor}; flex-shrink:0;">${m.winRate}%</strong>
+                </div>
+                <div style="font-size:11px; color:var(--text-sec);">${esc(modeLabel)} · 共 ${m.seriesCount || (m.wins + m.losses)} 局（${m.wins}胜 ${m.losses}负）</div>
+              </div>
+            </div>
+            ${brawlersHtml}
+          </div>`;
+      }).join('');
+    }
+
     function renderSeasonTab(cs, reports, p) {
       document.getElementById('sBannerNum').textContent = `官方第 ${cs.seasonNum || 51} 赛季`;
       document.getElementById('sBannerTitle').textContent = cs.shortTitle || cs.seasonKey;
@@ -1969,26 +2300,8 @@
         <div><div class="kpi-lbl">胜率</div><div class="kpi-val ${cs.winRate >= 50 ? 'green' : 'red'}">${cs.total ? cs.winRate + '%' : '--'}</div></div>
       `;
 
-      // 主力英雄（带头像 + 胜率进度条）
-      const bGrid = document.getElementById('seasonBrawlersGrid');
-      const brawlers = cs.topBrawlers || [];
-      bGrid.innerHTML = brawlers.length
-        ? brawlers.slice(0, 6).map((b, i) => {
-            const barColor = b.winRate >= 55 ? '#10965e' : (b.winRate >= 45 ? '#f59e0b' : '#e11d48');
-            return `
-              <div class="rich-brawler-card ${i === 0 ? 'top1' : ''}">
-                <img src="https://cdn.brawlify.com/brawlers/borderless/${b.id || 16000000}.png" alt="" onerror="this.style.visibility='hidden';" />
-                <div class="rb-info">
-                  <div class="rb-top">
-                    <span class="rb-name">${esc(trB(b.name))}</span>
-                    <span class="rb-wr" style="color:${barColor};">${b.winRate}%</span>
-                  </div>
-                  <div class="rb-sub">${b.seriesCount}局 (${b.wins}胜${b.losses}负)${b.mvp ? ` · MVP ${b.mvp}` : ''}</div>
-                  <div class="wr-bar"><div class="wr-bar-fill" style="width:${Math.max(8, b.winRate)}%; background:${barColor};"></div></div>
-                </div>
-              </div>`;
-          }).join('')
-        : '<div style="grid-column:1/-1; text-align:center; color:var(--text-muted); font-size:12px; padding:14px;">本季暂无排位英雄记录</div>';
+      // 渲染本季主力英雄（动态滚动 + 排序切换 + 出场地图统计）
+      renderSeasonBrawlersPanel(cs);
 
       // 排位搭子（排名徽章 + 彩色胶囊）
       const matesEl = document.getElementById('seasonMatesList');
@@ -2006,33 +2319,8 @@
           `).join('')
         : '<div style="text-align:center; color:var(--text-muted); font-size:12px; padding:14px;">本季以单排为主，和好友开黑会自动上榜</div>';
 
-      // 神图 vs 克星图（严格互斥 + 绿/红渐变卡）
-      const bestHtml = (cs.bestMaps || []).length
-        ? cs.bestMaps.slice(0, 3).map((m) => `
-            <div class="map-pill-card best">
-              <div style="min-width:0;">
-                <div style="font-size:12px; font-weight:800; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(m.map)}</div>
-                <div style="font-size:10px; color:#5c6577;">${esc(trM(m.mode))} · ${m.wins}胜${m.losses}负</div>
-              </div>
-              <strong style="font-size:13px; color:var(--win-num); flex-shrink:0;">${m.winRate}%</strong>
-            </div>`).join('')
-        : '<div class="map-empty">样本累计中</div>';
-
-      const worstHtml = (cs.worstMaps || []).length
-        ? cs.worstMaps.slice(0, 3).map((m) => `
-            <div class="map-pill-card worst">
-              <div style="min-width:0;">
-                <div style="font-size:12px; font-weight:800; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(m.map)}</div>
-                <div style="font-size:10px; color:#5c6577;">${esc(trM(m.mode))} · ${m.wins}胜${m.losses}负</div>
-              </div>
-              <strong style="font-size:13px; color:var(--loss-num); flex-shrink:0;">${m.winRate}%</strong>
-            </div>`).join('')
-        : '<div class="map-empty">本季暂无克星图 🎉</div>';
-
-      document.getElementById('seasonMapsGrid').innerHTML = `
-        <div><div class="map-col-title" style="color:var(--win-num);">🔥 胜率神图</div>${bestHtml}</div>
-        <div><div class="map-col-title" style="color:var(--loss-num);">⚠️ 克星地图</div>${worstHtml}</div>
-      `;
+      // 渲染本季地图表现（动态滚动 + 胜率高低切换 + 地图头像 + 常用英雄）
+      renderSeasonMapsPanel(cs);
 
       // 官方赛季归档列表
       document.getElementById('seasonReportsList').innerHTML = reports.length
@@ -3138,17 +3426,17 @@
             { label: '11-30 23:10', elo: 6208 }, { label: '12-01 20:40', elo: 5980 }, { label: '12-02 03:00', elo: 5854 },
           ],
           topBrawlers: [
-            { id: 16000027, name: 'EMZ', seriesCount: 2, wins: 2, losses: 0, mvp: 1, winRate: 100 },
-            { id: 16000072, name: 'PEARL', seriesCount: 2, wins: 2, losses: 0, mvp: 0, winRate: 100 },
-            { id: 16000095, name: 'MINA', seriesCount: 2, wins: 0, losses: 2, mvp: 0, winRate: 0 },
-            { id: 16000039, name: 'COLETTE', seriesCount: 1, wins: 1, losses: 0, mvp: 0, winRate: 100 },
+            { id: 16000030, name: 'EMZ', seriesCount: 3, wins: 2, losses: 1, mvp: 1, winRate: 66.7, maps: [{ map: 'Ring of Fire', mode: 'hotZone', seriesCount: 2, wins: 2, losses: 0, winRate: 100 }, { map: 'Hot Potato', mode: 'heist', seriesCount: 1, wins: 0, losses: 1, winRate: 0 }] },
+            { id: 16000072, name: 'PEARL', seriesCount: 3, wins: 2, losses: 1, mvp: 0, winRate: 66.7, maps: [{ map: 'Hot Potato', mode: 'heist', seriesCount: 2, wins: 2, losses: 0, winRate: 100 }, { map: 'Safe Zone', mode: 'heist', seriesCount: 1, wins: 0, losses: 1, winRate: 0 }] },
+            { id: 16000014, name: 'BO', seriesCount: 3, wins: 3, losses: 0, mvp: 1, winRate: 100, maps: [{ map: 'Ring of Fire', mode: 'hotZone', seriesCount: 3, wins: 3, losses: 0, winRate: 100 }] },
+            { id: 16000097, name: 'MINA', seriesCount: 3, wins: 1, losses: 2, mvp: 0, winRate: 33.3, maps: [{ map: 'Shooting Star', mode: 'bounty', seriesCount: 2, wins: 0, losses: 2, winRate: 0 }, { map: 'Flaring Phoenix', mode: 'knockout', seriesCount: 1, wins: 1, losses: 0, winRate: 100 }] },
           ],
           topTeammates: [
             { name: '饺子就酒', seriesCount: 3, wins: 2, losses: 1, winRate: 66.7 },
             { name: '万金', seriesCount: 1, wins: 1, losses: 0, winRate: 100 },
           ],
-          bestMaps: [{ mode: 'hotZone', map: 'Ring of Fire', wins: 3, losses: 0, winRate: 100 }],
-          worstMaps: [{ mode: 'heist', map: 'Safe Zone', wins: 0, losses: 2, winRate: 0 }],
+          bestMaps: [{ mode: 'hotZone', map: 'Ring of Fire', seriesCount: 3, wins: 3, losses: 0, winRate: 100, topBrawlers: [{ name: 'BO', id: 16000014, seriesCount: 2 }, { name: 'EMZ', id: 16000030, seriesCount: 1 }] }],
+          worstMaps: [{ mode: 'bounty', map: 'Shooting Star', seriesCount: 2, wins: 0, losses: 2, winRate: 0, topBrawlers: [{ name: 'MINA', id: 16000097, seriesCount: 2 }] }],
         },
         seasonReports: [
           { season_key: 'S50', raw_season_key: 'S50', season_title: '第 50 赛季 (10/15 – 11/19)', start_date: '2026-10-15', end_date: '2026-11-19', peak_rank_name: 'LEGENDARY I', peak_elo: 6450, total_matches: 52, wins: 31, losses: 21, win_rate: 59.6, notes: '上赛季顺利摸到传奇！' },
