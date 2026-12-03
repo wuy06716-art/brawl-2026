@@ -876,13 +876,22 @@ function aggregateBySeries(seriesList) {
 
     if (s.brawler_name) {
       if (!brawlerMap[s.brawler_name]) {
-        brawlerMap[s.brawler_name] = { name: s.brawler_name, id: s.brawler_id, seriesCount: 0, wins: 0, losses: 0, mvp: 0 };
+        brawlerMap[s.brawler_name] = { name: s.brawler_name, id: s.brawler_id, seriesCount: 0, wins: 0, losses: 0, mvp: 0, _maps: {} };
       }
       if (!brawlerMap[s.brawler_name].id && s.brawler_id) brawlerMap[s.brawler_name].id = s.brawler_id;
       brawlerMap[s.brawler_name].seriesCount++;
       if (isWin) brawlerMap[s.brawler_name].wins++;
       if (isLoss) brawlerMap[s.brawler_name].losses++;
       if (s.is_star_player) brawlerMap[s.brawler_name].mvp++;
+      if (s.map) {
+        const mKey = `${s.mode || 'unknown'}|${s.map}`;
+        if (!brawlerMap[s.brawler_name]._maps[mKey]) {
+          brawlerMap[s.brawler_name]._maps[mKey] = { map: s.map, mode: s.mode || 'unknown', seriesCount: 0, wins: 0, losses: 0 };
+        }
+        brawlerMap[s.brawler_name]._maps[mKey].seriesCount++;
+        if (isWin) brawlerMap[s.brawler_name]._maps[mKey].wins++;
+        if (isLoss) brawlerMap[s.brawler_name]._maps[mKey].losses++;
+      }
     }
 
     if (Array.isArray(s.teammates)) {
@@ -898,10 +907,19 @@ function aggregateBySeries(seriesList) {
 
     if (s.map) {
       const key = `${s.mode || 'unknown'}|${s.map}`;
-      if (!mapMap[key]) mapMap[key] = { key, mode: s.mode || 'unknown', map: s.map, seriesCount: 0, wins: 0, losses: 0 };
+      if (!mapMap[key]) mapMap[key] = { key, mode: s.mode || 'unknown', map: s.map, seriesCount: 0, wins: 0, losses: 0, _brawlers: {} };
       mapMap[key].seriesCount++;
       if (isWin) mapMap[key].wins++;
       if (isLoss) mapMap[key].losses++;
+      if (s.brawler_name) {
+        if (!mapMap[key]._brawlers[s.brawler_name]) {
+          mapMap[key]._brawlers[s.brawler_name] = { name: s.brawler_name, id: s.brawler_id, seriesCount: 0, wins: 0, losses: 0 };
+        }
+        if (!mapMap[key]._brawlers[s.brawler_name].id && s.brawler_id) mapMap[key]._brawlers[s.brawler_name].id = s.brawler_id;
+        mapMap[key]._brawlers[s.brawler_name].seriesCount++;
+        if (isWin) mapMap[key]._brawlers[s.brawler_name].wins++;
+        if (isLoss) mapMap[key]._brawlers[s.brawler_name].losses++;
+      }
     }
 
     const d = s.battle_date_cst;
@@ -916,32 +934,56 @@ function aggregateBySeries(seriesList) {
     }
   }
 
+  const calcRate = (w, l) => (w + l > 0 ? Number(((w / (w + l)) * 100).toFixed(1)) : 0);
   const withRate = (arr) =>
     arr.map((x) => ({
       ...x,
-      winRate: x.wins + x.losses > 0 ? Number(((x.wins / (x.wins + x.losses)) * 100).toFixed(1)) : 0,
+      winRate: calcRate(x.wins, x.losses),
     }));
 
-  const topBrawlers = withRate(Object.values(brawlerMap)).sort((a, b) => b.seriesCount - a.seriesCount || b.winRate - a.winRate);
+  const allBrawlers = Object.values(brawlerMap).map((b) => {
+    const mapsList = Object.values(b._maps || {})
+      .map((m) => ({ ...m, winRate: calcRate(m.wins, m.losses) }))
+      .sort((a, c) => c.seriesCount - a.seriesCount || c.winRate - a.winRate);
+    const { _maps, ...cleanB } = b;
+    return {
+      ...cleanB,
+      winRate: calcRate(b.wins, b.losses),
+      maps: mapsList,
+    };
+  }).sort((a, b) => b.seriesCount - a.seriesCount || b.winRate - a.winRate);
+
+  const topBrawlers = allBrawlers;
   const topTeammates = withRate(Object.values(mateMap)).sort((a, b) => b.seriesCount - a.seriesCount || b.winRate - a.winRate);
 
-  const mapArr = withRate(Object.values(mapMap));
+  const allMaps = Object.values(mapMap).map((m) => {
+    const brawlersList = Object.values(m._brawlers || {})
+      .map((b) => ({ ...b, winRate: calcRate(b.wins, b.losses) }))
+      .sort((a, c) => c.seriesCount - a.seriesCount || c.winRate - a.winRate);
+    const { _brawlers, ...cleanM } = m;
+    return {
+      ...cleanM,
+      winRate: calcRate(m.wins, m.losses),
+      topBrawlers: brawlersList,
+    };
+  });
+
   // 胜率神图：必须至少 1 胜且胜率 >= 50%，优先样本 >= 2 的地图
-  const winMaps = mapArr
+  const winMaps = allMaps
     .filter((m) => m.wins > 0 && m.winRate >= 50)
     .sort((a, b) => (b.seriesCount >= 2 ? 1 : 0) - (a.seriesCount >= 2 ? 1 : 0) || b.winRate - a.winRate || b.wins - a.wins);
   const bestMaps = winMaps.slice(0, 4);
   const bestKeys = new Set(bestMaps.map((m) => m.key));
 
-  // 克星图：严格排除已进神图的地图，且必须至少输过 1 局（优先胜率 < 50%，其次低胜率有败场的图）
-  const lossMaps = mapArr
+  // 克星图：严格排除已进神图的地图，且必须至少输过 1 局
+  const lossMaps = allMaps
     .filter((m) => m.losses > 0 && !bestKeys.has(m.key))
     .sort((a, b) => (a.winRate < 50 ? 0 : 1) - (b.winRate < 50 ? 0 : 1) || a.winRate - b.winRate || b.losses - a.losses);
   const worstMaps = lossMaps.slice(0, 4);
 
   const dailySummary = withRate(Object.values(dailyMap)).sort((a, b) => b.date.localeCompare(a.date));
 
-  return { topBrawlers, topTeammates, bestMaps, worstMaps, dailySummary };
+  return { topBrawlers, allBrawlers, topTeammates, bestMaps, worstMaps, allMaps, dailySummary };
 }
 
 // 统一将旧月度 season_reports（如 2026-12）转换为官方赛季（S51）并去重
@@ -1337,10 +1379,12 @@ async function handleDashboard(req, res) {
       peakRank: seasonPeakRank,
       netElo: seasonNetElo,
       eloTrend,
-      topBrawlers: curSeasonAgg.topBrawlers.slice(0, 6),
+      topBrawlers: curSeasonAgg.allBrawlers,
+      allBrawlers: curSeasonAgg.allBrawlers,
       topTeammates: curSeasonAgg.topTeammates.slice(0, 6),
       bestMaps: curSeasonAgg.bestMaps,
       worstMaps: curSeasonAgg.worstMaps,
+      allMaps: curSeasonAgg.allMaps,
       dailySummary: curSeasonAgg.dailySummary.slice(0, 14),
     },
     seasonReports: normalizeSeasonReports(rawSeasonReports),
