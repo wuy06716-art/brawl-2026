@@ -20,6 +20,21 @@ function getThirdThursdayUtc(year, month1Based) {
   return new Date(Date.UTC(year, month1Based - 1, thirdThuDate, 9, 0, 0));
 }
 
+// 按用户设定的结束时间锚点（周几 + 几点几分，北京时间），自动推算某年某月的对应赛季结束时间
+function getCustomMonthEndUtc(year, month1Based, anchorCst) {
+  const targetDow = anchorCst.getUTCDay();
+  const targetH = anchorCst.getUTCHours();
+  const targetMin = anchorCst.getUTCMinutes();
+  const baseThu = getThirdThursdayUtc(year, month1Based);
+  const baseCst = new Date(baseThu.getTime() + CST_OFFSET_MS);
+  const baseDow = baseCst.getUTCDay();
+  let diffDays = targetDow - baseDow;
+  if (diffDays > 3) diffDays -= 7;
+  if (diffDays < -3) diffDays += 7;
+  const resCstMs = Date.UTC(year, month1Based - 1, baseCst.getUTCDate() + diffDays, targetH, targetMin, 0);
+  return new Date(resCstMs - CST_OFFSET_MS);
+}
+
 function getRankedSeasonByDate(dateObj, customEndIso = null) {
   const dt = dateObj instanceof Date ? dateObj : new Date(dateObj);
   const cst = new Date(dt.getTime() + CST_OFFSET_MS);
@@ -36,24 +51,62 @@ function getRankedSeasonByDate(dateObj, customEndIso = null) {
   let ny = y, nm = m + 1;
   if (nm > 12) { nm = 1; ny += 1; }
   let endUtc = getThirdThursdayUtc(ny, nm);
+  let restEndUtc = new Date(endUtc.getTime() + 86400000);
+  let isRestPeriod = false;
+
   if (customEndIso) {
     const parsedCustom = new Date(customEndIso);
-    if (!isNaN(parsedCustom.getTime()) && parsedCustom.getTime() > startUtc.getTime()) {
-      endUtc = parsedCustom;
+    if (!isNaN(parsedCustom.getTime())) {
+      const customRestEnd = new Date(parsedCustom.getTime() + 86400000);
+      if (dt.getTime() < customRestEnd.getTime() && parsedCustom.getTime() > startUtc.getTime()) {
+        endUtc = parsedCustom;
+        restEndUtc = customRestEnd;
+      } else if (dt.getTime() >= customRestEnd.getTime()) {
+        const anchorCst = new Date(parsedCustom.getTime() + CST_OFFSET_MS);
+        let ay = anchorCst.getUTCFullYear();
+        let am = anchorCst.getUTCMonth() + 1;
+        let prevRestEnd = customRestEnd;
+        for (let step = 0; step < 36; step++) {
+          am += 1;
+          if (am > 12) { am = 1; ay += 1; }
+          const nextEnd = getCustomMonthEndUtc(ay, am, anchorCst);
+          const nextRestEnd = new Date(nextEnd.getTime() + 86400000);
+          if (dt.getTime() < nextRestEnd.getTime()) {
+            startUtc = prevRestEnd;
+            endUtc = nextEnd;
+            restEndUtc = nextRestEnd;
+            y = ay;
+            m = am - 1;
+            if (m < 1) { m = 12; y -= 1; }
+            break;
+          }
+          prevRestEnd = nextRestEnd;
+        }
+      }
     }
   }
 
-  // 两赛季之间预留 1 天休息重置窗口（休赛期）
-  const restEndUtc = new Date(endUtc.getTime() + 86400000);
-  const isRestPeriod = dt.getTime() >= endUtc.getTime() && dt.getTime() < restEndUtc.getTime();
+  isRestPeriod = dt.getTime() >= endUtc.getTime() && dt.getTime() < restEndUtc.getTime();
 
   const seasonNum = (y - 2026) * 12 + m + 40;
   const key = `S${seasonNum}`;
-  const startCst = new Date(startUtc.getTime() + CST_OFFSET_MS).toISOString().slice(0, 10);
-  const endCst = new Date(endUtc.getTime() + CST_OFFSET_MS).toISOString().slice(0, 10);
+  const startCstDt = new Date(startUtc.getTime() + CST_OFFSET_MS);
+  const endCstDt = new Date(endUtc.getTime() + CST_OFFSET_MS);
+  const restEndCstDt = new Date(restEndUtc.getTime() + CST_OFFSET_MS);
+  const startCst = startCstDt.toISOString().slice(0, 10);
+  const endCst = endCstDt.toISOString().slice(0, 10);
+  const startHmCst = startCstDt.toISOString().slice(11, 16);
+  const endHmCst = endCstDt.toISOString().slice(11, 16);
+  const restEndHmCst = restEndCstDt.toISOString().slice(11, 16);
+
   const totalDays = Math.max(1, Math.round((endUtc.getTime() - startUtc.getTime()) / 86400000));
   const elapsedDays = Math.max(0, Math.min(totalDays, Math.floor((Date.now() - startUtc.getTime()) / 86400000)));
-  const daysLeft = Math.max(0, Math.ceil((endUtc.getTime() - Date.now()) / 86400000));
+  const daysLeft = isRestPeriod
+    ? 0
+    : Math.max(0, Math.ceil((endUtc.getTime() - Date.now()) / 86400000));
+  const restHoursLeft = isRestPeriod
+    ? Math.max(1, Math.ceil((restEndUtc.getTime() - Date.now()) / 3600000))
+    : 0;
 
   return {
     seasonNum,
@@ -64,9 +117,13 @@ function getRankedSeasonByDate(dateObj, customEndIso = null) {
     endIso: endUtc.toISOString(),
     restEndIso: restEndUtc.toISOString(),
     isRestPeriod,
+    restHoursLeft,
     customEndIso: customEndIso || null,
     startDateCst: startCst,
     endDateCst: endCst,
+    startHmCst,
+    endHmCst,
+    restEndHmCst,
     totalDays,
     elapsedDays,
     daysLeft,
@@ -775,7 +832,9 @@ async function syncPlayerToDb(tag) {
   });
 
   // 自动检测上一个官方排位赛季是否已归档
-  const curSeason = getRankedSeasonByDate(now);
+  const playerCustomRow = await sbRequest(`tracked_players?select=custom_season_end_iso&player_tag=eq.${encodeURIComponent(tag)}&limit=1`).catch(() => []);
+  const syncCustomEnd = playerCustomRow?.[0]?.custom_season_end_iso || null;
+  const curSeason = getRankedSeasonByDate(now, syncCustomEnd);
   const prevSeason = getRankedSeasonByKey(`S${curSeason.seasonNum - 1}`);
   try {
     const existing = await sbRequest(
@@ -1046,7 +1105,7 @@ async function handleDashboard(req, res) {
   const scope = req.query.scope === 'all' ? 'all' : 'ranked';
   const prevDayDate = new Date(new Date(`${targetDate}T12:00:00Z`).getTime() - 86400000).toISOString().slice(0, 10);
   const nextDayDate = new Date(new Date(`${targetDate}T12:00:00Z`).getTime() + 86400000).toISOString().slice(0, 10);
-  const playerPre = await sbRequest(`tracked_players?select=custom_season_end_iso,prev_season_key&player_tag=eq.${encodeURIComponent(tag)}&limit=1`).catch(() => []);
+  const playerPre = await sbRequest(`tracked_players?select=custom_season_end_iso&player_tag=eq.${encodeURIComponent(tag)}&limit=1`).catch(() => []);
   const customEndIso = playerPre?.[0]?.custom_season_end_iso || null;
   const curSeason = getRankedSeasonByDate(new Date(), customEndIso);
 
@@ -1256,6 +1315,12 @@ async function handleDashboard(req, res) {
       shortTitle: curSeason.shortTitle,
       startDate: curSeason.startDateCst,
       endDate: curSeason.endDateCst,
+      startHm: curSeason.startHmCst || '17:00',
+      endHm: curSeason.endHmCst || '17:00',
+      restEndIso: curSeason.restEndIso,
+      isRestPeriod: Boolean(curSeason.isRestPeriod),
+      restHoursLeft: curSeason.restHoursLeft || 0,
+      customEndIso: curSeason.customEndIso || null,
       totalDays: curSeason.totalDays,
       elapsedDays: curSeason.elapsedDays,
       daysLeft: curSeason.daysLeft,
@@ -1635,12 +1700,24 @@ module.exports = async function handler(req, res) {
       const body = await readJsonBody(req);
       const rawEnd = String(body.endIso || '').trim();
       const validIso = rawEnd && !isNaN(new Date(rawEnd).getTime()) ? new Date(rawEnd).toISOString() : null;
-      await sbRequest(`tracked_players?player_tag=eq.${encodeURIComponent(tag)}`, {
-        method: 'PATCH',
-        headers: { Prefer: 'return=minimal' },
-        body: { custom_season_end_iso: validIso },
-      });
-      return res.status(200).json({ ok: true, customSeasonEndIso: validIso });
+      try {
+        await sbRequest(`tracked_players?player_tag=eq.${encodeURIComponent(tag)}`, {
+          method: 'PATCH',
+          headers: { Prefer: 'return=minimal' },
+          body: { custom_season_end_iso: validIso },
+        });
+        return res.status(200).json({ ok: true, customSeasonEndIso: validIso, persisted: true });
+      } catch (e) {
+        if (String(e.message || '').includes('custom_season_end_iso')) {
+          return res.status(200).json({
+            ok: true,
+            customSeasonEndIso: validIso,
+            persisted: false,
+            warning: '数据表尚未添加 custom_season_end_iso 列，已在当前会话生效；如需跨设备持久保存，请在 Supabase 执行 ALTER TABLE tracked_players ADD COLUMN custom_season_end_iso text;',
+          });
+        }
+        throw e;
+      }
     }
 
     if (action === 'archive_season' && req.method === 'POST') {
