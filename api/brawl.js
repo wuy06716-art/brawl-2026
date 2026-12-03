@@ -20,7 +20,7 @@ function getThirdThursdayUtc(year, month1Based) {
   return new Date(Date.UTC(year, month1Based - 1, thirdThuDate, 9, 0, 0));
 }
 
-function getRankedSeasonByDate(dateObj) {
+function getRankedSeasonByDate(dateObj, customEndIso = null) {
   const dt = dateObj instanceof Date ? dateObj : new Date(dateObj);
   const cst = new Date(dt.getTime() + CST_OFFSET_MS);
   let y = cst.getUTCFullYear();
@@ -35,7 +35,17 @@ function getRankedSeasonByDate(dateObj) {
 
   let ny = y, nm = m + 1;
   if (nm > 12) { nm = 1; ny += 1; }
-  const endUtc = getThirdThursdayUtc(ny, nm);
+  let endUtc = getThirdThursdayUtc(ny, nm);
+  if (customEndIso) {
+    const parsedCustom = new Date(customEndIso);
+    if (!isNaN(parsedCustom.getTime()) && parsedCustom.getTime() > startUtc.getTime()) {
+      endUtc = parsedCustom;
+    }
+  }
+
+  // 两赛季之间预留 1 天休息重置窗口（休赛期）
+  const restEndUtc = new Date(endUtc.getTime() + 86400000);
+  const isRestPeriod = dt.getTime() >= endUtc.getTime() && dt.getTime() < restEndUtc.getTime();
 
   const seasonNum = (y - 2026) * 12 + m + 40;
   const key = `S${seasonNum}`;
@@ -52,6 +62,9 @@ function getRankedSeasonByDate(dateObj) {
     shortTitle: `S${seasonNum} 赛季`,
     startIso: startUtc.toISOString(),
     endIso: endUtc.toISOString(),
+    restEndIso: restEndUtc.toISOString(),
+    isRestPeriod,
+    customEndIso: customEndIso || null,
     startDateCst: startCst,
     endDateCst: endCst,
     totalDays,
@@ -534,6 +547,7 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo) {
     }
 
     const gapMinutes = current ? (ts - current._lastTs) / 60000 : Infinity;
+    // 排位 BO3 最多打满 3 小局（不会有第 4 小局）
     const seriesFinished = current && (current.wins >= 2 || current.losses >= 2 || current.rounds.length >= 3);
     const sameSeries = current && !seriesFinished && gapMinutes <= 22 && current.map === b.map;
 
@@ -587,10 +601,15 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo) {
     current.battle_hour_cst = b.battle_hour_cst;
 
     current.score_text = `${current.wins} : ${current.losses}`;
-    if (current.wins >= 2) current.outcome = 'victory';
-    else if (current.losses >= 2) current.outcome = 'defeat';
-    else if (current.rounds.length >= 3) {
-      current.outcome = current.wins > current.losses ? 'victory' : (current.losses > current.wins ? 'defeat' : 'draw');
+    if (current.wins >= 2) {
+      current.outcome = 'victory';
+    } else if (current.losses >= 2) {
+      current.outcome = 'defeat';
+    } else if (current.rounds.length >= 3) {
+      // 打满 3 小局时（如胜+平+负 = 1:1，或三连平 = 0:0），按净胜局判定；平局则整场 BO3 为 draw
+      if (current.wins > current.losses) current.outcome = 'victory';
+      else if (current.losses > current.wins) current.outcome = 'defeat';
+      else current.outcome = 'draw';
     } else {
       current.outcome = current.wins > current.losses ? 'victory' : (current.losses > current.wins ? 'defeat' : 'in_progress');
     }
@@ -930,6 +949,9 @@ async function buildAndSaveSeasonReport(tag, seasonKey, customTitle, notes) {
       peakRankName = sn.ranked_rank_name || peakRankName;
     }
   }
+  if (typeof peakElo === 'number' && peakElo >= 6000 && (!peakRankName || String(peakRankName).toUpperCase().includes('MYTHIC'))) {
+    peakRankName = peakElo >= 7000 ? 'LEGENDARY III' : (peakElo >= 6500 ? 'LEGENDARY II' : 'LEGENDARY I');
+  }
   const netElo = startElo !== null && endElo !== null ? endElo - startElo : null;
 
   const reportRow = {
@@ -1024,7 +1046,9 @@ async function handleDashboard(req, res) {
   const scope = req.query.scope === 'all' ? 'all' : 'ranked';
   const prevDayDate = new Date(new Date(`${targetDate}T12:00:00Z`).getTime() - 86400000).toISOString().slice(0, 10);
   const nextDayDate = new Date(new Date(`${targetDate}T12:00:00Z`).getTime() + 86400000).toISOString().slice(0, 10);
-  const curSeason = getRankedSeasonByDate(new Date());
+  const playerPre = await sbRequest(`tracked_players?select=custom_season_end_iso,prev_season_key&player_tag=eq.${encodeURIComponent(tag)}&limit=1`).catch(() => []);
+  const customEndIso = playerPre?.[0]?.custom_season_end_iso || null;
+  const curSeason = getRankedSeasonByDate(new Date(), customEndIso);
 
   const livePlayerPromise = fetchPlayerOnly(tag).catch(() => null);
 
@@ -1602,6 +1626,21 @@ module.exports = async function handler(req, res) {
         }
       );
       return res.status(200).json({ ok: true });
+    }
+
+    if (action === 'save_season_end' && req.method === 'POST') {
+      if (!isDbConfigured()) return res.status(500).json({ error: '未配置 Supabase 数据库。' });
+      const tag = verifySession(req);
+      if (!tag) return res.status(401).json({ error: '请先登录。' });
+      const body = await readJsonBody(req);
+      const rawEnd = String(body.endIso || '').trim();
+      const validIso = rawEnd && !isNaN(new Date(rawEnd).getTime()) ? new Date(rawEnd).toISOString() : null;
+      await sbRequest(`tracked_players?player_tag=eq.${encodeURIComponent(tag)}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: { custom_season_end_iso: validIso },
+      });
+      return res.status(200).json({ ok: true, customSeasonEndIso: validIso });
     }
 
     if (action === 'archive_season' && req.method === 'POST') {
