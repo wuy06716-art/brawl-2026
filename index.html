@@ -2889,6 +2889,32 @@
 
       const defaultStrokeColor = typeof latestElo === 'number' ? getEloSegmentColor(latestElo) : '#635bff';
 
+      // 按段位色生成自上而下逐渐变淡直至透明的垂直线性渐变（带缓存，同段位相邻段零接缝）
+      const eloGradCache = {};
+      const makeEloAreaGradient = (scriptCtx, hexColor) => {
+        const ch = scriptCtx?.chart || charts.seasonElo;
+        const c2d = ch?.ctx || canvas.getContext('2d');
+        const area = ch?.chartArea;
+        if (!c2d || !area) return hexToRgba(hexColor, 0.14);
+        let yTop = area.top;
+        if (ch?.scales?.y && Number.isFinite(maxData)) {
+          const peakY = ch.scales.y.getPixelForValue(maxData);
+          if (Number.isFinite(peakY)) {
+            yTop = Math.max(area.top, Math.min(area.bottom - 24, peakY - 6));
+          }
+        }
+        const yBot = area.bottom;
+        const key = `${hexColor}_${Math.round(yTop)}_${Math.round(yBot)}`;
+        if (!eloGradCache[key]) {
+          const grad = c2d.createLinearGradient(0, yTop, 0, yBot);
+          grad.addColorStop(0, hexToRgba(hexColor, 0.26));
+          grad.addColorStop(0.55, hexToRgba(hexColor, 0.09));
+          grad.addColorStop(1, hexToRgba(hexColor, 0.0));
+          eloGradCache[key] = grad;
+        }
+        return eloGradCache[key];
+      };
+
       charts.seasonElo = new Chart(canvas, {
         type: 'line',
         plugins: [peakSpotlightPlugin],
@@ -2897,7 +2923,7 @@
           datasets: [{
             data: values.length ? values : [0],
             borderColor: defaultStrokeColor,
-            backgroundColor: hexToRgba(defaultStrokeColor, 0.12),
+            backgroundColor: (ctx) => makeEloAreaGradient(ctx, defaultStrokeColor),
             borderWidth: 2.3,
             tension: 0.24,
             fill: true,
@@ -2910,7 +2936,7 @@
               backgroundColor: (ctx) => {
                 const v0 = values[ctx.p0DataIndex] ?? 0;
                 const v1 = values[ctx.p1DataIndex] ?? v0;
-                return hexToRgba(getEloSegmentColor(Math.max(v0, v1)), 0.13);
+                return makeEloAreaGradient(ctx, getEloSegmentColor(Math.max(v0, v1)));
               },
             },
             pointRadius: 0,
