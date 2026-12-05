@@ -751,7 +751,7 @@
     }
 
 
-    /* ========== v15 SLEEK FINTECH RANK TREND CHART ========== */
+    /* ========== v16 SLEEK FINTECH RANK TREND CHART (段位分段配色 + 长按查分 + 全部/近一周/近三天) ========== */
     .elo-card-top {
       display: flex;
       align-items: flex-start;
@@ -764,6 +764,17 @@
       font-weight: 600;
       color: var(--text-muted);
       margin-bottom: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .elo-hint-pill {
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748b;
+      background: #f1f5f9;
+      padding: 1px 6px;
+      border-radius: 999px;
     }
     .elo-big-row {
       display: flex;
@@ -777,11 +788,7 @@
       color: var(--text-main);
       letter-spacing: -0.03em;
       line-height: 1.15;
-    }
-    .elo-big-unit {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-sec);
+      transition: color 0.12s;
     }
     .elo-sub-meta {
       font-size: 11.5px;
@@ -799,15 +806,21 @@
     .elo-chart-shell {
       position: relative;
       width: 100%;
-      height: 205px;
+      height: 210px;
       border-radius: 12px;
       background-color: #ffffff;
       background-image: radial-gradient(rgba(148, 163, 184, 0.24) 1px, transparent 1px);
       background-size: 14px 14px;
       padding: 4px 2px 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: pan-y;
+      transition: box-shadow 0.15s;
     }
-    .elo-chart-shell canvas {
-      pointer-events: none;
+    .elo-chart-shell.inspecting {
+      touch-action: none;
+      box-shadow: inset 0 0 0 1.5px rgba(107, 92, 231, 0.28);
     }
 /* ========== v10 POST-MATCH 3v3 LINEUP & BP DRAFT ANALYSIS ========== */
     .lineup-panel {
@@ -1233,11 +1246,11 @@
         <div id="seasonKpiStrip" class="kpi-strip" style="padding-bottom:2px;"></div>
       </div>
 
-      <!-- 本季排位分数走势图（极简净值曲线风格：无误触弹窗 + 仅排位分变动打点 + 峰值光晕标记） -->
+      <!-- 本季排位分数走势图（极简净值曲线风格：段位分段配色 + 长按拖动查分 + 全部/近一周/近三天） -->
       <div class="w-card">
         <div class="elo-card-top">
           <div>
-            <div class="elo-kicker">本季排位分数走势</div>
+            <div class="elo-kicker">本季排位分数走势 <span class="elo-hint-pill">长按查分</span></div>
             <div class="elo-big-row">
               <span id="sTrendBigElo" class="elo-big-num">--</span>
               <span id="sTrendRankTag" class="card-badge">--</span>
@@ -1245,12 +1258,12 @@
             <div id="sTrendSubMeta" class="elo-sub-meta">等待排位分变动数据</div>
           </div>
           <select id="eloRangeSelect" class="clean-select" style="padding:5px 24px 5px 10px; font-size:11px;" onchange="onEloRangeChange()">
-            <option value="all">本季全部</option>
-            <option value="30">近 30 次变动</option>
-            <option value="15">近 15 次变动</option>
+            <option value="all">全部</option>
+            <option value="7d">近一周</option>
+            <option value="3d">近三天</option>
           </select>
         </div>
-        <div class="elo-chart-shell">
+        <div id="eloChartShell" class="elo-chart-shell">
           <canvas id="seasonEloChart"></canvas>
         </div>
       </div>
@@ -2461,6 +2474,28 @@
       }
     }
 
+    // 按荒野乱斗排位分数段对应排位段位色：传奇=红(#e11d48)，大师=绿(#10b981)，职业=黑(#18181b)
+    function getEloSegmentColor(elo) {
+      const v = Number(elo || 0);
+      if (v >= 11500) return '#18181b'; // 职业 Pro（黑）
+      if (v >= 10000) return '#10b981'; // 大师 Masters（绿）
+      if (v >= 6000)  return '#e11d48'; // 传奇 Legendary（红）
+      if (v >= 4500)  return '#c026d3'; // 神话 Mythic（品红/紫）
+      if (v >= 3000)  return '#0ea5e9'; // 钻石 Diamond（天蓝）
+      if (v >= 2000)  return '#eab308'; // 黄金 Gold（金黄）
+      if (v >= 1000)  return '#94a3b8'; // 白银 Silver（银灰）
+      return '#d97742';                 // 青铜 Bronze（铜棕）
+    }
+
+    function hexToRgba(hex, alpha) {
+      const h = String(hex || '#635bff').replace('#', '');
+      if (h.length !== 6) return `rgba(99, 91, 255, ${alpha})`;
+      const r = parseInt(h.slice(0, 2), 16);
+      const g = parseInt(h.slice(2, 4), 16);
+      const b = parseInt(h.slice(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
     function getEloRankLabel(elo) {
       const v = Number(elo || 0);
       if (v >= 11500) return '职业';
@@ -2477,7 +2512,180 @@
       if (dashData?.currentSeason) renderSeasonEloChart(dashData.currentSeason);
     }
 
-    // 仿极简金融净值图：在最高峰值点绘制垂直参考线 + 柔和光晕圆环 + 清晰不重叠小标注
+    // 长按查分交互状态
+    let eloChartState = {
+      points: [],
+      defaultBigText: '--',
+      defaultBigColor: '',
+      defaultRankText: '--',
+      defaultRankColor: '',
+      defaultSubHtml: '等待排位分变动数据',
+      inspecting: false,
+      activeIdx: -1,
+    };
+    let eloGestureBound = false;
+    let eloPressTimer = null;
+    let eloPressOrigin = { x: 0, y: 0 };
+
+    function updateEloHeaderDisplay(inspectIdx) {
+      const bigEl = document.getElementById('sTrendBigElo');
+      const rankTagEl = document.getElementById('sTrendRankTag');
+      const subMetaEl = document.getElementById('sTrendSubMeta');
+      if (!bigEl || !rankTagEl || !subMetaEl) return;
+
+      if (inspectIdx < 0 || !eloChartState.points[inspectIdx]) {
+        bigEl.textContent = eloChartState.defaultBigText;
+        bigEl.style.color = eloChartState.defaultBigColor || '';
+        rankTagEl.textContent = eloChartState.defaultRankText;
+        if (eloChartState.defaultRankColor) {
+          rankTagEl.style.color = eloChartState.defaultRankColor;
+          rankTagEl.style.background = hexToRgba(eloChartState.defaultRankColor, 0.13);
+        } else {
+          rankTagEl.style.color = '';
+          rankTagEl.style.background = '';
+        }
+        subMetaEl.innerHTML = eloChartState.defaultSubHtml;
+        return;
+      }
+
+      const pt = eloChartState.points[inspectIdx];
+      const prevPt = inspectIdx > 0 ? eloChartState.points[inspectIdx - 1] : null;
+      const col = getEloSegmentColor(pt.elo);
+      bigEl.textContent = fmtNum(pt.elo);
+      bigEl.style.color = col;
+      rankTagEl.textContent = trRank(pt.rankName, null, pt.elo);
+      rankTagEl.style.color = col;
+      rankTagEl.style.background = hexToRgba(col, 0.14);
+
+      let stepHtml = '';
+      if (prevPt && typeof prevPt.elo === 'number') {
+        const diff = pt.elo - prevPt.elo;
+        const cls = diff > 0 ? 'delta-pos' : (diff < 0 ? 'delta-neg' : 'delta-flat');
+        stepHtml = `<span>·</span><span class="${cls}">较上点 ${diff >= 0 ? '+' : ''}${diff}</span>`;
+      }
+      const timeStr = pt.fullLabel || pt.label || pt.date || '';
+      subMetaEl.innerHTML = `<span style="color:var(--text-main);">${esc(timeStr)}</span>${stepHtml}<span>·</span><span>松手恢复</span>`;
+    }
+
+    function findNearestEloPointIdx(clientX) {
+      const ch = charts.seasonElo;
+      if (!ch || !ch.canvas) return -1;
+      const meta = ch.getDatasetMeta(0);
+      if (!meta || !meta.data || !meta.data.length) return -1;
+      const rect = ch.canvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      meta.data.forEach((pt, i) => {
+        const d = Math.abs(pt.x - x);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      });
+      return bestIdx;
+    }
+
+    function activateEloInspectAt(clientX) {
+      if (!charts.seasonElo || !eloChartState.points.length) return;
+      const shell = document.getElementById('eloChartShell');
+      eloChartState.inspecting = true;
+      if (shell) shell.classList.add('inspecting');
+      try { if (navigator.vibrate) navigator.vibrate(10); } catch (_) {}
+      const idx = findNearestEloPointIdx(clientX);
+      eloChartState.activeIdx = idx;
+      updateEloHeaderDisplay(idx);
+      charts.seasonElo.draw();
+    }
+
+    function moveEloInspectAt(clientX) {
+      if (!eloChartState.inspecting || !charts.seasonElo) return;
+      const idx = findNearestEloPointIdx(clientX);
+      if (idx !== eloChartState.activeIdx && idx >= 0) {
+        eloChartState.activeIdx = idx;
+        updateEloHeaderDisplay(idx);
+        charts.seasonElo.draw();
+      }
+    }
+
+    function clearEloInspect() {
+      if (eloPressTimer) { clearTimeout(eloPressTimer); eloPressTimer = null; }
+      const wasInspecting = eloChartState.inspecting;
+      eloChartState.inspecting = false;
+      eloChartState.activeIdx = -1;
+      const shell = document.getElementById('eloChartShell');
+      if (shell) shell.classList.remove('inspecting');
+      if (wasInspecting) {
+        updateEloHeaderDisplay(-1);
+        if (charts.seasonElo) charts.seasonElo.draw();
+      }
+    }
+
+    function bindEloLongPressGestures() {
+      if (eloGestureBound) return;
+      const shell = document.getElementById('eloChartShell');
+      if (!shell) return;
+      eloGestureBound = true;
+
+      shell.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      // 移动端：长按 260ms 激活查分并允许左右拖动；普通点击或上下滑动绝不误触
+      shell.addEventListener('touchstart', (e) => {
+        if (!e.touches || e.touches.length !== 1 || !eloChartState.points.length) return;
+        const t = e.touches[0];
+        eloPressOrigin = { x: t.clientX, y: t.clientY };
+        if (eloPressTimer) clearTimeout(eloPressTimer);
+        eloPressTimer = setTimeout(() => {
+          eloPressTimer = null;
+          activateEloInspectAt(eloPressOrigin.x);
+        }, 260);
+      }, { passive: true });
+
+      shell.addEventListener('touchmove', (e) => {
+        if (!e.touches || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        if (eloChartState.inspecting) {
+          e.preventDefault();
+          moveEloInspectAt(t.clientX);
+        } else if (eloPressTimer) {
+          const dist = Math.hypot(t.clientX - eloPressOrigin.x, t.clientY - eloPressOrigin.y);
+          if (dist > 10) {
+            clearTimeout(eloPressTimer);
+            eloPressTimer = null;
+          }
+        }
+      }, { passive: false });
+
+      shell.addEventListener('touchend', clearEloInspect);
+      shell.addEventListener('touchcancel', clearEloInspect);
+
+      // 桌面端：鼠标按住 260ms 激活查分并可左右拖动查看
+      shell.addEventListener('mousedown', (e) => {
+        if (e.button !== 0 || !eloChartState.points.length) return;
+        eloPressOrigin = { x: e.clientX, y: e.clientY };
+        if (eloPressTimer) clearTimeout(eloPressTimer);
+        eloPressTimer = setTimeout(() => {
+          eloPressTimer = null;
+          activateEloInspectAt(eloPressOrigin.x);
+        }, 260);
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (eloChartState.inspecting) {
+          moveEloInspectAt(e.clientX);
+        } else if (eloPressTimer) {
+          const dist = Math.hypot(e.clientX - eloPressOrigin.x, e.clientY - eloPressOrigin.y);
+          if (dist > 10) {
+            clearTimeout(eloPressTimer);
+            eloPressTimer = null;
+          }
+        }
+      });
+
+      window.addEventListener('mouseup', clearEloInspect);
+    }
+
+    // 仿极简金融净值图插件：默认高亮峰值（段位色）；长按时切换为实时跟手竖线 + 光晕圆环 + 顶部浮标
     const peakSpotlightPlugin = {
       id: 'peakSpotlightPlugin',
       afterDatasetsDraw(chart) {
@@ -2487,60 +2695,93 @@
         const dataset = chart.data.datasets[0];
         if (!meta || !meta.data || !meta.data.length || !dataset) return;
 
-        let peakIdx = 0;
-        let peakVal = -Infinity;
-        dataset.data.forEach((v, i) => {
-          if (typeof v === 'number' && v >= peakVal) {
-            peakVal = v;
-            peakIdx = i;
-          }
-        });
-        const pt = meta.data[peakIdx];
-        if (!pt || !Number.isFinite(peakVal)) return;
+        let targetIdx = 0;
+        let targetVal = -Infinity;
+        const isInspect = eloChartState.inspecting && eloChartState.activeIdx >= 0 && eloChartState.activeIdx < meta.data.length;
 
-        const accent = '#635bff';
+        if (isInspect) {
+          targetIdx = eloChartState.activeIdx;
+          targetVal = dataset.data[targetIdx];
+        } else {
+          dataset.data.forEach((v, i) => {
+            if (typeof v === 'number' && v >= targetVal) {
+              targetVal = v;
+              targetIdx = i;
+            }
+          });
+        }
+
+        const pt = meta.data[targetIdx];
+        if (!pt || !Number.isFinite(targetVal)) return;
+
+        const accent = getEloSegmentColor(targetVal);
         ctx.save();
 
-        // 1. 垂直细线直达底轴
-        const lineGrad = ctx.createLinearGradient(pt.x, pt.y, pt.x, chartArea.bottom);
-        lineGrad.addColorStop(0, 'rgba(99, 91, 255, 0.52)');
-        lineGrad.addColorStop(1, 'rgba(99, 91, 255, 0.08)');
+        // 1. 垂直细线直达底轴（长按时从顶部贯穿到底轴，默认从点向下）
+        const lineTopY = isInspect ? chartArea.top + 16 : pt.y + 6;
+        const lineGrad = ctx.createLinearGradient(pt.x, lineTopY, pt.x, chartArea.bottom);
+        lineGrad.addColorStop(0, hexToRgba(accent, isInspect ? 0.65 : 0.52));
+        lineGrad.addColorStop(1, hexToRgba(accent, 0.08));
         ctx.beginPath();
-        ctx.moveTo(pt.x, pt.y + 6);
+        ctx.moveTo(pt.x, lineTopY);
         ctx.lineTo(pt.x, chartArea.bottom);
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = isInspect ? 1.8 : 1.6;
         ctx.strokeStyle = lineGrad;
         ctx.stroke();
 
         // 2. 外圈柔和光晕
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 13, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(99, 91, 255, 0.16)';
+        ctx.arc(pt.x, pt.y, isInspect ? 14 : 12.5, 0, Math.PI * 2);
+        ctx.fillStyle = hexToRgba(accent, 0.18);
         ctx.fill();
 
-        // 3. 白底紫边核心圆环
+        // 3. 白底段位色核心圆环
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2);
+        ctx.arc(pt.x, pt.y, isInspect ? 6 : 5.2, 0, Math.PI * 2);
         ctx.fillStyle = '#ffffff';
         ctx.fill();
         ctx.lineWidth = 2.6;
         ctx.strokeStyle = accent;
         ctx.stroke();
 
-        // 4. 仅在峰值上方画一个极简数字（自动防边界裁切）
-        const text = `峰值 ${fmtNum(peakVal)}`;
-        ctx.font = '700 10.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-        const tw = ctx.measureText(text).width;
-        let tx = pt.x;
-        const minX = chartArea.left + tw / 2 + 4;
-        const maxX = chartArea.right - tw / 2 - 4;
-        if (tx < minX) tx = minX;
-        if (tx > maxX) tx = maxX;
-        const ty = Math.max(chartArea.top + 12, pt.y - 16);
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = accent;
-        ctx.fillText(text, tx, ty);
+        // 4. 顶部标注：长按时固定在顶部防手指遮挡；默认仅在峰值上方画极简文字
+        if (isInspect) {
+          const item = eloChartState.points[targetIdx] || {};
+          const pillText = `${fmtNum(targetVal)} 分 · ${item.fullLabel || item.label || ''}`;
+          ctx.font = '700 10.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+          const tw = ctx.measureText(pillText).width;
+          const pw = tw + 14;
+          const ph = 20;
+          let px = pt.x - pw / 2;
+          if (px < chartArea.left + 2) px = chartArea.left + 2;
+          if (px + pw > chartArea.right - 2) px = chartArea.right - 2 - pw;
+          const py = Math.max(2, chartArea.top - 10);
+
+          ctx.fillStyle = accent;
+          ctx.beginPath();
+          if (typeof ctx.roundRect === 'function') ctx.roundRect(px, py, pw, ph, 10);
+          else ctx.rect(px, py, pw, ph);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(pillText, px + pw / 2, py + ph / 2 + 0.5);
+        } else {
+          const text = `峰值 ${fmtNum(targetVal)}`;
+          ctx.font = '700 10.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+          const tw = ctx.measureText(text).width;
+          let tx = pt.x;
+          const minX = chartArea.left + tw / 2 + 4;
+          const maxX = chartArea.right - tw / 2 - 4;
+          if (tx < minX) tx = minX;
+          if (tx > maxX) tx = maxX;
+          const ty = Math.max(chartArea.top + 10, pt.y - 16);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = accent;
+          ctx.fillText(text, tx, ty);
+        }
 
         ctx.restore();
       },
@@ -2553,9 +2794,30 @@
       return s.slice(0, 6);
     }
 
+    function parseEloItemTimestamp(item) {
+      if (item?.time) {
+        const ts = new Date(item.time).getTime();
+        if (!isNaN(ts)) return ts;
+      }
+      if (item?.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date)) {
+        return new Date(`${item.date}T12:00:00+08:00`).getTime();
+      }
+      const m = String(item?.label || '').match(/(\d{2})-(\d{2})(?:\s+(\d{2}):(\d{2}))?/);
+      if (m) {
+        const yr = new Date().getFullYear();
+        const hh = m[3] || '12';
+        const mm = m[4] || '00';
+        const ts = new Date(`${yr}-${m[1]}-${m[2]}T${hh}:${mm}:00+08:00`).getTime();
+        if (!isNaN(ts)) return ts;
+      }
+      return null;
+    }
+
     function renderSeasonEloChart(cs) {
       if (typeof Chart === 'undefined' || !cs) return;
+      clearEloInspect();
       destroyChart('seasonElo');
+      bindEloLongPressGestures();
 
       // 前端再次严格去重：只要排位分和上一个点相同就不打点
       const rawTrend = Array.isArray(cs.eloTrend) ? cs.eloTrend : [];
@@ -2563,57 +2825,69 @@
       for (const item of rawTrend) {
         if (typeof item?.elo !== 'number') continue;
         if (!dedup.length || dedup[dedup.length - 1].elo !== item.elo) {
-          dedup.push(item);
+          dedup.push({
+            ...item,
+            fullLabel: item.label || item.date || '',
+            _ts: parseEloItemTimestamp(item),
+          });
         }
       }
 
       const rangeMode = document.getElementById('eloRangeSelect')?.value || 'all';
       let shown = dedup;
-      if (rangeMode === '15' && dedup.length > 15) shown = dedup.slice(-15);
-      else if (rangeMode === '30' && dedup.length > 30) shown = dedup.slice(-30);
+      let emptyWindowNote = '';
 
-      let labels = shown.map((t) => formatShortEloLabel(t.label || t.date));
-      let values = shown.map((t) => t.elo);
-
-      if (values.length === 1 && typeof cs.peakElo === 'number' && cs.peakElo > values[0]) {
-        labels = ['峰值', labels[0]];
-        values = [cs.peakElo, values[0]];
-      } else if (values.length === 0 && typeof cs.currentElo === 'number') {
-        labels = ['当前'];
-        values = [cs.currentElo];
+      if ((rangeMode === '7d' || rangeMode === '3d') && dedup.length > 0) {
+        const days = rangeMode === '3d' ? 3 : 7;
+        const latestTs = dedup.reduce((acc, x) => (x._ts && x._ts > acc ? x._ts : acc), 0);
+        const refNow = isDemo && latestTs ? latestTs : Date.now();
+        const cutoff = refNow - days * 86400000;
+        const filtered = dedup.filter((x) => x._ts !== null && x._ts >= cutoff);
+        if (filtered.length > 0) {
+          shown = filtered;
+        } else {
+          // 所选时间窗内无分变时，保留最新 1 个真实点，绝不伪造平直线
+          shown = [dedup[dedup.length - 1]];
+          emptyWindowNote = rangeMode === '3d' ? '近3天无分变' : '近7天无分变';
+        }
       }
 
-      // 更新卡片顶部大数字与变动摘要（参考金融净值卡片头部）
+      let points = [...shown];
+      if (points.length === 0 && typeof cs.currentElo === 'number') {
+        points = [{ elo: cs.currentElo, label: '当前', fullLabel: '当前实时', rankName: cs.currentRankName || '' }];
+      }
+
+      const labels = points.map((t) => formatShortEloLabel(t.label || t.date));
+      const values = points.map((t) => t.elo);
+
+      // 更新卡片顶部默认摘要
       const latestElo = values.length ? values[values.length - 1] : cs.currentElo;
       const firstElo = values.length ? values[0] : latestElo;
       const rangeDelta = typeof latestElo === 'number' && typeof firstElo === 'number' ? latestElo - firstElo : cs.netElo;
-      const peakVal = values.length ? Math.max(...values, cs.peakElo || 0) : (cs.peakElo || latestElo);
+      const peakVal = values.length ? Math.max(...values) : (cs.peakElo || latestElo);
+      const latestColor = typeof latestElo === 'number' ? getEloSegmentColor(latestElo) : '';
 
-      const bigEl = document.getElementById('sTrendBigElo');
-      const rankTagEl = document.getElementById('sTrendRankTag');
-      const subMetaEl = document.getElementById('sTrendSubMeta');
-      if (bigEl) bigEl.textContent = typeof latestElo === 'number' ? fmtNum(latestElo) : '--';
-      if (rankTagEl) rankTagEl.textContent = typeof latestElo === 'number' ? trRank(cs.currentRankName, null, latestElo) : '--';
-      if (subMetaEl) {
-        const dNum = typeof rangeDelta === 'number' ? rangeDelta : 0;
-        const pctStr = firstElo > 0 ? `${dNum >= 0 ? '+' : ''}${((dNum / firstElo) * 100).toFixed(1)}%` : '';
-        const dCls = dNum > 0 ? 'delta-pos' : (dNum < 0 ? 'delta-neg' : 'delta-flat');
-        const dText = typeof rangeDelta === 'number' ? `${dNum >= 0 ? '+' : ''}${dNum} 分${pctStr ? ` (${pctStr})` : ''}` : '--';
-        subMetaEl.innerHTML = `<span class="${dCls}">${dText}</span><span>·</span><span>最高 ${peakVal ? fmtNum(peakVal) : '--'}</span><span>·</span><span>${dedup.length} 次分变</span>`;
-      }
+      const dNum = typeof rangeDelta === 'number' ? rangeDelta : 0;
+      const pctStr = firstElo > 0 ? `${dNum >= 0 ? '+' : ''}${((dNum / firstElo) * 100).toFixed(1)}%` : '';
+      const dCls = dNum > 0 ? 'delta-pos' : (dNum < 0 ? 'delta-neg' : 'delta-flat');
+      const dText = emptyWindowNote || (typeof rangeDelta === 'number' ? `${dNum >= 0 ? '+' : ''}${dNum} 分${pctStr ? ` (${pctStr})` : ''}` : '--');
+
+      eloChartState.points = points;
+      eloChartState.defaultBigText = typeof latestElo === 'number' ? fmtNum(latestElo) : '--';
+      eloChartState.defaultBigColor = '';
+      eloChartState.defaultRankText = typeof latestElo === 'number' ? trRank(cs.currentRankName, null, latestElo) : '--';
+      eloChartState.defaultRankColor = latestColor;
+      eloChartState.defaultSubHtml = `<span class="${emptyWindowNote ? 'delta-flat' : dCls}">${dText}</span><span>·</span><span>最高 ${peakVal ? fmtNum(peakVal) : '--'}</span><span>·</span><span>${points.length} 次分变</span>`;
+      updateEloHeaderDisplay(-1);
 
       const canvas = document.getElementById('seasonEloChart');
-      const ctx2d = canvas.getContext('2d');
-      const areaGrad = ctx2d.createLinearGradient(0, 0, 0, 195);
-      areaGrad.addColorStop(0, 'rgba(99, 91, 255, 0.18)');
-      areaGrad.addColorStop(0.75, 'rgba(99, 91, 255, 0.04)');
-      areaGrad.addColorStop(1, 'rgba(99, 91, 255, 0.0)');
-
       const minData = values.length ? Math.min(...values) : 0;
       const maxData = values.length ? Math.max(...values) : 6000;
       const pad = Math.max(120, Math.round((maxData - minData) * 0.22));
       const minV = Math.max(0, Math.floor((minData - pad) / 100) * 100);
       const maxV = Math.ceil((maxData + pad) / 100) * 100;
+
+      const defaultStrokeColor = typeof latestElo === 'number' ? getEloSegmentColor(latestElo) : '#635bff';
 
       charts.seasonElo = new Chart(canvas, {
         type: 'line',
@@ -2622,11 +2896,23 @@
           labels: labels.length ? labels : ['暂无'],
           datasets: [{
             data: values.length ? values : [0],
-            borderColor: '#635bff',
-            borderWidth: 2,
-            tension: 0.22,
+            borderColor: defaultStrokeColor,
+            backgroundColor: hexToRgba(defaultStrokeColor, 0.12),
+            borderWidth: 2.3,
+            tension: 0.24,
             fill: true,
-            backgroundColor: areaGrad,
+            segment: {
+              borderColor: (ctx) => {
+                const v0 = values[ctx.p0DataIndex] ?? 0;
+                const v1 = values[ctx.p1DataIndex] ?? v0;
+                return getEloSegmentColor(Math.max(v0, v1));
+              },
+              backgroundColor: (ctx) => {
+                const v0 = values[ctx.p0DataIndex] ?? 0;
+                const v1 = values[ctx.p1DataIndex] ?? v0;
+                return hexToRgba(getEloSegmentColor(Math.max(v0, v1)), 0.13);
+              },
+            },
             pointRadius: 0,
             pointHoverRadius: 0,
           }],
@@ -2635,8 +2921,8 @@
           responsive: true,
           maintainAspectRatio: false,
           animation: false,
-          events: [], // 彻底关闭触摸/点击事件，滑动页面绝不误触弹窗
-          layout: { padding: { top: 20, right: 10, left: 2, bottom: 2 } },
+          events: [], // 关闭 Chart.js 默认点击弹窗，全权交由长按 260ms 手势接管
+          layout: { padding: { top: 24, right: 10, left: 2, bottom: 2 } },
           plugins: {
             legend: { display: false },
             tooltip: { enabled: false },
