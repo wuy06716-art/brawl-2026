@@ -1278,9 +1278,9 @@ async function handleDashboard(req, res) {
   for (const sn of seasonEloSnaps) {
     const cstDt = new Date(new Date(sn.captured_at).getTime() + CST_OFFSET_MS);
     const label = `${cstDt.toISOString().slice(5, 10)} ${cstDt.toISOString().slice(11, 16)}`;
-    // 保留每次不同时间点的排位分数快照，让走势图准确反映每次分变
+    // 仅在排位分数发生变化时记录打点（忽略杯赛等导致的同分冗余快照）
     const prev = eloTrend[eloTrend.length - 1];
-    if (!prev || prev.time !== sn.captured_at) {
+    if (!prev || prev.elo !== sn.ranked_elo) {
       eloTrend.push({
         time: sn.captured_at,
         date: sn.snap_date_cst,
@@ -1447,26 +1447,70 @@ async function handleWrapped(req, res) {
       ? Number(profile.baseline_play_hours)
       : 0;
 
-  // 若云端记录较少且未手动补录小时，则提供基于官方胜场/经验的智能年度估算
-  const hasRichTracked = yearSeries.length >= 60 || baselineHours > 0;
-  const totalYearHours = hasRichTracked
-    ? Number((recordedHours + baselineHours).toFixed(1))
-    : (accountStats?.estYearHours || recordedHours);
-  const displayMatches = hasRichTracked
-    ? yearSeries.length
-    : (accountStats?.estYearMatches || yearSeries.length);
-  const isEstimatedYear = !hasRichTracked && Boolean(accountStats);
+  // 判断云端追踪是否覆盖了该年度的绝大部分时间（如从 1 月下旬前就开始追踪）
+  // 避免 11/12 月才开始绑定追踪、几天打了 60+ 局就被误判成“全年实测数据”
+  const candDates = [];
+  if (yearBattles.length && yearBattles[0].battle_date_cst) candDates.push(yearBattles[0].battle_date_cst);
+  if (yearSnaps.length && yearSnaps[0].snap_date_cst) candDates.push(yearSnaps[0].snap_date_cst);
+  if (profile?.created_at) {
+    const createdCst = toCstInfo(new Date(profile.created_at)).dateStr;
+    if (createdCst.startsWith(`${year}-`)) candDates.push(createdCst);
+    else if (createdCst < `${year}-01-01`) candDates.push(`${year}-01-01`);
+  }
+  candDates.sort();
+  const firstTrackedDate = candDates[0] || null;
+  const coversFullYear = Boolean(firstTrackedDate && firstTrackedDate <= `${year}-01-25`);
+
+  let totalYearHours;
+  let displayMatches;
+  let isEstimatedYear = false;
+
+  if (baselineHours > 0) {
+    // 用户在「补录基准」中手动填写了年度基准时长
+    totalYearHours = Number((recordedHours + baselineHours).toFixed(1));
+    displayMatches = coversFullYear
+      ? yearSeries.length
+      : Math.max(yearSeries.length, Math.round((totalYearHours * 60) / 2.45));
+    isEstimatedYear = false;
+  } else if (coversFullYear) {
+    // 真正从年初追踪到年底的完整云端数据
+    totalYearHours = recordedHours;
+    displayMatches = yearSeries.length;
+    isEstimatedYear = false;
+  } else if (accountStats) {
+    // 年中/年末才开始云端追踪：采用基于官方生涯胜场与经验等级的年度模型估算（且不低于已实录值）
+    totalYearHours = Number(Math.max(accountStats.estYearHours || 0, recordedHours).toFixed(1));
+    displayMatches = Math.max(accountStats.estYearMatches || 0, yearSeries.length);
+    isEstimatedYear = true;
+  } else {
+    totalYearHours = recordedHours;
+    displayMatches = yearSeries.length;
+    isEstimatedYear = false;
+  }
 
   const currentTrophies = livePlayer?.trophies ?? profile?.last_trophies ?? 0;
   const earliestSnapTrophies = yearSnaps.length ? yearSnaps[0].trophies : null;
-  const baselineTrophies =
-    profile && profile.baseline_year === year && typeof profile.baseline_trophies === 'number'
-      ? profile.baseline_trophies
-      : earliestSnapTrophies;
-  const trophyGain = baselineTrophies !== null && baselineTrophies !== currentTrophies
-    ? currentTrophies - baselineTrophies
-    : (accountStats ? Math.round(currentTrophies * (accountStats.estYearSharePct / 100)) : null);
-  const isEstimatedGain = !(baselineTrophies !== null && baselineTrophies !== currentTrophies);
+  const hasManualBaselineTrophies =
+    profile && profile.baseline_year === year && typeof profile.baseline_trophies === 'number';
+  const baselineTrophies = hasManualBaselineTrophies
+    ? profile.baseline_trophies
+    : (coversFullYear ? earliestSnapTrophies : null);
+
+  const trackedTrophyDelta =
+    earliestSnapTrophies !== null ? currentTrophies - earliestSnapTrophies : null;
+  let trophyGain;
+  let isEstimatedGain;
+  if (baselineTrophies !== null) {
+    trophyGain = currentTrophies - baselineTrophies;
+    isEstimatedGain = false;
+  } else if (accountStats) {
+    const estGain = Math.round(currentTrophies * (accountStats.estYearSharePct / 100));
+    trophyGain = trackedTrophyDelta !== null ? Math.max(estGain, trackedTrophyDelta) : estGain;
+    isEstimatedGain = true;
+  } else {
+    trophyGain = trackedTrophyDelta;
+    isEstimatedGain = false;
+  }
 
   let wins = 0, losses = 0, draws = 0, mvpCount = 0, rankedTotal = 0, rankedWins = 0, rankedLosses = 0;
   const hourly = Array(24).fill(0);
