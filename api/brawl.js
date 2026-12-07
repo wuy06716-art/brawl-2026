@@ -1,4 +1,4 @@
-// Vercel Serverless Unified API: /api/brawl (v24 - 支持官方 battlelog 局内 KDA/伤害/承伤/治疗/模式数据与分小局汇总)
+// Vercel Serverless Unified API: /api/brawl (v25 - 对称电竞战报 DPS/KDA/全额伤害 + 赛季与单英雄 MVP率/综合KD/场均DPS)
 // 升级：
 // 1. 胜率神图与克星图严格互斥（绝不把 100% 胜率地图放进克星图）
 // 2. 当前赛季排位分数走势图（eloTrend）
@@ -652,7 +652,7 @@ function splitRoundTeamEntries(roundRow) {
   return { meEntry, cleanMates, allies, enemies };
 }
 
-function decorateTeamWithShares(players) {
+function decorateTeamWithShares(players, durationSec = 0) {
   const totals = { kills: 0, deaths: 0, damageDealt: 0, damageTaken: 0, healing: 0 };
   let hasStats = false;
 
@@ -667,6 +667,7 @@ function decorateTeamWithShares(players) {
     totals.healing += st.healing || 0;
   }
 
+  const dur = Number(durationSec) > 0 ? Number(durationSec) : 0;
   const pct = (val, sum) => (sum > 0 && typeof val === 'number' ? Number(((val / sum) * 100).toFixed(1)) : 0);
 
   const list = players.map((p) => {
@@ -675,11 +676,13 @@ function decorateTeamWithShares(players) {
     const k = st.kills ?? 0;
     const d = st.deaths ?? 0;
     const kd = d > 0 ? Number((k / d).toFixed(2)) : k;
+    const dps = dur > 0 && typeof st.damageDealt === 'number' ? Math.round(st.damageDealt / dur) : null;
     return {
       ...p,
       stats: {
         ...st,
         kd,
+        dps,
         dmgShare: pct(st.damageDealt ?? 0, totals.damageDealt),
         takenShare: pct(st.damageTaken ?? 0, totals.damageTaken),
         healShare: pct(st.healing ?? 0, totals.healing),
@@ -769,19 +772,22 @@ function buildSeriesBattleStats(series) {
     }));
 
   let anyRoundHasStats = false;
+  let totalDur = 0;
   const roundSnapshots = roundsRaw.map((r, rIdx) => {
+    const rDur = r.duration || 0;
+    totalDur += rDur;
     const { allies, enemies } = splitRoundTeamEntries(r);
     mergeSide(allyAcc, allies);
     mergeSide(enemyAcc, enemies);
-    const allyDec = decorateTeamWithShares(allies);
-    const enemyDec = decorateTeamWithShares(enemies);
+    const allyDec = decorateTeamWithShares(allies, rDur);
+    const enemyDec = decorateTeamWithShares(enemies, rDur);
     const rHas = allyDec.hasStats || enemyDec.hasStats;
     if (rHas) anyRoundHasStats = true;
     return {
       roundIndex: rIdx + 1,
       battle_time: r.battle_time,
       result: r.result,
-      duration: r.duration || 0,
+      duration: rDur,
       has_stats: rHas,
       allies: allyDec.players,
       enemies: enemyDec.players,
@@ -790,8 +796,9 @@ function buildSeriesBattleStats(series) {
     };
   });
 
-  const overallAllyDec = decorateTeamWithShares(finalizeAcc(allyAcc));
-  const overallEnemyDec = decorateTeamWithShares(finalizeAcc(enemyAcc));
+  const overallDur = series.duration || totalDur;
+  const overallAllyDec = decorateTeamWithShares(finalizeAcc(allyAcc), overallDur);
+  const overallEnemyDec = decorateTeamWithShares(finalizeAcc(enemyAcc), overallDur);
   const hasStats = anyRoundHasStats || overallAllyDec.hasStats || overallEnemyDec.hasStats;
   const meOverall = overallAllyDec.players.find((p) => p.is_me) || null;
 
@@ -799,6 +806,7 @@ function buildSeriesBattleStats(series) {
     battle_stats: {
       has_stats: hasStats,
       overall: {
+        duration: overallDur,
         allies: overallAllyDec.players,
         enemies: overallEnemyDec.players,
         allyTotals: overallAllyDec.totals,
@@ -1191,22 +1199,49 @@ function aggregateBySeries(seriesList) {
   const dailyMap = {};
   let totalDecidedWins = 0;
   let totalDecidedLosses = 0;
+  let totalMvp = 0;
+  let statsSeriesCount = 0;
+  let totalKills = 0;
+  let totalDeaths = 0;
+  let totalDmg = 0;
+  let totalStatsDur = 0;
 
   for (const s of seriesList) {
     const isWin = s.outcome === 'victory';
     const isLoss = s.outcome === 'defeat';
     if (isWin) totalDecidedWins++;
     else if (isLoss) totalDecidedLosses++;
+    if (s.is_star_player) totalMvp++;
+
+    const mySt = s.my_overall_stats;
+    const hasMySt = Boolean(mySt && (typeof mySt.kills === 'number' || typeof mySt.damageDealt === 'number'));
+    if (hasMySt) {
+      statsSeriesCount++;
+      totalKills += mySt.kills || 0;
+      totalDeaths += mySt.deaths || 0;
+      totalDmg += mySt.damageDealt || 0;
+      totalStatsDur += s.duration || 0;
+    }
 
     if (s.brawler_name) {
       if (!brawlerMap[s.brawler_name]) {
-        brawlerMap[s.brawler_name] = { name: s.brawler_name, id: s.brawler_id, seriesCount: 0, wins: 0, losses: 0, mvp: 0, _maps: {} };
+        brawlerMap[s.brawler_name] = {
+          name: s.brawler_name, id: s.brawler_id, seriesCount: 0, wins: 0, losses: 0, mvp: 0,
+          _kills: 0, _deaths: 0, _damage: 0, _statsDur: 0, _statsCnt: 0, _maps: {},
+        };
       }
       if (!brawlerMap[s.brawler_name].id && s.brawler_id) brawlerMap[s.brawler_name].id = s.brawler_id;
       brawlerMap[s.brawler_name].seriesCount++;
       if (isWin) brawlerMap[s.brawler_name].wins++;
       if (isLoss) brawlerMap[s.brawler_name].losses++;
       if (s.is_star_player) brawlerMap[s.brawler_name].mvp++;
+      if (hasMySt) {
+        brawlerMap[s.brawler_name]._statsCnt++;
+        brawlerMap[s.brawler_name]._kills += mySt.kills || 0;
+        brawlerMap[s.brawler_name]._deaths += mySt.deaths || 0;
+        brawlerMap[s.brawler_name]._damage += mySt.damageDealt || 0;
+        brawlerMap[s.brawler_name]._statsDur += s.duration || 0;
+      }
       if (s.map) {
         const mKey = `${s.mode || 'unknown'}|${s.map}`;
         if (!brawlerMap[s.brawler_name]._maps[mKey]) {
@@ -1287,10 +1322,13 @@ function aggregateBySeries(seriesList) {
     const mapsList = Object.values(b._maps || {})
       .map((m) => ({ ...m, winRate: calcRate(m.wins, m.losses) }))
       .sort((a, c) => c.seriesCount - a.seriesCount || c.winRate - a.winRate);
-    const { _maps, ...cleanB } = b;
+    const { _maps, _kills, _deaths, _damage, _statsDur, _statsCnt, ...cleanB } = b;
     return {
       ...cleanB,
       winRate: calcRate(b.wins, b.losses),
+      mvpRate: b.seriesCount > 0 ? Number(((b.mvp / b.seriesCount) * 100).toFixed(1)) : 0,
+      kd: _statsCnt > 0 ? (_deaths > 0 ? Number((_kills / _deaths).toFixed(2)) : _kills) : null,
+      avgDps: _statsDur > 0 ? Math.round(_damage / _statsDur) : null,
       maps: mapsList,
     };
   }).sort((a, b) => b.seriesCount - a.seriesCount || b.winRate - a.winRate);
@@ -1345,8 +1383,15 @@ function aggregateBySeries(seriesList) {
   const worstMaps = lossMaps.slice(0, 8);
 
   const dailySummary = withRate(Object.values(dailyMap)).sort((a, b) => b.date.localeCompare(a.date));
+  const combatStats = {
+    mvpRate: seriesList.length > 0 ? Number(((totalMvp / seriesList.length) * 100).toFixed(1)) : 0,
+    kd: statsSeriesCount > 0 ? (totalDeaths > 0 ? Number((totalKills / totalDeaths).toFixed(2)) : totalKills) : null,
+    avgKills: statsSeriesCount > 0 ? Number((totalKills / statsSeriesCount).toFixed(1)) : null,
+    avgDeaths: statsSeriesCount > 0 ? Number((totalDeaths / statsSeriesCount).toFixed(1)) : null,
+    avgDps: totalStatsDur > 0 ? Math.round(totalDmg / totalStatsDur) : null,
+  };
 
-  return { topBrawlers, allBrawlers, topTeammates, bestMaps, worstMaps, allMaps, dailySummary };
+  return { topBrawlers, allBrawlers, topTeammates, bestMaps, worstMaps, allMaps, dailySummary, combatStats };
 }
 
 // 统一将旧月度 season_reports（如 2026-12）转换为官方赛季（S51），并标注是否已结算
@@ -1784,6 +1829,7 @@ async function handleDashboard(req, res) {
       mvpCount: curMvp,
       durationSeconds: curDuration,
       winRate: curWins + curLosses > 0 ? Number(((curWins / (curWins + curLosses)) * 100).toFixed(1)) : 0,
+      combatStats: curSeasonAgg.combatStats,
       currentElo: curRankedElo,
       currentRankName: curRankedName,
       peakElo: seasonPeakElo,
