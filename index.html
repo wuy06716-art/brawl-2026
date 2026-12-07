@@ -338,7 +338,7 @@
     .sa-status-pill.settled { background: #e7f7f0; color: var(--win-num); }
     .sa-status-pill.pending { background: var(--purple-light); color: var(--purple); }
     .sa-metrics-grid {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin-bottom: 11px;
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin-bottom: 4px;
     }
     .sa-metric-box {
       background: #ffffff; border: 1px solid #eaedf5; border-radius: 10px; padding: 8px 10px;
@@ -2505,48 +2505,48 @@
           .filter((m) => Number(m.winRate || 0) < 30 && Number(m.seriesCount ?? ((m.wins || 0) + (m.losses || 0))) >= 2)
           .slice(0, 3);
         const hasMapsExtra = bestMaps.length > 0 || worstMaps.length > 0;
-        const hasExtra = topMates.length > 0 || hasMapsExtra;
-        const extraLabel = topMates.length > 0 && hasMapsExtra
-          ? '常驻搭子与极端地图'
-          : (topMates.length > 0 ? '常驻搭子' : '高光/低迷地图');
+        const hasExtra = top5Brawlers.length > 0 || topMates.length > 0 || hasMapsExtra;
         const isExtraOpen = expandedSeasonArchives.has(r.season_key);
 
         const brawlersHtml = top5Brawlers.length
           ? `
-            <div class="sa-sub-hd">
-              <span>赛季常用英雄 TOP ${top5Brawlers.length}</span>
-              <span style="font-weight:600; color:var(--text-muted);">出场局数 / 胜率</span>
-            </div>
-            <div class="sa-brawler-list">
-              ${top5Brawlers.map((b, i) => {
-                const bId = resolveBrawlerId(b.name, b.id);
-                const wr = Number(b.winRate ?? (b.wins + b.losses > 0 ? ((b.wins / (b.wins + b.losses)) * 100).toFixed(1) : 0));
-                const wrColor = wr >= 55 ? 'var(--win-num)' : (wr >= 45 ? 'var(--amber)' : 'var(--loss-num)');
-                const cnt = b.seriesCount ?? ((b.wins || 0) + (b.losses || 0));
-                return `
-                  <div class="sa-brawler-row ${i === 0 ? 'top1' : ''}">
-                    <span class="sa-b-rank ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</span>
-                    <img src="https://cdn.brawlify.com/brawlers/borderless/${bId}.png" alt="" onerror="this.style.visibility='hidden';" />
-                    <div class="sa-b-mid">
-                      <div class="sa-b-name">${esc(trB(b.name))}</div>
-                      <div class="sa-b-meta">${cnt} 局（${b.wins || 0}胜 ${b.losses || 0}负）${b.mvp ? ` · MVP ${b.mvp}` : ''}</div>
-                    </div>
-                    <div class="sa-b-right">
-                      <div class="sa-b-wr" style="color:${wrColor};">${wr}%</div>
-                    </div>
-                  </div>`;
-              }).join('')}
+            <div>
+              <div class="sa-sub-hd">
+                <span>赛季常用英雄 TOP ${top5Brawlers.length}</span>
+                <span style="font-weight:600; color:var(--text-muted);">出场局数 / 胜率</span>
+              </div>
+              <div class="sa-brawler-list" style="margin-bottom:0;">
+                ${top5Brawlers.map((b, i) => {
+                  const bId = resolveBrawlerId(b.name, b.id);
+                  const wr = Number(b.winRate ?? (b.wins + b.losses > 0 ? ((b.wins / (b.wins + b.losses)) * 100).toFixed(1) : 0));
+                  const wrColor = wr >= 55 ? 'var(--win-num)' : (wr >= 45 ? 'var(--amber)' : 'var(--loss-num)');
+                  const cnt = b.seriesCount ?? ((b.wins || 0) + (b.losses || 0));
+                  return `
+                    <div class="sa-brawler-row ${i === 0 ? 'top1' : ''}">
+                      <span class="sa-b-rank ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</span>
+                      <img src="https://cdn.brawlify.com/brawlers/borderless/${bId}.png" alt="" onerror="this.style.visibility='hidden';" />
+                      <div class="sa-b-mid">
+                        <div class="sa-b-name">${esc(trB(b.name))}</div>
+                        <div class="sa-b-meta">${cnt} 局（${b.wins || 0}胜 ${b.losses || 0}负）${b.mvp ? ` · MVP ${b.mvp}` : ''}</div>
+                      </div>
+                      <div class="sa-b-right">
+                        <div class="sa-b-wr" style="color:${wrColor};">${wr}%</div>
+                      </div>
+                    </div>`;
+                }).join('')}
+              </div>
             </div>`
-          : `<div style="font-size:11px; color:var(--text-muted); padding:6px 2px;">暂无本季英雄明细（点击右上角「更新归档」同步）</div>`;
+          : '';
 
         const extraHtml = hasExtra
           ? `
             <div>
               <button type="button" class="mini-expand-btn" data-key="${esc(r.season_key)}" onclick="toggleSeasonArchiveExtra(this.getAttribute('data-key'))">
-                ${isExtraOpen ? `收起${extraLabel} ▴` : `展开${extraLabel} ▾`}
+                ${isExtraOpen ? '收起详情 ▴' : '展开详情 ▾'}
               </button>
               ${isExtraOpen ? `
                 <div class="sa-extra-box">
+                  ${brawlersHtml}
                   ${topMates.length ? `
                     <div>
                       <div class="sa-sub-hd" style="margin-bottom:5px;"><span>常驻搭子（同队≥10局）</span></div>
@@ -2616,7 +2616,6 @@
               </div>
             </div>
 
-            ${brawlersHtml}
             ${extraHtml}
             ${r.notes ? `<div style="font-size:11px; color:var(--terracotta); margin-top:8px; padding-top:7px; border-top:1px dashed #e2e8f0;">复盘：${esc(r.notes)}</div>` : ''}
           </div>
