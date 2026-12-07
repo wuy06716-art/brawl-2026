@@ -971,7 +971,7 @@
       border-radius: 999px;
     }
 
-    /* ========== v26 WORLD FINALS TORN-PAPER BOARD & LANDSCAPE FULL STATS MODAL ========== */
+    /* ========== v27 CLEAN PORTRAIT KD+DPS & BRAWL STARS LANDSCAPE STATS ========== */
     .bstats-wrap {
       margin-bottom: 10px;
     }
@@ -1030,10 +1030,10 @@
       color: var(--text-muted);
     }
     .bstats-land-btn {
-      border: 1px solid rgba(107, 92, 231, 0.28);
-      background: linear-gradient(135deg, #241938 0%, #3b2663 100%);
-      color: #f6c453;
-      font-size: 10.5px;
+      border: 1px solid rgba(107, 92, 231, 0.24);
+      background: #ffffff;
+      color: var(--purple);
+      font-size: 11px;
       font-weight: 800;
       padding: 4px 10px;
       border-radius: 999px;
@@ -1041,133 +1041,25 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      box-shadow: 0 2px 6px rgba(36, 25, 56, 0.18);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
       white-space: nowrap;
     }
     .bstats-land-btn:active { transform: scale(0.96); }
 
-    /* World Finals Dark Trophy Arena + Torn Paper + Blue/Red Spray Glow */
-    .wf-stage {
-      position: relative;
-      border-radius: 14px;
-      padding: 12px 9px 11px;
+    /* Clean Light Portrait Board: ONLY K-D/KD and DPS rows */
+    .es-board {
+      border-radius: 12px;
       overflow: hidden;
-      background-color: #16141a;
-      background-image:
-        radial-gradient(ellipse at 50% 8%, rgba(246, 196, 83, 0.22) 0%, transparent 56%),
-        repeating-linear-gradient(135deg, rgba(255,255,255,0.025) 0 1px, transparent 1px 14px),
-        linear-gradient(180deg, #1d1a24 0%, #121017 100%);
-      box-shadow: inset 0 0 0 1px rgba(246, 196, 83, 0.24), 0 4px 14px rgba(15, 23, 42, 0.16);
-    }
-    .wf-stage::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      opacity: 0.10;
-      pointer-events: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23f6c453' stroke-width='2'%3E%3Cpath d='M22 14h20v12c0 6-4.5 10-10 10s-10-4-10-10V14z'/%3E%3Cpath d='M22 18h-5c0 5 2.5 8 5 8M42 18h5c0 5-2.5 8-5 8M32 36v8M25 44h14'/%3E%3Ccircle cx='28' cy='23' r='1.5'/%3E%3Ccircle cx='36' cy='23' r='1.5'/%3E%3C/g%3E%3C/svg%3E");
-      background-size: 56px 56px;
-      transform: rotate(-8deg) scale(1.1);
-    }
-    .wf-gold-vein {
-      position: absolute;
-      left: -10%;
-      right: -10%;
-      top: 18px;
-      height: 2px;
-      background: linear-gradient(90deg, transparent 0%, rgba(246,196,83,0.45) 35%, rgba(253,224,71,0.7) 50%, rgba(246,196,83,0.45) 65%, transparent 100%);
-      filter: blur(0.6px);
-      transform: rotate(-3deg);
-      pointer-events: none;
-    }
-    .wf-title-row {
-      position: relative;
-      z-index: 2;
-      text-align: center;
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-    .wf-title-txt {
-      font-size: 13px;
-      font-weight: 900;
-      letter-spacing: 1.4px;
-      color: #a855f7;
-      text-shadow: 0 1px 0 #1e1b4b, 0 2px 8px rgba(168, 85, 247, 0.55);
-      font-style: italic;
-    }
-
-    /* Torn-paper white container */
-    .wf-paper {
-      position: relative;
-      z-index: 2;
-      background: linear-gradient(180deg, #f8f9fa 0%, #f1f3f5 100%);
-      border-radius: 6px;
-      padding: 8px 6px 7px;
-      box-shadow: 0 5px 16px rgba(0, 0, 0, 0.45);
-      border: 1px solid rgba(255, 255, 255, 0.85);
-    }
-    /* Torn jagged top & bottom edges */
-    .wf-paper::before,
-    .wf-paper::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      height: 5px;
-      pointer-events: none;
-    }
-    .wf-paper::before {
-      top: -4px;
-      background: radial-gradient(circle at 6px 5px, #f8f9fa 4.5px, transparent 5px) repeat-x;
-      background-size: 12px 5px;
-    }
-    .wf-paper::after {
-      bottom: -4px;
-      background: radial-gradient(circle at 6px 0px, #f1f3f5 4.5px, transparent 5px) repeat-x;
-      background-size: 12px 5px;
-    }
-
-    /* Blue left spray & Red right spray behind player cards */
-    .wf-spray-blue {
-      position: absolute;
-      left: -6px;
-      top: 4px;
-      width: 47%;
-      height: 54px;
-      background: radial-gradient(ellipse at 48% 52%, rgba(29, 78, 216, 0.88) 0%, rgba(37, 99, 235, 0.55) 48%, rgba(59, 130, 246, 0) 76%);
-      filter: blur(5px);
-      pointer-events: none;
-      z-index: 1;
-    }
-    .wf-spray-red {
-      position: absolute;
-      right: -6px;
-      top: 4px;
-      width: 47%;
-      height: 54px;
-      background: radial-gradient(ellipse at 52% 52%, rgba(220, 38, 38, 0.90) 0%, rgba(239, 68, 68, 0.56) 48%, rgba(239, 68, 68, 0) 76%);
-      filter: blur(5px);
-      pointer-events: none;
-      z-index: 1;
-    }
-
-    /* 3 + 1 + 3 Grid inside Torn Paper */
-    .wf-grid {
-      position: relative;
-      z-index: 2;
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr)) 46px repeat(3, minmax(0, 1fr));
-      border: 1.5px solid #18181b;
+      border: 1px solid #e2e8f0;
       background: #ffffff;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) 52px repeat(3, minmax(0, 1fr));
     }
-    .wf-cell {
-      padding: 5px 2px;
+    .es-cell {
+      padding: 7px 2px;
       text-align: center;
-      border-right: 1px solid #27272a;
-      border-bottom: 1px solid #27272a;
+      border-bottom: 1px solid #f1f5f9;
+      border-right: 1px solid #f1f5f9;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1175,135 +1067,117 @@
       min-width: 0;
       font-variant-numeric: tabular-nums;
     }
-    .wf-cell:nth-child(7n) { border-right: none; }
-    .wf-grid > .wf-cell:nth-last-child(-n+7) { border-bottom: none; }
-
-    /* MVP column full gold highlight */
-    .wf-cell.wf-mvp {
-      background: linear-gradient(180deg, #fef9c3 0%, #fde047 100%);
+    .es-cell:nth-child(7n) { border-right: none; }
+    .es-grid-last-row-fix {}
+    .es-cell.es-mvp {
+      background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
     }
-    .wf-cell.wf-me:not(.wf-mvp) {
-      background: #f5f3ff;
+    .es-cell.es-me:not(.es-mvp) {
+      background: rgba(107, 92, 231, 0.045);
     }
-
-    /* Center black esports spine */
-    .wf-cell.wf-axis {
-      background: #09090b;
+    .es-cell.es-axis {
+      background: #1e2436;
       color: #ffffff;
-      border-right: 1.5px solid #18181b;
-      border-left: 0.5px solid #18181b;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
-      padding: 4px 1px;
+      border-right: none;
+      border-left: none;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 6px 2px;
     }
-    .wf-axis-icon {
-      display: inline-flex;
+    .es-head {
+      padding: 7px 2px 6px;
+      border-top: 3px solid transparent;
+    }
+    .es-head.ally { border-top-color: #3b82f6; }
+    .es-head.ally.es-me { border-top-color: var(--purple); }
+    .es-head.enemy { border-top-color: #ef4444; }
+    .es-head.es-mvp { border-top-color: #f59e0b; }
+    .es-head.es-axis { border-top: 3px solid #1e2436; }
+
+    .es-badge-slot {
+      height: 14px;
+      display: flex;
       align-items: center;
       justify-content: center;
-      line-height: 1;
+      margin-bottom: 2px;
     }
-    .wf-axis-sub {
-      font-size: 8.5px;
+    .es-badge-top {
+      font-size: 8px;
       font-weight: 900;
-      letter-spacing: 0.3px;
-      color: #e4e4e7;
-      margin-top: 2px;
+      line-height: 1;
+      padding: 2px 5px;
+      border-radius: 999px;
     }
+    .es-badge-top.mvp { background: #f59e0b; color: #ffffff; }
+    .es-badge-top.me { background: var(--purple); color: #ffffff; }
 
-    /* Portrait header cells */
-    .wf-head {
-      padding: 4px 2px 3px;
+    .es-avatar-box {
       position: relative;
-      background: #ffffff;
-    }
-    .wf-head.wf-mvp {
-      background: linear-gradient(180deg, #fef08a 0%, #fde047 100%);
-    }
-    .wf-av-wrap {
-      position: relative;
-      width: 38px;
-      height: 38px;
-      border: 1.5px solid #18181b;
-      background: #1e293b;
-      overflow: hidden;
+      width: 34px;
+      height: 34px;
       margin-bottom: 3px;
     }
-    .wf-av-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
+    .es-avatar-box img {
+      width: 34px;
+      height: 34px;
+      border-radius: 7px;
+      object-fit: contain;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
     }
-    .wf-tag-pill {
+    .es-lv {
       position: absolute;
-      top: 0;
-      left: 0;
-      font-size: 7.5px;
+      right: -2px;
+      bottom: -2px;
+      font-size: 8px;
       font-weight: 900;
       line-height: 1;
-      padding: 1.5px 3.5px;
-      z-index: 2;
-    }
-    .wf-tag-pill.mvp {
-      background: #f59e0b;
-      color: #18181b;
-    }
-    .wf-tag-pill.me {
-      background: #6b5ce7;
+      padding: 1.5px 3px;
+      border-radius: 4px;
+      background: #1e293b;
       color: #ffffff;
     }
-    .wf-lv-mini {
-      position: absolute;
-      right: 0;
-      bottom: 0;
-      font-size: 7.5px;
-      font-weight: 900;
-      line-height: 1;
-      padding: 1px 2.5px;
-      background: rgba(9, 9, 11, 0.86);
-      color: #ffffff;
-    }
-    .wf-pname {
-      font-size: 9px;
-      font-weight: 900;
-      color: #09090b;
+    .es-pname {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--text-sec);
       width: 100%;
       padding: 0 2px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      text-transform: uppercase;
     }
-    .wf-pname.mvp { color: #92400e; }
-    .wf-pname.me { color: #5b21b6; }
+    .es-pname.mvp { color: #b45309; font-weight: 800; }
+    .es-pname.me { color: var(--purple); font-weight: 800; }
 
-    /* Compact 2-row metrics: K-D/KD + DPS */
-    .wf-kd-big {
-      font-size: 15px;
+    .es-kd-main {
+      font-size: 14.5px;
       font-weight: 900;
-      line-height: 1.1;
-      color: #09090b;
+      line-height: 1.15;
+      color: var(--text-main);
     }
-    .wf-kd-big .k { color: #15803d; }
-    .wf-kd-big .d { color: #dc2626; }
-    .wf-kd-big .sep { color: #71717a; margin: 0 1px; }
-    .wf-kd-ratio {
+    .es-kd-main .k { color: var(--win-num); }
+    .es-kd-main .d { color: var(--loss-num); }
+    .es-kd-main .sep { color: #94a3b8; margin: 0 1px; }
+    .es-kd-sub {
       font-size: 10.5px;
       font-weight: 800;
-      color: #3f3f46;
+      color: var(--text-sec);
       margin-top: 2px;
     }
-    .wf-kd-ratio.top { color: #92400e; }
+    .es-kd-sub.top { color: #b45309; }
 
-    .wf-dps-val {
-      font-size: 14px;
-      font-weight: 900;
-      color: #09090b;
-      line-height: 1.15;
+    .es-val {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-main);
+      white-space: nowrap;
     }
-    .wf-dps-val.top-dps {
-      font-size: 16.5px;
+    .es-val.top-dps {
+      font-size: 14.5px;
+      font-weight: 900;
       color: #dc2626;
-      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
     }
 
     .bstats-card-pill {
@@ -1320,12 +1194,12 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* ========== LANDSCAPE FULL STATS OVERLAY (图三/图四全屏横屏对局面板) ========== */
+    /* ========== v28 WORLD FINALS BROADCAST LANDSCAPE OVERLAY ========== */
     .ls-overlay {
       position: fixed;
       inset: 0;
       z-index: 120;
-      background: #0b1120;
+      background: #0a090c;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1334,255 +1208,358 @@
     .ls-stage {
       width: 100vw;
       height: 100vh;
+      width: 100dvw;
+      height: 100dvh;
+      position: relative;
       display: flex;
       flex-direction: column;
-      position: relative;
+      align-items: center;
+      justify-content: center;
       overflow: hidden;
-      background: linear-gradient(90deg, #0047bb 0%, #0052d4 49.6%, #0f172a 49.6%, #0f172a 50.4%, #b91c1c 50.4%, #dc2626 100%);
+      padding: 12px 32px 14px;
+      background:
+        radial-gradient(ellipse at 50% 42%, #232026 0%, #141216 55%, #09080b 100%);
       color: #ffffff;
       user-select: none;
     }
-    /* Portrait phone auto-rotates into crisp fullscreen landscape */
     @media screen and (orientation: portrait) {
       .ls-stage {
         width: 100vh;
         height: 100vw;
+        width: 100dvh;
+        height: 100dvw;
         transform: rotate(90deg);
         transform-origin: center center;
         flex-shrink: 0;
       }
     }
-    .ls-bg-pattern {
+    /* Tiled Championship Trophy Watermark */
+    .wf-ls-trophies {
+      position: absolute;
+      inset: -25%;
+      opacity: 0.14;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='92' viewBox='0 0 92 92'%3E%3Cg fill='none' stroke='%23bfa054' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M32 24h28v13c0 8.5-6.2 14.5-14 14.5S32 45.5 32 37V24z'/%3E%3Cpath d='M32 28h-7c0 7 3.2 11 7 11M60 28h7c0 7-3.2 11-7 11'/%3E%3Cpath d='M46 51.5V60M37 60h18'/%3E%3Ccircle cx='41' cy='35' r='1.7' fill='%23bfa054'/%3E%3Ccircle cx='51' cy='35' r='1.7' fill='%23bfa054'/%3E%3Cpath d='M42 41c2.2 1.8 5.8 1.8 8 0'/%3E%3C/g%3E%3C/svg%3E");
+      background-size: 86px 86px;
+      transform: rotate(-16deg);
+      z-index: 0;
+    }
+    /* Golden Kintsugi Lightning Cracks */
+    .wf-ls-cracks {
       position: absolute;
       inset: 0;
-      opacity: 0.08;
+      width: 100%;
+      height: 100%;
       pointer-events: none;
-      background-image: radial-gradient(circle, #ffffff 2px, transparent 2.5px);
-      background-size: 28px 28px;
+      z-index: 1;
     }
-    .ls-topbar {
-      position: relative;
-      z-index: 3;
-      height: 46px;
-      padding: 0 14px;
+
+    /* Floating Top Controls in Dark Margin */
+    .wf-ls-hud {
+      position: absolute;
+      top: 10px;
+      left: 22px;
+      right: 22px;
+      z-index: 20;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      pointer-events: none;
     }
-    .ls-outcome-banner {
-      font-size: 20px;
-      font-weight: 900;
-      font-style: italic;
-      letter-spacing: 1px;
-      padding: 2px 14px;
-      border-radius: 6px;
-      transform: skewX(-10deg);
-      box-shadow: 0 3px 0 rgba(0,0,0,0.45);
-      border: 2px solid #18181b;
-    }
-    .ls-outcome-banner.win { background: #22c55e; color: #ffffff; text-shadow: 0 2px 0 #14532d; }
-    .ls-outcome-banner.loss { background: #ef4444; color: #ffffff; text-shadow: 0 2px 0 #7f1d1d; }
-    .ls-outcome-banner.draw { background: #64748b; color: #ffffff; }
-
-    .ls-center-info {
+    .wf-ls-hud-left,
+    .wf-ls-hud-right {
       display: flex;
       align-items: center;
-      gap: 8px;
-      background: rgba(9, 13, 26, 0.85);
-      border: 1.5px solid rgba(255, 255, 255, 0.22);
-      border-radius: 8px;
-      padding: 4px 12px;
+      gap: 7px;
+      pointer-events: auto;
     }
-    .ls-mode-name { font-size: 13px; font-weight: 900; color: #facc15; letter-spacing: 0.4px; }
-    .ls-map-name { font-size: 11px; font-weight: 700; color: #e2e8f0; }
-
-    .ls-round-pills {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      background: rgba(9, 13, 26, 0.78);
-      padding: 3px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-    }
-    .ls-rpill {
-      border: none;
-      background: transparent;
-      color: #cbd5e1;
-      font-size: 10.5px;
-      font-weight: 800;
-      padding: 3px 8px;
+    .wf-ls-badge {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      padding: 3px 9px;
       border-radius: 5px;
-      cursor: pointer;
+      text-transform: uppercase;
+      border: 1px solid rgba(255, 255, 255, 0.16);
     }
-    .ls-rpill.active {
-      background: #38bdf8;
-      color: #090d1a;
-    }
-    .ls-close-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
-      border: 2px solid #18181b;
-      background: #ef4444;
-      color: #ffffff;
-      font-size: 18px;
-      font-weight: 900;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 3px 0 #7f1d1d;
-    }
-    .ls-close-btn:active { transform: translateY(2px); }
-
-    .ls-body {
-      position: relative;
-      z-index: 2;
-      flex: 1;
-      min-height: 0;
-      display: grid;
-      grid-template-columns: 1fr 44px 1fr;
-      padding: 2px 12px 10px;
-      gap: 4px;
-      align-items: stretch;
-    }
-    .ls-team-panel {
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-    }
-    .ls-heroes-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      height: 76px;
-      align-items: end;
-      padding: 0 4px;
-    }
-    .ls-hero-spot {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-end;
-      position: relative;
-      height: 100%;
-    }
-    .ls-hero-spot img {
-      height: 68px;
-      width: auto;
-      max-width: 92%;
-      object-fit: contain;
-      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55));
-    }
-    .ls-star-banner {
-      position: absolute;
-      bottom: -2px;
-      z-index: 3;
-      background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
-      color: #18181b;
-      font-size: 9px;
-      font-weight: 900;
-      letter-spacing: 0.4px;
-      padding: 1.5px 7px;
-      border-radius: 4px;
-      border: 1.5px solid #18181b;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+    .wf-ls-badge.win { background: rgba(22, 163, 74, 0.88); color: #ffffff; }
+    .wf-ls-badge.loss { background: rgba(220, 38, 38, 0.88); color: #ffffff; }
+    .wf-ls-badge.draw { background: rgba(100, 116, 139, 0.88); color: #ffffff; }
+    .wf-ls-map-pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: #e4e4e7;
+      background: rgba(15, 14, 18, 0.78);
+      border: 1px solid rgba(212, 175, 55, 0.30);
+      padding: 3px 9px;
+      border-radius: 5px;
       white-space: nowrap;
     }
+    .wf-ls-rpills {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: rgba(15, 14, 18, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 6px;
+      padding: 2px;
+    }
+    .wf-ls-rpill {
+      border: none;
+      background: transparent;
+      color: #a1a1aa;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .wf-ls-rpill.active {
+      background: #9333ea;
+      color: #ffffff;
+    }
+    .wf-ls-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      border: 1.5px solid rgba(246, 196, 83, 0.55);
+      background: rgba(15, 14, 18, 0.88);
+      color: #f6c453;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .wf-ls-close:active { transform: scale(0.94); }
 
-    .ls-table-box {
+    /* Center Torn White Paper Broadcast Card */
+    .wf-sheet-shell {
+      position: relative;
+      z-index: 5;
+      width: min(86%, 720px);
+      height: min(80%, 340px);
+      min-height: 252px;
+      margin-top: 24px;
+      padding: 15px 18px 12px;
+      display: flex;
+      flex-direction: column;
+    }
+    .wf-paper-svg {
+      position: absolute;
+      inset: -6px -8px;
+      width: calc(100% + 16px);
+      height: calc(100% + 12px);
+      z-index: 1;
+      pointer-events: none;
+      filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.72));
+    }
+
+    /* Purple Graffiti Brush Title overlapping top torn paper edge */
+    .wf-title-svg {
+      position: absolute;
+      top: -34px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 330px;
+      height: 54px;
+      z-index: 8;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    /* Electric Blue (Left) & Crimson Red (Right) Airbrush Spray Clouds */
+    .wf-spray-l {
+      position: absolute;
+      left: -58px;
+      top: 4px;
+      width: calc(48% + 52px);
+      height: 92px;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 46% 52% at 22% 50%, rgba(16, 78, 255, 0.96) 0%, rgba(29, 78, 216, 0.65) 55%, rgba(29, 78, 216, 0) 100%),
+        radial-gradient(ellipse 52% 48% at 78% 50%, rgba(29, 78, 216, 0.92) 0%, rgba(37, 99, 235, 0.50) 56%, rgba(37, 99, 235, 0) 100%);
+      filter: blur(9px);
+    }
+    .wf-spray-r {
+      position: absolute;
+      right: -58px;
+      top: 4px;
+      width: calc(48% + 52px);
+      height: 92px;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 52% 48% at 22% 50%, rgba(235, 16, 22, 0.92) 0%, rgba(220, 38, 38, 0.50) 56%, rgba(220, 38, 38, 0) 100%),
+        radial-gradient(ellipse 46% 52% at 78% 50%, rgba(255, 0, 12, 0.96) 0%, rgba(220, 38, 38, 0.66) 55%, rgba(220, 38, 38, 0) 100%);
+      filter: blur(9px);
+    }
+
+    /* 9-column broadcast grid: [3 Allies] [Gap] [Black Spine] [Gap] [3 Enemies] */
+    .wf-ls-grid {
+      position: relative;
+      z-index: 4;
       flex: 1;
       min-height: 0;
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      border-radius: 8px;
-      overflow: hidden;
-      border: 2px solid #0f172a;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+      grid-template-columns: repeat(3, minmax(0, 1fr)) 14px 66px 14px repeat(3, minmax(0, 1fr));
     }
-    .ls-table-box.ally { background: rgba(7, 24, 66, 0.88); }
-    .ls-table-box.enemy { background: rgba(58, 12, 20, 0.88); }
 
-    .ls-tcell {
+    /* Portrait Row (Row 1) */
+    .wf-g-port {
+      position: relative;
+      border: 1.6px solid #09090b;
+      border-right: none;
+      background: #18181b;
+      overflow: hidden;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 2px 3px;
-      border-right: 1px solid rgba(255, 255, 255, 0.10);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
-      font-variant-numeric: tabular-nums;
+    }
+    .wf-g-port.end-col { border-right: 1.6px solid #09090b; }
+    .wf-g-port.is-mvp {
+      box-shadow: inset 0 0 0 2.5px #facc15;
+    }
+    .wf-g-port img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .wf-p-mvp {
+      position: absolute;
+      top: 0;
+      left: 0;
+      background: linear-gradient(90deg, #f59e0b, #facc15);
+      color: #09090b;
+      font-size: 8.5px;
+      font-weight: 900;
+      line-height: 1;
+      padding: 2px 5px;
+      letter-spacing: 0.2px;
+      border-bottom-right-radius: 4px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+      z-index: 3;
+    }
+    .wf-p-me {
+      position: absolute;
+      top: 0;
+      right: 0;
+      background: #6b5ce7;
+      color: #ffffff;
+      font-size: 8px;
+      font-weight: 900;
+      line-height: 1;
+      padding: 2px 4px;
+      border-bottom-left-radius: 4px;
+      z-index: 3;
+    }
+    .wf-p-lv {
+      position: absolute;
+      right: 2px;
+      bottom: 2px;
+      background: rgba(9, 9, 11, 0.85);
+      color: #ffffff;
+      font-size: 8px;
+      font-weight: 900;
+      line-height: 1;
+      padding: 1.5px 3.5px;
+      border-radius: 3px;
+      z-index: 3;
+    }
+
+    /* Solid Black Player Name Bar (Row 2) */
+    .wf-g-name {
+      background: #060607;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.25px;
+      text-transform: uppercase;
+      border-left: 1.6px solid #060607;
+      border-right: 1px solid rgba(255, 255, 255, 0.14);
       min-width: 0;
     }
-    .ls-tcell:nth-child(3n) { border-right: none; }
-    .ls-tcell.phead {
-      background: rgba(9, 13, 26, 0.72);
-      padding: 3px 4px;
-    }
-    .ls-tname {
-      font-size: 11px;
-      font-weight: 800;
-      color: #ffffff;
-      width: 100%;
-      text-align: center;
+    .wf-g-name.end-col { border-right: 1.6px solid #060607; }
+    .wf-g-name span {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .ls-tname.me { color: #a5b4fc; }
-    .ls-tlv-tag {
-      font-size: 8.5px;
-      font-weight: 900;
-      padding: 0.5px 5px;
-      border-radius: 999px;
-      background: #a855f7;
-      color: #ffffff;
-      margin-top: 1px;
+    .wf-g-name.is-mvp { color: #fde047; }
+    .wf-g-name.is-me:not(.is-mvp) { color: #c4b5fd; }
+
+    /* Transparent Gap Columns (Col 4 & Col 6) */
+    .wf-g-gap {
+      background: transparent;
+      border: none;
+      pointer-events: none;
     }
 
-    .ls-stat-val {
-      font-size: 14px;
-      font-weight: 900;
+    /* Center Solid Black Spine (Col 5) */
+    .wf-g-spine {
+      background: #060607;
       color: #ffffff;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
-    }
-    .ls-tcell.gold-hi {
-      background: linear-gradient(90deg, rgba(245, 158, 11, 0.25) 0%, rgba(250, 204, 21, 0.88) 50%, rgba(245, 158, 11, 0.25) 100%);
-      box-shadow: inset 0 0 10px rgba(254, 240, 138, 0.65);
-    }
-    .ls-tcell.gold-hi .ls-stat-val {
-      color: #ffffff;
-      font-size: 15.5px;
-      text-shadow: 0 1px 3px #78350f, 0 0 6px rgba(120, 53, 15, 0.8);
-    }
-
-    /* Center Icon Column matching Brawl Stars post-match screen */
-    .ls-icon-col {
-      display: flex;
-      flex-direction: column;
-      padding-top: 76px;
-    }
-    .ls-icon-grid {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-    }
-    .ls-icon-head-spacer {
-      height: 33px;
       display: flex;
       align-items: center;
       justify-content: center;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      border-left: 1.5px solid #060607;
+      border-right: 1.5px solid #060607;
+    }
+    .wf-g-spine.top-cap {
       font-size: 11px;
       font-weight: 900;
-      color: #facc15;
+      color: rgba(246, 196, 83, 0.78);
+      letter-spacing: 1px;
     }
-    .ls-icon-slot {
-      flex: 1;
+    .wf-g-spine.dps-txt {
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      font-family: "Arial Black", Impact, -apple-system, sans-serif;
+    }
+
+    /* White Paper Data Cells (Cols 1-3 & 7-9) */
+    .wf-g-val {
+      background: #ffffff;
+      color: #09090b;
+      border-left: 1.6px solid #18181b;
+      border-bottom: 1.3px solid #18181b;
       display: flex;
       align-items: center;
       justify-content: center;
+      font-size: 15.5px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      min-width: 0;
+      padding: 0 2px;
+      line-height: 1;
+    }
+    .wf-g-val.end-col { border-right: 1.6px solid #18181b; }
+    .wf-g-val.last-row { border-bottom: 1.6px solid #18181b; }
+    .wf-g-val.hi {
+      background: linear-gradient(135deg, #fef9c3 0%, #fde047 58%, #facc15 100%);
+      color: #09090b;
+      font-size: 16.5px;
+      box-shadow: inset 0 0 0 1.5px #ca8a04;
+    }
+    .wf-g-val .kd-slash {
+      color: #71717a;
+      margin: 0 1.5px;
+      font-weight: 800;
+    }
+    .wf-g-val.hi .kd-slash {
+      color: #78350f;
     }
 
     /* 赛季总结第二排：MVP率 / 综合KD / 场均DPS */
@@ -2691,32 +2668,63 @@
       return fmtNum(n);
     }
 
-    function getBsIconSvg(kind, size = 18) {
+    function getBsIconSvg(kind, size = 20, modeStatType = '') {
       if (kind === 'kd') {
-        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none">
-          <path d="M3 10h11l2 3H8l-1 4H4l1-4H3v-3z" fill="#38bdf8" stroke="#090d1a" stroke-width="1.5" stroke-linejoin="round"/>
-          <circle cx="17.5" cy="14.5" r="4.5" fill="#f8fafc" stroke="#090d1a" stroke-width="1.5"/>
-          <circle cx="16" cy="14" r="1" fill="#090d1a"/><circle cx="19" cy="14" r="1" fill="#090d1a"/>
+        // 图三/图四 Row 1: 蓝白手枪 + 骷髅头
+        return `<svg width="${size + 4}" height="${size}" viewBox="0 0 28 22" fill="none">
+          <path d="M2 7.5h11.5l1.8 2.8H7.5l-1.1 4.2H3.4l1-4.2H2V7.5z" fill="#38bdf8" stroke="#09090b" stroke-width="1.3" stroke-linejoin="round"/>
+          <rect x="4" y="6" width="5" height="1.8" rx="0.6" fill="#e0f2fe"/>
+          <circle cx="19.5" cy="12" r="6" fill="#ffffff" stroke="#09090b" stroke-width="1.4"/>
+          <rect x="16.8" y="16.5" width="5.4" height="3" rx="1" fill="#ffffff" stroke="#09090b" stroke-width="1.2"/>
+          <circle cx="17.6" cy="11.5" r="1.4" fill="#09090b"/>
+          <circle cx="21.4" cy="11.5" r="1.4" fill="#09090b"/>
+          <path d="M19.5 13.6l-.8 1.3h1.6l-.8-1.3z" fill="#09090b"/>
         </svg>`;
       }
-      if (kind === 'dps' || kind === 'dmg') {
+      if (kind === 'dmg') {
+        // 图三/图四 Row 2: 白色拳头 + 冲击线（造成伤害）
         return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none">
-          <path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z" fill="#fb923c" stroke="#090d1a" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M5 6L3 4M8.5 4.2L8 2M4 10.5L1.8 10" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M10.5 7.5c0-1.1.9-2 2-2s2 .9 2 2v3h.5c1.1 0 2 .9 2 2v1.5c0 3.3-2.5 5.8-5.8 5.8H9.8C7.1 19.8 5 17.7 5 15v-3.5c0-1.1.9-2 2-2h.5v-1c0-1.1.9-2 2-2s1 .4 1 1z" fill="#ffffff" stroke="#09090b" stroke-width="1.4" stroke-linejoin="round"/>
+          <path d="M9.5 11.5v2.5M12.5 11v3M15 12v2" stroke="#09090b" stroke-width="1.3" stroke-linecap="round"/>
         </svg>`;
       }
       if (kind === 'heal') {
+        // 图三/图四 Row 3: 白色爱心（治疗量）
         return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none">
-          <path d="M12 20.5s-7.5-4.7-9.2-9.3C1.4 7.5 4.2 4.5 7.6 4.5c2 0 3.6 1 4.4 2.4.8-1.4 2.4-2.4 4.4-2.4 3.4 0 6.2 3 4.8 6.7-1.7 4.6-9.2 9.3-9.2 9.3z" fill="#4ade80" stroke="#090d1a" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M12 20.5S4.2 15.6 2.6 11C1.3 7.3 4 4.2 7.4 4.2c2 0 3.7 1.1 4.6 2.6.9-1.5 2.6-2.6 4.6-2.6 3.4 0 6.1 3.1 4.8 6.8-1.6 4.6-9.4 9.5-9.4 9.5z" fill="#ffffff" stroke="#09090b" stroke-width="1.5" stroke-linejoin="round"/>
         </svg>`;
       }
       if (kind === 'taken') {
+        // 图三/图四 Row 4: 白色空心六角爆炸星（承受伤害）
         return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none">
-          <path d="M12 2.5l8 3.5v6c0 5.2-3.4 8.8-8 10-4.6-1.2-8-4.8-8-10V6l8-3.5z" fill="#60a5fa" stroke="#090d1a" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M12 2.2l2.6 4.8 5.4.6-3.7 4 1.1 5.3-5.4-2.4-5.4 2.4 1.1-5.3-3.7-4 5.4-.6L12 2.2z" fill="#ffffff" stroke="#09090b" stroke-width="1.4" stroke-linejoin="round"/>
+          <path d="M12 6.8l1.3 2.5 2.8.3-2 2.1.6 2.8-2.7-1.2-2.7 1.2.6-2.8-2-2.1 2.8-.3L12 6.8z" fill="#060607"/>
         </svg>`;
       }
-      // mode objective (gem / star / ball / safe)
+      // 图三/图四 Row 5: 模式专属目标图标
+      const t = String(modeStatType || '').toLowerCase();
+      if (t.includes('star')) {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3 6.2 20.4l1.1-6.5-4.7-4.6 6.5-.9L12 2.5z" fill="#facc15" stroke="#09090b" stroke-width="1.5" stroke-linejoin="round"/>
+        </svg>`;
+      }
+      if (t.includes('goal')) {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="9" fill="#ffffff" stroke="#09090b" stroke-width="1.5"/>
+          <polygon points="12,7 16,10 14.5,14.8 9.5,14.8 8,10" fill="#18181b"/>
+        </svg>`;
+      }
+      if (t.includes('safe') || t.includes('heist')) {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none">
+          <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="#c084fc" stroke="#09090b" stroke-width="1.5"/>
+          <circle cx="12" cy="12" r="3.5" fill="#fde047" stroke="#09090b" stroke-width="1.3"/>
+        </svg>`;
+      }
+      // Default: Gem Grab purple gem
       return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none">
-        <polygon points="12,2 20,8 17,21 7,21 4,8" fill="#e879f9" stroke="#090d1a" stroke-width="1.6" stroke-linejoin="round"/>
+        <polygon points="12,2 20,7.5 17.5,20.5 6.5,20.5 4,7.5" fill="#d946ef" stroke="#09090b" stroke-width="1.5" stroke-linejoin="round"/>
+        <polygon points="12,5 16.5,8.5 14.8,17.5 9.2,17.5 7.5,8.5" fill="#f0abfc" opacity="0.65"/>
       </svg>`;
     }
 
@@ -2760,43 +2768,43 @@
       const aMaxDps = maxOf(allies, getDps);
       const eMaxDps = maxOf(enemies, getDps);
 
-      const colCls = (p) => `${p?.is_mvp ? 'wf-mvp' : ''} ${p?.is_me ? 'wf-me' : ''}`;
-      const renderHead = (p) => {
-        if (!p) return `<div class="wf-cell wf-head">-</div>`;
+      const colCls = (p) => `${p?.is_mvp ? 'es-mvp' : ''} ${p?.is_me ? 'es-me' : ''}`;
+      const renderHead = (p, side) => {
+        if (!p) return `<div class="es-cell es-head ${side}">-</div>`;
         const bId = resolveBrawlerId(p.brawler, p.brawler_id);
         const dispName = p.is_me ? (p.name || dashData?.profile?.name || '我') : (p.name || '玩家');
-        const tagHtml = p.is_mvp
-          ? `<span class="wf-tag-pill mvp">MVP</span>`
-          : (p.is_me ? `<span class="wf-tag-pill me">我</span>` : '');
+        const badgeHtml = p.is_mvp
+          ? `<span class="es-badge-top mvp">MVP</span>`
+          : (p.is_me ? `<span class="es-badge-top me">我</span>` : '');
         const nameCls = p.is_mvp ? 'mvp' : (p.is_me ? 'me' : '');
         return `
-          <div class="wf-cell wf-head ${colCls(p)}">
-            <div class="wf-av-wrap">
-              ${tagHtml}
+          <div class="es-cell es-head ${side} ${colCls(p)}">
+            <div class="es-badge-slot">${badgeHtml}</div>
+            <div class="es-avatar-box">
               <img src="https://cdn.brawlify.com/brawlers/borderless/${bId}.png" alt="" onerror="this.style.visibility='hidden';" />
-              ${p.power ? `<span class="wf-lv-mini">${p.power}</span>` : ''}
+              ${p.power ? `<span class="es-lv">${p.power}</span>` : ''}
             </div>
-            <div class="wf-pname ${nameCls}" title="${esc(dispName)}">${esc(dispName)}</div>
+            <div class="es-pname ${nameCls}" title="${esc(dispName)}">${esc(dispName)}</div>
           </div>`;
       };
 
       const renderKdCell = (p) => {
         const st = p?.stats;
-        if (!st) return `<div class="wf-cell ${colCls(p)}"><span class="wf-dps-val">--</span></div>`;
+        if (!st) return `<div class="es-cell ${colCls(p)}"><span class="es-val">--</span></div>`;
         const k = st.kills ?? 0;
         const d = st.deaths ?? 0;
         const kdStr = d > 0 ? (k / d).toFixed(1).replace(/\.0$/, '') : String(k);
         return `
-          <div class="wf-cell ${colCls(p)}">
-            <div class="wf-kd-big"><span class="k">${k}</span><span class="sep">-</span><span class="d">${d}</span></div>
-            <div class="wf-kd-ratio ${p?.is_mvp ? 'top' : ''}">KD ${kdStr}</div>
+          <div class="es-cell ${colCls(p)}">
+            <div class="es-kd-main"><span class="k">${k}</span><span class="sep">-</span><span class="d">${d}</span></div>
+            <div class="es-kd-sub ${p?.is_mvp ? 'top' : ''}">KD ${kdStr}</div>
           </div>`;
       };
 
       const renderDpsCell = (p, maxDps) => {
         const val = getDps(p);
         const isTop = typeof val === 'number' && val > 0 && val === maxDps;
-        return `<div class="wf-cell ${colCls(p)}"><span class="wf-dps-val ${isTop ? 'top-dps' : ''}">${typeof val === 'number' ? fmtNum(val) : '--'}</span></div>`;
+        return `<div class="es-cell ${colCls(p)}" style="border-bottom:none;"><span class="es-val ${isTop ? 'top-dps' : ''}">${typeof val === 'number' ? fmtNum(val) : '--'}</span></div>`;
       };
 
       const tabsHtml = rounds.length > 1
@@ -2816,37 +2824,18 @@
             <button type="button" class="bstats-land-btn" onclick="openLandscapeStats(${matchIdx})">⛶ 横屏全览</button>
           </div>
         </div>
-        <div class="wf-stage">
-          <div class="wf-gold-vein"></div>
-          <div class="wf-title-row">
-            <span class="wf-title-txt">MATCH STATS</span>
-          </div>
-          <div class="wf-paper">
-            <div class="wf-spray-blue"></div>
-            <div class="wf-spray-red"></div>
-            <div class="wf-grid">
-              ${allies.map(renderHead).join('')}
-              <div class="wf-cell wf-head wf-axis">
-                <span style="color:#facc15;font-size:12px;font-weight:900;">VS</span>
-                <span style="font-size:7.5px;color:#a1a1aa;margin-top:2px;">3V3</span>
-              </div>
-              ${enemies.map(renderHead).join('')}
+        <div class="es-board">
+          ${allies.map((p) => renderHead(p, 'ally')).join('')}
+          <div class="es-cell es-head es-axis"><span style="color:#f6c453;font-size:12px;">VS</span><span style="font-size:8px;color:#94a3b8;margin-top:2px;">我方◀▶敌方</span></div>
+          ${enemies.map((p) => renderHead(p, 'enemy')).join('')}
 
-              ${allies.map(renderKdCell).join('')}
-              <div class="wf-cell wf-axis">
-                <span class="wf-axis-icon">${getBsIconSvg('kd', 18)}</span>
-                <span class="wf-axis-sub">K-D</span>
-              </div>
-              ${enemies.map(renderKdCell).join('')}
+          ${allies.map(renderKdCell).join('')}
+          <div class="es-cell es-axis"><span>K-D</span><span style="font-size:8.5px;color:#94a3b8;margin-top:1px;">KD</span></div>
+          ${enemies.map(renderKdCell).join('')}
 
-              ${allies.map((p) => renderDpsCell(p, aMaxDps)).join('')}
-              <div class="wf-cell wf-axis">
-                <span class="wf-axis-icon">${getBsIconSvg('dps', 17)}</span>
-                <span class="wf-axis-sub">DPS</span>
-              </div>
-              ${enemies.map((p) => renderDpsCell(p, eMaxDps)).join('')}
-            </div>
-          </div>
+          ${allies.map((p) => renderDpsCell(p, aMaxDps)).join('')}
+          <div class="es-cell es-axis" style="border-bottom:none;">DPS</div>
+          ${enemies.map((p) => renderDpsCell(p, eMaxDps)).join('')}
         </div>`;
     }
 
@@ -2892,6 +2881,7 @@
       const activeKey = landscapeState.tabKey || 'overall';
       const isOverall = activeKey === 'overall' || rounds.length <= 1;
       const view = isOverall ? bs.overall : (rounds[Number(activeKey)] || bs.overall);
+      const durSec = Number(isOverall ? (view?.duration || s.duration || 0) : (view?.duration || 0));
 
       const pad3 = (arr) => {
         const list = Array.isArray(arr) ? arr.slice(0, 3) : [];
@@ -2901,16 +2891,41 @@
       const allies = pad3(view?.allies);
       const enemies = pad3(view?.enemies);
 
+      const getDps = (p) => {
+        if (!p?.stats) return null;
+        if (typeof p.stats.dps === 'number') return p.stats.dps;
+        return durSec > 0 && typeof p.stats.damageDealt === 'number'
+          ? Math.round(p.stats.damageDealt / durSec)
+          : null;
+      };
       const maxOf = (arr, fn) =>
         Math.max(0, ...arr.map((p) => { const v = fn(p); return typeof v === 'number' ? v : 0; }));
 
+      // Per-side best K/D highlight (highest kills > 0, tie-broken by fewest deaths)
+      const bestKdIdx = (arr) => {
+        let bestI = -1, bestK = 0, bestD = 999;
+        arr.forEach((p, idx) => {
+          const st = p?.stats;
+          if (!st) return;
+          const k = st.kills ?? 0, d = st.deaths ?? 0;
+          if (k > bestK || (k > 0 && k === bestK && d < bestD)) {
+            bestK = k; bestD = d; bestI = idx;
+          }
+        });
+        return bestI;
+      };
+      const aBestKd = bestKdIdx(allies);
+      const eBestKd = bestKdIdx(enemies);
+
       const aMax = {
+        dps: maxOf(allies, getDps),
         dmg: maxOf(allies, (p) => p?.stats?.damageDealt),
         heal: maxOf(allies, (p) => p?.stats?.healing),
         taken: maxOf(allies, (p) => p?.stats?.damageTaken),
         mode: maxOf(allies, (p) => p?.stats?.modeStat?.value),
       };
       const eMax = {
+        dps: maxOf(enemies, getDps),
         dmg: maxOf(enemies, (p) => p?.stats?.damageDealt),
         heal: maxOf(enemies, (p) => p?.stats?.healing),
         taken: maxOf(enemies, (p) => p?.stats?.damageTaken),
@@ -2921,90 +2936,165 @@
       const outCls = outcome === 'victory' ? 'win' : (outcome === 'defeat' ? 'loss' : 'draw');
       const outTxt = outcome === 'victory' ? 'VICTORY' : (outcome === 'defeat' ? 'DEFEAT' : 'DRAW');
 
-      const sampleMode = [...allies, ...enemies].find((p) => p?.stats?.modeStat?.type && typeof p.stats.modeStat.value === 'number')?.stats?.modeStat;
+      const sampleMode = [...allies, ...enemies].find((p) => p?.stats?.modeStat?.type && typeof p.stats.modeStat.value === 'number' && p.stats.modeStat.value > 0)?.stats?.modeStat;
       const hasModeRow = Boolean(sampleMode);
+      const statRowCount = hasModeRow ? 6 : 5;
 
-      const renderTeamSide = (players, side, sideMax) => {
-        const heroesHtml = players.map((p) => {
-          if (!p) return `<div class="ls-hero-spot"></div>`;
-          const bId = resolveBrawlerId(p.brawler, p.brawler_id);
-          return `
-            <div class="ls-hero-spot">
-              <img src="https://cdn.brawlify.com/brawlers/borderless/${bId}.png" alt="" onerror="this.style.visibility='hidden';" />
-              ${p.is_mvp ? `<div class="ls-star-banner">STAR PLAYER</div>` : ''}
-            </div>`;
-        }).join('');
-
-        const headsHtml = players.map((p) => {
-          if (!p) return `<div class="ls-tcell phead">-</div>`;
-          const dispName = p.is_me ? (p.name || dashData?.profile?.name || '我') : (p.name || '玩家');
-          return `
-            <div class="ls-tcell phead">
-              <div class="ls-tname ${p.is_me ? 'me' : ''}">${esc(dispName)}</div>
-              ${p.power ? `<span class="ls-tlv-tag">Lv.${p.power}</span>` : ''}
-            </div>`;
-        }).join('');
-
-        const kdRowHtml = players.map((p) => {
-          const st = p?.stats;
-          if (!st) return `<div class="ls-tcell"><span class="ls-stat-val">--</span></div>`;
-          const k = st.kills ?? 0, d = st.deaths ?? 0;
-          return `<div class="ls-tcell ${p?.is_mvp ? 'gold-hi' : ''}"><span class="ls-stat-val">${k}/${d}</span></div>`;
-        }).join('');
-
-        const statRowHtml = (fn, maxVal) => players.map((p) => {
-          const val = fn(p);
-          const isTop = typeof val === 'number' && val > 0 && val === maxVal;
-          return `<div class="ls-tcell ${isTop ? 'gold-hi' : ''}"><span class="ls-stat-val">${typeof val === 'number' ? fmtNum(val) : '--'}</span></div>`;
-        }).join('');
-
+      const renderPort = (p, idx) => {
+        const endCls = idx === 2 ? 'end-col' : '';
+        if (!p) return `<div class="wf-g-port ${endCls}"></div>`;
+        const bId = resolveBrawlerId(p.brawler, p.brawler_id);
         return `
-          <div class="ls-team-panel">
-            <div class="ls-heroes-row">${heroesHtml}</div>
-            <div class="ls-table-box ${side}">
-              ${headsHtml}
-              ${kdRowHtml}
-              ${statRowHtml((p) => p?.stats?.damageDealt, sideMax.dmg)}
-              ${statRowHtml((p) => p?.stats?.healing, sideMax.heal)}
-              ${statRowHtml((p) => p?.stats?.damageTaken, sideMax.taken)}
-              ${hasModeRow ? statRowHtml((p) => p?.stats?.modeStat?.value ?? 0, sideMax.mode) : ''}
-            </div>
+          <div class="wf-g-port ${endCls} ${p.is_mvp ? 'is-mvp' : ''}">
+            <img src="https://cdn.brawlify.com/brawlers/borderless/${bId}.png" alt="" onerror="this.style.visibility='hidden';" />
+            ${p.is_mvp ? `<span class="wf-p-mvp">★ MVP</span>` : ''}
+            ${p.is_me ? `<span class="wf-p-me">我</span>` : ''}
+            ${p.power ? `<span class="wf-p-lv">${p.power}</span>` : ''}
           </div>`;
       };
 
+      const renderName = (p, idx) => {
+        const endCls = idx === 2 ? 'end-col' : '';
+        if (!p) return `<div class="wf-g-name ${endCls}"><span>-</span></div>`;
+        const dispName = p.is_me ? (p.name || dashData?.profile?.name || '我') : (p.name || '玩家');
+        return `<div class="wf-g-name ${endCls} ${p.is_mvp ? 'is-mvp' : ''} ${p.is_me ? 'is-me' : ''}" title="${esc(dispName)}"><span>${esc(dispName)}</span></div>`;
+      };
+
+      const renderKd = (p, idx, bestI) => {
+        const endCls = idx === 2 ? 'end-col' : '';
+        const st = p?.stats;
+        if (!st) return `<div class="wf-g-val ${endCls}">--</div>`;
+        const k = st.kills ?? 0, d = st.deaths ?? 0;
+        const hi = idx === bestI ? 'hi' : '';
+        return `<div class="wf-g-val ${endCls} ${hi}">${k}<span class="kd-slash">/</span>${d}</div>`;
+      };
+
+      const renderMetric = (p, idx, val, maxVal, isLast = false) => {
+        const endCls = idx === 2 ? 'end-col' : '';
+        const lastCls = isLast ? 'last-row' : '';
+        const hi = typeof val === 'number' && val > 0 && val === maxVal ? 'hi' : '';
+        return `<div class="wf-g-val ${endCls} ${lastCls} ${hi}">${typeof val === 'number' ? fmtNum(val) : '--'}</div>`;
+      };
+
       const roundTabsHtml = rounds.length > 1
-        ? `<div class="ls-round-pills">
-            <button type="button" class="ls-rpill ${isOverall ? 'active' : ''}" onclick="switchLandscapeTab('overall')">ALL ROUNDS</button>
-            ${rounds.map((r, rIdx) => `<button type="button" class="ls-rpill ${!isOverall && Number(activeKey) === rIdx ? 'active' : ''}" onclick="switchLandscapeTab('${rIdx}')">R${rIdx + 1}</button>`).join('')}
+        ? `<div class="wf-ls-rpills">
+            <button type="button" class="wf-ls-rpill ${isOverall ? 'active' : ''}" onclick="switchLandscapeTab('overall')">全局</button>
+            ${rounds.map((r, rIdx) => `<button type="button" class="wf-ls-rpill ${!isOverall && Number(activeKey) === rIdx ? 'active' : ''}" onclick="switchLandscapeTab('${rIdx}')">R${rIdx + 1}</button>`).join('')}
           </div>`
-        : `<div class="ls-round-pills"><span class="ls-rpill active">${s.is_ranked ? 'RANKED' : 'MATCH'}</span></div>`;
+        : '';
 
       host.innerHTML = `
-        <div class="ls-bg-pattern"></div>
-        <div class="ls-topbar">
-          <div class="ls-outcome-banner ${outCls}">${outTxt}</div>
-          <div class="ls-center-info">
-            <span class="ls-mode-name">${esc(trM(s.mode))}</span>
-            <span class="ls-map-name">${esc(s.map)}</span>
+        <div class="wf-ls-trophies"></div>
+        <svg class="wf-ls-cracks" viewBox="0 0 1000 500" preserveAspectRatio="none">
+          <defs>
+            <filter id="wfCrackGlow" x="-10%" y="-20%" width="120%" height="140%">
+              <feGaussianBlur stdDeviation="2.2" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <g filter="url(#wfCrackGlow)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="-10,165 62,158 118,171 190,148 275,152 380,126 510,134 645,108 748,118 835,96 920,104 1015,82" stroke="#d97706" stroke-width="2.4" opacity="0.62"/>
+            <polyline points="-10,165 62,158 118,171 190,148 275,152 380,126 510,134 645,108 748,118 835,96 920,104 1015,82" stroke="#fef08a" stroke-width="0.9" opacity="0.88"/>
+            <polyline points="82,163 124,185 168,181" stroke="#f59e0b" stroke-width="1.2" opacity="0.55"/>
+            <polyline points="780,111 825,132 885,126 955,142" stroke="#f59e0b" stroke-width="1.3" opacity="0.55"/>
+            <polyline points="-10,365 78,354 148,370 215,358" stroke="#ca8a04" stroke-width="1.3" opacity="0.42"/>
+            <polyline points="810,382 880,368 945,380 1010,366" stroke="#ca8a04" stroke-width="1.4" opacity="0.45"/>
+          </g>
+        </svg>
+
+        <div class="wf-ls-hud">
+          <div class="wf-ls-hud-left">
+            <span class="wf-ls-badge ${outCls}">${outTxt}</span>
+            <span class="wf-ls-map-pill">${esc(trM(s.mode))} · ${esc(s.map)}</span>
           </div>
-          <div style="display:flex; align-items:center; gap:8px;">
+          <div class="wf-ls-hud-right">
             ${roundTabsHtml}
-            <button type="button" class="ls-close-btn" onclick="closeLandscapeStats()">✕</button>
+            <button type="button" class="wf-ls-close" onclick="closeLandscapeStats()">✕</button>
           </div>
         </div>
-        <div class="ls-body">
-          ${renderTeamSide(allies, 'ally', aMax)}
-          <div class="ls-icon-col">
-            <div class="ls-icon-grid">
-              <div class="ls-icon-head-spacer">VS</div>
-              <div class="ls-icon-slot">${getBsIconSvg('kd', 22)}</div>
-              <div class="ls-icon-slot">${getBsIconSvg('dmg', 22)}</div>
-              <div class="ls-icon-slot">${getBsIconSvg('heal', 22)}</div>
-              <div class="ls-icon-slot">${getBsIconSvg('taken', 22)}</div>
-              ${hasModeRow ? `<div class="ls-icon-slot">${getBsIconSvg('mode', 22)}</div>` : ''}
-            </div>
+
+        <div class="wf-sheet-shell">
+          <svg class="wf-paper-svg" viewBox="0 0 1000 500" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="wfPaperGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f7f6f2"/>
+                <stop offset="50%" stop-color="#f1f0eb"/>
+                <stop offset="100%" stop-color="#e9e8e2"/>
+              </linearGradient>
+            </defs>
+            <polygon points="14,6.7 36,10.5 58,10.6 80,14.1 102,6.5 124,7.7 146,11.5 168,11.1 190,13.3 212,11.0 234,12.8 256,13.2 278,13.0 300,11.4 322,7.9 344,11.6 366,6.6 388,13.7 410,10.0 432,13.6 454,12.4 476,12.3 498,7.6 520,8.0 542,15.3 564,14.8 586,13.6 608,15.5 630,10.6 652,6.3 674,8.9 696,11.1 718,8.4 740,10.1 762,14.3 784,12.5 806,11.3 828,5.7 850,12.6 872,9.1 894,9.7 916,9.5 938,11.4 960,10.5 982,6.7 989.6,22 992.0,44 990.5,66 989.4,88 993.7,110 987.1,132 988.7,154 993.8,176 989.3,198 989.7,220 984.8,242 986.7,264 985.8,286 985.0,308 991.5,330 993.4,352 985.5,374 990.7,396 989.2,418 989.3,440 986.8,462 993.4,484 980,490.8 958,489.1 936,489.2 914,493.8 892,494.4 870,490.0 848,490.1 826,491.2 804,487.6 782,492.5 760,489.5 738,489.3 716,493.3 694,488.8 672,487.4 650,487.2 628,484.8 606,491.1 584,490.5 562,489.1 540,489.7 518,489.4 496,493.7 474,487.1 452,489.4 430,489.6 408,492.8 386,492.6 364,490.1 342,493.6 320,492.8 298,487.7 276,493.7 254,485.5 232,491.4 210,492.4 188,489.7 166,489.0 144,494.2 122,494.2 100,492.9 78,489.3 56,485.1 34,487.2 10.5,478 6.5,456 13.0,434 9.6,412 10.0,390 5.6,368 5.5,346 11.3,324 14.8,302 6.3,280 13.4,258 8.0,236 11.7,214 13.0,192 15.1,170 12.2,148 11.9,126 7.0,104 8.6,82 11.3,60 13.2,38 15.0,16" fill="url(#wfPaperGrad)"/>
+          </svg>
+
+          <svg class="wf-title-svg" viewBox="0 0 420 68">
+            <defs>
+              <filter id="wfBrushFx" x="-15%" y="-25%" width="130%" height="150%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.065" numOctaves="2" seed="7" result="noise"/>
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+              </filter>
+              <linearGradient id="wfPurpleGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#a855f7"/>
+                <stop offset="45%" stop-color="#8b1aff"/>
+                <stop offset="100%" stop-color="#6b00d7"/>
+              </linearGradient>
+            </defs>
+            <text x="210" y="50" text-anchor="middle" font-family="'Arial Black', Impact, 'PingFang SC', sans-serif" font-size="47" font-weight="900" font-style="italic" letter-spacing="2" fill="#1e0536" opacity="0.72" transform="translate(3, 4)" filter="url(#wfBrushFx)">MATCH STATS</text>
+            <text x="210" y="50" text-anchor="middle" font-family="'Arial Black', Impact, 'PingFang SC', sans-serif" font-size="47" font-weight="900" font-style="italic" letter-spacing="2" fill="url(#wfPurpleGrad)" filter="url(#wfBrushFx)">MATCH STATS</text>
+          </svg>
+
+          <div class="wf-spray-l"></div>
+          <div class="wf-spray-r"></div>
+
+          <div class="wf-ls-grid" style="grid-template-rows: 58px 20px repeat(${statRowCount}, minmax(0, 1fr));">
+            ${allies.map((p, i) => renderPort(p, i)).join('')}
+            <div class="wf-g-gap"></div>
+            <div class="wf-g-spine top-cap">VS</div>
+            <div class="wf-g-gap"></div>
+            ${enemies.map((p, i) => renderPort(p, i)).join('')}
+
+            ${allies.map((p, i) => renderName(p, i)).join('')}
+            <div class="wf-g-gap"></div>
+            <div class="wf-g-spine"></div>
+            <div class="wf-g-gap"></div>
+            ${enemies.map((p, i) => renderName(p, i)).join('')}
+
+            ${allies.map((p, i) => renderKd(p, i, aBestKd)).join('')}
+            <div class="wf-g-gap"></div>
+            <div class="wf-g-spine">${getBsIconSvg('kd', 20)}</div>
+            <div class="wf-g-gap"></div>
+            ${enemies.map((p, i) => renderKd(p, i, eBestKd)).join('')}
+
+            ${allies.map((p, i) => renderMetric(p, i, getDps(p), aMax.dps, false)).join('')}
+            <div class="wf-g-gap"></div>
+            <div class="wf-g-spine dps-txt">DPS</div>
+            <div class="wf-g-gap"></div>
+            ${enemies.map((p, i) => renderMetric(p, i, getDps(p), eMax.dps, false)).join('')}
+
+            ${allies.map((p, i) => renderMetric(p, i, p?.stats?.damageDealt, aMax.dmg, false)).join('')}
+            <div class="wf-g-gap"></div>
+            <div class="wf-g-spine">${getBsIconSvg('dmg', 20)}</div>
+            <div class="wf-g-gap"></div>
+            ${enemies.map((p, i) => renderMetric(p, i, p?.stats?.damageDealt, eMax.dmg, false)).join('')}
+
+            ${allies.map((p, i) => renderMetric(p, i, p?.stats?.healing, aMax.heal, false)).join('')}
+            <div class="wf-g-gap"></div>
+            <div class="wf-g-spine">${getBsIconSvg('heal', 19)}</div>
+            <div class="wf-g-gap"></div>
+            ${enemies.map((p, i) => renderMetric(p, i, p?.stats?.healing, eMax.heal, false)).join('')}
+
+            ${allies.map((p, i) => renderMetric(p, i, p?.stats?.damageTaken, aMax.taken, !hasModeRow)).join('')}
+            <div class="wf-g-gap"></div>
+            <div class="wf-g-spine">${getBsIconSvg('taken', 20)}</div>
+            <div class="wf-g-gap"></div>
+            ${enemies.map((p, i) => renderMetric(p, i, p?.stats?.damageTaken, eMax.taken, !hasModeRow)).join('')}
+
+            ${hasModeRow ? `
+              ${allies.map((p, i) => renderMetric(p, i, p?.stats?.modeStat?.value ?? 0, aMax.mode, true)).join('')}
+              <div class="wf-g-gap"></div>
+              <div class="wf-g-spine">${getBsIconSvg('mode', 20, sampleMode.type)}</div>
+              <div class="wf-g-gap"></div>
+              ${enemies.map((p, i) => renderMetric(p, i, p?.stats?.modeStat?.value ?? 0, eMax.mode, true)).join('')}
+            ` : ''}
           </div>
-          ${renderTeamSide(enemies, 'enemy', eMax)}
         </div>`;
     }
 
