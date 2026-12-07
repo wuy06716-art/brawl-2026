@@ -971,6 +971,285 @@
       border-radius: 999px;
     }
 
+    /* ========== v24 BATTLE STATS (KDA / 伤害 / 承伤 / 治疗 / 占比环 + 分小局切换) ========== */
+    .bstats-wrap {
+      margin-bottom: 10px;
+    }
+    .bstats-tabs-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .bstats-tabs {
+      display: inline-flex;
+      background: #eef1f6;
+      padding: 2.5px;
+      border-radius: 999px;
+      gap: 2px;
+    }
+    .bstats-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-sec);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .bstats-tab.active {
+      background: #ffffff;
+      color: var(--purple);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.10);
+    }
+    .bstats-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .bstats-dot.win { background: var(--win-num); }
+    .bstats-dot.loss { background: var(--loss-num); }
+    .bstats-dot.draw { background: #94a3b8; }
+    .bstats-round-meta {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .bstats-team-box {
+      border-radius: 11px;
+      overflow: hidden;
+      border: 1px solid #e6ebf4;
+      background: #ffffff;
+      margin-bottom: 8px;
+    }
+    .bstats-team-box.ally {
+      border-color: rgba(16, 150, 94, 0.22);
+      background: linear-gradient(180deg, rgba(16, 150, 94, 0.04) 0%, #ffffff 36px);
+    }
+    .bstats-team-box.enemy {
+      border-color: rgba(225, 29, 72, 0.18);
+      background: linear-gradient(180deg, rgba(225, 29, 72, 0.035) 0%, #ffffff 36px);
+      margin-bottom: 0;
+    }
+    .bstats-hd-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) repeat(3, minmax(46px, 0.68fr));
+      align-items: center;
+      gap: 4px;
+      padding: 6px 9px;
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--text-muted);
+      border-bottom: 1px solid #eef2f6;
+    }
+    .bstats-hd-row .num-col { text-align: right; }
+    .bstats-hd-row .ally-title { color: var(--win-num); }
+    .bstats-hd-row .enemy-title { color: var(--loss-num); }
+
+    .bstats-player-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) repeat(3, minmax(46px, 0.68fr));
+      align-items: center;
+      gap: 4px;
+      padding: 7px 9px;
+      border-bottom: 1px dashed #f0f3f8;
+    }
+    .bstats-player-row:last-child { border-bottom: none; }
+    .bstats-player-row.me {
+      background: rgba(107, 92, 231, 0.055);
+    }
+    .bstats-p-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .bstats-color-bar {
+      width: 3px;
+      height: 28px;
+      border-radius: 99px;
+      flex-shrink: 0;
+    }
+    .bstats-avatar-wrap {
+      position: relative;
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+    }
+    .bstats-avatar-wrap img {
+      width: 32px;
+      height: 32px;
+      border-radius: 7px;
+      object-fit: contain;
+      background: #f1f5f9;
+      border: 1px solid #e5eaf2;
+    }
+    .bstats-lv {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      font-size: 8.5px;
+      font-weight: 900;
+      line-height: 1;
+      padding: 1.5px 3px;
+      border-radius: 4px;
+      background: #1e293b;
+      color: #ffffff;
+    }
+    .bstats-p-meta {
+      min-width: 0;
+      flex: 1;
+    }
+    .bstats-p-top {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+    .bstats-p-name {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bstats-mvp-mini {
+      font-size: 8.5px;
+      font-weight: 900;
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: #6b5ce7;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+    .bstats-p-sub {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 1px;
+      flex-wrap: wrap;
+    }
+    .bstats-kda {
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+    .bstats-kda .k-num { color: var(--win-num); }
+    .bstats-kda .d-num { color: var(--loss-num); }
+    .bstats-kd-ratio {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .bstats-modestat {
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #fef3c7;
+      color: #b45309;
+      white-space: nowrap;
+    }
+    .bstats-num {
+      text-align: right;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .bstats-num.top-val {
+      color: var(--purple);
+    }
+    .bstats-num-sub {
+      display: block;
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--text-muted);
+      line-height: 1.1;
+    }
+
+    /* 3-Ring Share Strip */
+    .bstats-rings-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-bottom: 9px;
+    }
+    .bstats-ring-card {
+      background: #f8fafc;
+      border: 1px solid #e8edf5;
+      border-radius: 11px;
+      padding: 9px 6px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .bstats-donut {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 5px;
+    }
+    .bstats-donut-inner {
+      width: 39px;
+      height: 39px;
+      border-radius: 50%;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+    .bstats-ring-lbl {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--text-sec);
+      line-height: 1.2;
+    }
+    .bstats-ring-sub {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .bstats-card-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: 5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(107, 92, 231, 0.10);
+      color: var(--purple);
+      font-size: 10px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
 
     .mini-expand-btn {
       display: inline-flex; align-items: center; gap: 2px;
@@ -1908,7 +2187,7 @@
         const resp = await fetch('/api/brawl?action=sync', { headers: { Authorization: `Bearer ${sessionToken}` } });
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.error || '刷新失败');
-        toast(`已同步 ${data.syncedSeries} 局战绩`);
+        toast(data.backfilledStatsCount > 0 ? `已同步 ${data.syncedSeries} 局战绩 · 补全 ${data.backfilledStatsCount} 小局战斗数据` : `已同步 ${data.syncedSeries} 局战绩`);
         await loadDashboard();
       } catch (e) { toast(`刷新失败：${e.message}`); }
       finally { btn.disabled = false; btn.textContent = '↻ 刷新'; }
@@ -2027,6 +2306,206 @@
       `;
     }
 
+    const MODE_STAT_ZH = {
+      goals: '进球',
+      goalsScored: '进球',
+      safeDamage: '金库伤',
+      heistDamage: '金库伤',
+      gemsHeld: '持宝石',
+      gemsCollected: '拾宝石',
+      zoneTime: '占区',
+      hotZoneTime: '占区',
+      starsEarned: '赏金星',
+      stars: '赏金星',
+      bountyStars: '赏金星',
+      takedowns: '击杀',
+    };
+    const ALLY_RING_COLORS = ['#6b5ce7', '#10b981', '#f59e0b'];
+    const matchStatsTabMap = {};
+
+    function formatShortDmg(v) {
+      const n = Number(v || 0);
+      if (n >= 10000) return `${(n / 10000).toFixed(1)}万`;
+      return fmtNum(n);
+    }
+
+    function formatModeStatText(ms) {
+      if (!ms || typeof ms !== 'object') return '';
+      const rawType = String(ms.type || '').trim();
+      const label = MODE_STAT_ZH[rawType] || rawType || '目标';
+      const val = typeof ms.value === 'number' ? ms.value : 0;
+      if (val <= 0) return '';
+      return `${label} ${val >= 10000 ? formatShortDmg(val) : fmtNum(val)}`;
+    }
+
+    function selectMatchStatsTab(matchIdx, tabKey) {
+      matchStatsTabMap[matchIdx] = tabKey;
+      const s = dashData?.daySeries?.[matchIdx];
+      const host = document.getElementById(`bstats-host-${matchIdx}`);
+      if (s && host) {
+        host.innerHTML = renderBattleStatsInnerHtml(s, matchIdx);
+      }
+    }
+
+    function renderBattleStatsInnerHtml(series, matchIdx) {
+      const bs = series?.battle_stats;
+      if (!bs || !bs.has_stats) return '';
+
+      const rounds = Array.isArray(bs.rounds) ? bs.rounds : [];
+      const activeKey = matchStatsTabMap[matchIdx] || 'overall';
+      const isOverall = activeKey === 'overall' || rounds.length <= 1;
+      const view = isOverall
+        ? bs.overall
+        : (rounds[Number(activeKey)] || bs.overall);
+
+      const allies = Array.isArray(view?.allies) ? view.allies : [];
+      const enemies = Array.isArray(view?.enemies) ? view.enemies : [];
+
+      const renderTeamTable = (players, side) => {
+        if (!players.length) return '';
+        const isAlly = side === 'ally';
+        const maxDmg = Math.max(0, ...players.map((p) => p?.stats?.damageDealt || 0));
+        const maxTaken = Math.max(0, ...players.map((p) => p?.stats?.damageTaken || 0));
+        const maxHeal = Math.max(0, ...players.map((p) => p?.stats?.healing || 0));
+
+        return `
+          <div class="bstats-team-box ${isAlly ? 'ally' : 'enemy'}">
+            <div class="bstats-hd-row">
+              <span class="${isAlly ? 'ally-title' : 'enemy-title'}">${isAlly ? '我方阵容' : '敌方阵容'}</span>
+              <span class="num-col">造成伤害</span>
+              <span class="num-col">承受伤害</span>
+              <span class="num-col">治疗量</span>
+            </div>
+            ${players.map((p, pIdx) => {
+              const bId = resolveBrawlerId(p.brawler, p.brawler_id);
+              const st = p.stats;
+              const dispName = p.is_me ? (p.name || dashData?.profile?.name || '我') : (p.name || '玩家');
+              const k = st?.kills ?? 0;
+              const d = st?.deaths ?? 0;
+              const kdText = st ? (d > 0 ? (k / d).toFixed(1).replace(/\.0$/, '') : String(k)) : '-';
+              const dmg = st?.damageDealt ?? null;
+              const taken = st?.damageTaken ?? null;
+              const heal = st?.healing ?? null;
+              const msText = formatModeStatText(st?.modeStat);
+              const barColor = isAlly ? (ALLY_RING_COLORS[pIdx % ALLY_RING_COLORS.length]) : 'rgba(225, 29, 72, 0.35)';
+
+              return `
+                <div class="bstats-player-row ${p.is_me ? 'me' : ''}">
+                  <div class="bstats-p-left">
+                    <span class="bstats-color-bar" style="background:${barColor};"></span>
+                    <div class="bstats-avatar-wrap">
+                      <img src="https://cdn.brawlify.com/brawlers/borderless/${bId}.png" alt="" onerror="this.style.visibility='hidden';" />
+                      ${p.power ? `<span class="bstats-lv">${p.power}</span>` : ''}
+                    </div>
+                    <div class="bstats-p-meta">
+                      <div class="bstats-p-top">
+                        <span class="bstats-p-name" title="${esc(dispName)}">${esc(dispName)}</span>
+                        ${p.is_mvp ? '<span class="bstats-mvp-mini">MVP</span>' : ''}
+                      </div>
+                      <div class="bstats-p-sub">
+                        ${st
+                          ? `<span class="bstats-kda"><span class="k-num">${k}</span>-<span class="d-num">${d}</span></span><span class="bstats-kd-ratio">KD ${kdText}</span>`
+                          : `<span class="bstats-kd-ratio">${esc(trB(p.brawler))}</span>`
+                        }
+                        ${msText ? `<span class="bstats-modestat">${esc(msText)}</span>` : ''}
+                      </div>
+                    </div>
+                  </div>
+                  <div class="bstats-num ${dmg !== null && dmg > 0 && dmg === maxDmg ? 'top-val' : ''}">
+                    ${dmg !== null ? fmtNum(dmg) : '--'}
+                    ${st && dmg !== null ? `<span class="bstats-num-sub">${st.dmgShare}%</span>` : ''}
+                  </div>
+                  <div class="bstats-num ${taken !== null && taken > 0 && taken === maxTaken ? 'top-val' : ''}">
+                    ${taken !== null ? fmtNum(taken) : '--'}
+                    ${st && taken !== null ? `<span class="bstats-num-sub">${st.takenShare}%</span>` : ''}
+                  </div>
+                  <div class="bstats-num ${heal !== null && heal > 0 && heal === maxHeal ? 'top-val' : ''}">
+                    ${heal !== null ? fmtNum(heal) : '--'}
+                    ${st && heal !== null ? `<span class="bstats-num-sub">${st.healShare}%</span>` : ''}
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+        `;
+      };
+
+      const renderRingCard = (title, shareKey, valKey) => {
+        const segs = allies.slice(0, 3).map((p, i) => ({
+          name: p.is_me ? '我' : trB(p.brawler),
+          isMe: Boolean(p.is_me),
+          share: Number(p?.stats?.[shareKey] || 0),
+          val: Number(p?.stats?.[valKey] || 0),
+          color: ALLY_RING_COLORS[i % ALLY_RING_COLORS.length],
+        }));
+        const sumShare = segs.reduce((a, b) => a + b.share, 0);
+        let gradCss = '#e2e8f0 0% 100%';
+        if (sumShare > 0) {
+          let acc = 0;
+          const stops = [];
+          segs.forEach((sg, idx) => {
+            const pctVal = idx === segs.length - 1 ? Math.max(0, 100 - acc) : sg.share;
+            const start = acc;
+            const end = Math.min(100, acc + pctVal);
+            stops.push(`${sg.color} ${start.toFixed(1)}% ${end.toFixed(1)}%`);
+            acc = end;
+          });
+          gradCss = stops.join(', ');
+        }
+        const topSeg = [...segs].sort((a, b) => b.share - a.share)[0] || { share: 0, name: '-' };
+        const meSeg = segs.find((x) => x.isMe);
+        const subLine = sumShare > 0
+          ? (meSeg && !topSeg.isMe ? `我 ${meSeg.share}% · 最高${topSeg.name}` : `最高 · ${topSeg.name}`)
+          : '本项无数据';
+
+        return `
+          <div class="bstats-ring-card">
+            <div class="bstats-donut" style="background:conic-gradient(${gradCss});">
+              <div class="bstats-donut-inner">${sumShare > 0 ? `${topSeg.share}%` : '--'}</div>
+            </div>
+            <div class="bstats-ring-lbl">${title}</div>
+            <div class="bstats-ring-sub" title="${esc(subLine)}">${esc(subLine)}</div>
+          </div>
+        `;
+      };
+
+      const tabsHtml = rounds.length > 1
+        ? `
+          <div class="bstats-tabs-bar">
+            <div class="bstats-tabs">
+              <button type="button" class="bstats-tab ${isOverall ? 'active' : ''}" onclick="selectMatchStatsTab(${matchIdx}, 'overall')">全局</button>
+              ${rounds.map((r, rIdx) => {
+                const dotCls = r.result === 'victory' ? 'win' : (r.result === 'defeat' ? 'loss' : 'draw');
+                return `<button type="button" class="bstats-tab ${!isOverall && Number(activeKey) === rIdx ? 'active' : ''}" onclick="selectMatchStatsTab(${matchIdx}, '${rIdx}')"><span class="bstats-dot ${dotCls}"></span>第${rIdx + 1}场</button>`;
+              }).join('')}
+            </div>
+            <span class="bstats-round-meta">
+              ${isOverall
+                ? `共 ${rounds.length} 小局 · ${formatDur(series.duration)}`
+                : `${formatCstHM(view.battle_time)} · ${view.result === 'victory' ? '胜利' : (view.result === 'defeat' ? '失败' : '平局')} (${formatDur(view.duration)})`}
+            </span>
+          </div>`
+        : '';
+
+      return `
+        ${tabsHtml}
+        ${renderTeamTable(allies, 'ally')}
+        ${allies.length >= 2 ? `
+          <div class="bstats-rings-grid">
+            ${renderRingCard('造成伤害占比', 'dmgShare', 'damageDealt')}
+            ${renderRingCard('承受伤害占比', 'takenShare', 'damageTaken')}
+            ${renderRingCard('治疗量占比', 'healShare', 'healing')}
+          </div>` : ''}
+        ${renderTeamTable(enemies, 'enemy')}
+      `;
+    }
+
+    function renderBattleStatsPanel(series, matchIdx) {
+      if (series?.battle_stats?.has_stats) {
+        return `<div id="bstats-host-${matchIdx}" class="bstats-wrap">${renderBattleStatsInnerHtml(series, matchIdx)}</div>`;
+      }
+      return renderLineupHtml(series);
+    }
+
     function renderDashboard(data) {
       dashData = data;
       const p = data.profile, ds = data.daySummary, cs = data.currentSeason;
@@ -2138,7 +2617,7 @@
                       ${s.is_star_player ? '<span class="m-tag mvp">MVP</span>' : ''}
                     </div>
                     <div class="match-row2">${mates}</div>
-                    <div class="match-row3">${formatCstFull(s.battle_time)} | ${formatDur(s.duration)}</div>
+                    <div class="match-row3">${formatCstFull(s.battle_time)} | ${formatDur(s.duration)}${s.my_overall_stats && (s.my_overall_stats.kills !== null || s.my_overall_stats.damageDealt !== null) ? `<span class="bstats-card-pill">${s.my_overall_stats.kills ?? 0}-${s.my_overall_stats.deaths ?? 0}${typeof s.my_overall_stats.damageDealt === 'number' ? ` · ${formatShortDmg(s.my_overall_stats.damageDealt)}伤` : ''}</span>` : ''}</div>
                   </div>
                 </div>
                 <div class="match-right">
@@ -2152,8 +2631,8 @@
                 </div>
               </div>
               <div id="mdetail-${idx}" class="match-detail hidden">
-                ${renderLineupHtml(s)}
-                ${roundsHtml}
+                ${renderBattleStatsPanel(s, idx)}
+                ${s.battle_stats?.has_stats ? '' : roundsHtml}
                 ${s.is_ranked ? `
                   <div class="elo-quick-row">
                     <span style="font-size:11px; color:var(--text-muted); white-space:nowrap;">本局加减分：</span>
@@ -4111,6 +4590,63 @@
               { battle_time: '2026-12-01T18:46:00.000Z', result: 'defeat', brawler_name: 'PIPER', duration: 127 },
               { battle_time: '2026-12-01T18:49:00.000Z', result: 'victory', brawler_name: 'PIPER', duration: 172 },
             ],
+            my_overall_stats: { kills: 6, deaths: 1, damageDealt: 57966, damageTaken: 24527, healing: 31161, dmgShare: 41.0, takenShare: 27.0, healShare: 48.8 },
+            battle_stats: {
+              has_stats: true,
+              overall: {
+                allies: [
+                  { name: 'cola', brawler: 'PIPER', brawler_id: 16000015, power: 11, is_me: true, is_mvp: true, stats: { kills: 6, deaths: 1, damageDealt: 57966, damageTaken: 24527, healing: 31161, kd: 6, dmgShare: 41.0, takenShare: 27.0, healShare: 48.8 } },
+                  { name: '用天照烤棉花糖', brawler: 'GENE', brawler_id: 16000021, power: 11, stats: { kills: 3, deaths: 2, damageDealt: 44313, damageTaken: 34360, healing: 16715, kd: 1.5, dmgShare: 31.3, takenShare: 37.9, healShare: 26.2 } },
+                  { name: '饺子就酒', brawler: 'BUSTER', brawler_id: 16000062, power: 11, stats: { kills: 1, deaths: 0, damageDealt: 39222, damageTaken: 31830, healing: 15951, kd: 1, dmgShare: 27.7, takenShare: 35.1, healShare: 25.0 } },
+                ],
+                enemies: [
+                  { name: 'Enemy_1', brawler: 'MANDY', brawler_id: 16000065, power: 11, stats: { kills: 2, deaths: 3, damageDealt: 48200, damageTaken: 39100, healing: 14200, kd: 0.67, dmgShare: 39.2, takenShare: 28.8, healShare: 34.5 } },
+                  { name: 'Enemy_2', brawler: 'TICK', brawler_id: 16000022, power: 11, stats: { kills: 1, deaths: 3, damageDealt: 41500, damageTaken: 31200, healing: 12100, kd: 0.33, dmgShare: 33.7, takenShare: 23.0, healShare: 29.4 } },
+                  { name: 'Enemy_3', brawler: 'LEON', brawler_id: 16000023, power: 11, stats: { kills: 0, deaths: 4, damageDealt: 33300, damageTaken: 65400, healing: 14850, kd: 0, dmgShare: 27.1, takenShare: 48.2, healShare: 36.1 } },
+                ],
+              },
+              rounds: [
+                {
+                  roundIndex: 1, battle_time: '2026-12-01T18:44:00.000Z', result: 'victory', duration: 178, has_stats: true,
+                  allies: [
+                    { name: 'cola', brawler: 'PIPER', brawler_id: 16000015, power: 11, is_me: true, is_mvp: true, stats: { kills: 3, deaths: 0, damageDealt: 24100, damageTaken: 8200, healing: 12400, kd: 3, dmgShare: 44.5, takenShare: 24.0, healShare: 51.2 } },
+                    { name: '用天照烤棉花糖', brawler: 'GENE', brawler_id: 16000021, power: 11, stats: { kills: 2, deaths: 1, damageDealt: 16800, damageTaken: 13400, healing: 6200, kd: 2, dmgShare: 31.1, takenShare: 39.2, healShare: 25.6 } },
+                    { name: '饺子就酒', brawler: 'BUSTER', brawler_id: 16000062, power: 11, stats: { kills: 1, deaths: 0, damageDealt: 13200, damageTaken: 12600, healing: 5600, kd: 1, dmgShare: 24.4, takenShare: 36.8, healShare: 23.2 } },
+                  ],
+                  enemies: [
+                    { name: 'Enemy_1', brawler: 'MANDY', brawler_id: 16000065, power: 11, stats: { kills: 1, deaths: 2, damageDealt: 18500, damageTaken: 16200, healing: 5100, kd: 0.5, dmgShare: 41.2, takenShare: 31.1, healShare: 33.8 } },
+                    { name: 'Enemy_2', brawler: 'TICK', brawler_id: 16000022, power: 11, stats: { kills: 0, deaths: 2, damageDealt: 14900, damageTaken: 13100, healing: 4800, kd: 0, dmgShare: 33.2, takenShare: 25.1, healShare: 31.8 } },
+                    { name: 'Enemy_3', brawler: 'LEON', brawler_id: 16000023, power: 11, stats: { kills: 0, deaths: 2, damageDealt: 11500, damageTaken: 22800, healing: 5200, kd: 0, dmgShare: 25.6, takenShare: 43.8, healShare: 34.4 } },
+                  ],
+                },
+                {
+                  roundIndex: 2, battle_time: '2026-12-01T18:46:00.000Z', result: 'defeat', duration: 127, has_stats: true,
+                  allies: [
+                    { name: 'cola', brawler: 'PIPER', brawler_id: 16000015, power: 11, is_me: true, stats: { kills: 1, deaths: 1, damageDealt: 14200, damageTaken: 8900, healing: 7600, kd: 1, dmgShare: 36.7, takenShare: 29.8, healShare: 44.2 } },
+                    { name: '用天照烤棉花糖', brawler: 'GENE', brawler_id: 16000021, power: 11, stats: { kills: 0, deaths: 1, damageDealt: 12600, damageTaken: 10900, healing: 4900, kd: 0, dmgShare: 32.6, takenShare: 36.5, healShare: 28.5 } },
+                    { name: '饺子就酒', brawler: 'BUSTER', brawler_id: 16000062, power: 11, stats: { kills: 0, deaths: 0, damageDealt: 11900, damageTaken: 10100, healing: 4700, kd: 0, dmgShare: 30.7, takenShare: 33.7, healShare: 27.3 } },
+                  ],
+                  enemies: [
+                    { name: 'Enemy_1', brawler: 'MANDY', brawler_id: 16000065, power: 11, stats: { kills: 1, deaths: 0, damageDealt: 14800, damageTaken: 10100, healing: 4600, kd: 1, dmgShare: 38.5, takenShare: 26.9, healShare: 35.1 } },
+                    { name: 'Enemy_2', brawler: 'TICK', brawler_id: 16000022, power: 11, stats: { kills: 1, deaths: 0, damageDealt: 13200, damageTaken: 8400, healing: 3900, kd: 1, dmgShare: 34.4, takenShare: 22.3, healShare: 29.8 } },
+                    { name: 'Enemy_3', brawler: 'LEON', brawler_id: 16000023, power: 11, stats: { kills: 0, deaths: 1, damageDealt: 10400, damageTaken: 19100, healing: 4600, kd: 0, dmgShare: 27.1, takenShare: 50.8, healShare: 35.1 } },
+                  ],
+                },
+                {
+                  roundIndex: 3, battle_time: '2026-12-01T18:49:00.000Z', result: 'victory', duration: 172, has_stats: true,
+                  allies: [
+                    { name: 'cola', brawler: 'PIPER', brawler_id: 16000015, power: 11, is_me: true, is_mvp: true, stats: { kills: 2, deaths: 0, damageDealt: 19666, damageTaken: 7427, healing: 11161, kd: 2, dmgShare: 40.4, takenShare: 27.8, healShare: 49.8 } },
+                    { name: '用天照烤棉花糖', brawler: 'GENE', brawler_id: 16000021, power: 11, stats: { kills: 1, deaths: 0, damageDealt: 14913, damageTaken: 10060, healing: 5615, kd: 1, dmgShare: 30.6, takenShare: 37.7, healShare: 25.0 } },
+                    { name: '饺子就酒', brawler: 'BUSTER', brawler_id: 16000062, power: 11, stats: { kills: 0, deaths: 0, damageDealt: 14122, damageTaken: 9130, healing: 5651, kd: 0, dmgShare: 29.0, takenShare: 34.5, healShare: 25.2 } },
+                  ],
+                  enemies: [
+                    { name: 'Enemy_1', brawler: 'MANDY', brawler_id: 16000065, power: 11, stats: { kills: 0, deaths: 1, damageDealt: 14900, damageTaken: 12800, healing: 4500, kd: 0, dmgShare: 37.5, takenShare: 27.8, healShare: 34.8 } },
+                    { name: 'Enemy_2', brawler: 'TICK', brawler_id: 16000022, power: 11, stats: { kills: 0, deaths: 1, damageDealt: 13400, damageTaken: 9700, healing: 3400, kd: 0, dmgShare: 33.8, takenShare: 21.1, healShare: 26.2 } },
+                    { name: 'Enemy_3', brawler: 'LEON', brawler_id: 16000023, power: 11, stats: { kills: 0, deaths: 1, damageDealt: 11400, damageTaken: 23500, healing: 5050, kd: 0, dmgShare: 28.7, takenShare: 51.1, healShare: 39.0 } },
+                  ],
+                },
+              ],
+            },
           },
         ],
         currentSeason: {
