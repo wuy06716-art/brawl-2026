@@ -1137,6 +1137,15 @@
       object-fit: contain;
       background: #f1f5f9;
     }
+    .smap-brawler-pill.counter {
+      background: rgba(254, 242, 242, 0.94);
+      border-color: rgba(225, 29, 72, 0.24);
+    }
+    .smap-counter-stat {
+      color: var(--loss-num);
+      font-size: 10px;
+      font-weight: 800;
+    }
 
   </style>
 </head>
@@ -2402,22 +2411,40 @@
           : `<div class="smap-avatar-fallback">${esc(modeLabel.slice(0, 2))}</div>`;
 
         const usedBrawlers = Array.isArray(m.topBrawlers) ? m.topBrawlers.slice(0, 4) : [];
-        const brawlersSectionHtml = usedBrawlers.length
+        const topCounters = Array.isArray(m.topCounters) ? m.topCounters.slice(0, 3) : [];
+        const hasExpandContent = usedBrawlers.length > 0 || topCounters.length > 0;
+        const brawlersSectionHtml = hasExpandContent
           ? `<div>
               <button type="button" class="mini-expand-btn" data-key="${esc(mKey)}" onclick="toggleMapBrawlerList(this.getAttribute('data-key'))">
                 ${isOpen ? '收起 ▴' : '展开 ▾'}
               </button>
-              ${isOpen ? `<div class="smap-brawlers-row">
-                <span style="font-size:10px; color:var(--text-muted); font-weight:700;">常用：</span>
-                ${usedBrawlers.map((ub) => {
-                  const ubId = resolveBrawlerId(ub.name, ub.id);
-                  return `<span class="smap-brawler-pill">
-                    <img src="https://cdn.brawlify.com/brawlers/borderless/${ubId}.png" alt="" onerror="this.style.visibility='hidden';" />
-                    <span>${esc(trB(ub.name))}</span>
-                    <span style="color:var(--text-muted); font-size:10px;">${ub.seriesCount}局</span>
-                  </span>`;
-                }).join('')}
-              </div>` : ''}
+              ${isOpen ? `
+                ${usedBrawlers.length ? `<div class="smap-brawlers-row">
+                  <span style="font-size:10px; color:var(--text-muted); font-weight:700;">常用：</span>
+                  ${usedBrawlers.map((ub) => {
+                    const ubId = resolveBrawlerId(ub.name, ub.id);
+                    return `<span class="smap-brawler-pill">
+                      <img src="https://cdn.brawlify.com/brawlers/borderless/${ubId}.png" alt="" onerror="this.style.visibility='hidden';" />
+                      <span>${esc(trB(ub.name))}</span>
+                      <span style="color:var(--text-muted); font-size:10px;">${ub.seriesCount}局</span>
+                    </span>`;
+                  }).join('')}
+                </div>` : ''}
+                <div class="smap-brawlers-row">
+                  <span style="font-size:10px; color:#be123c; font-weight:700;">克星：</span>
+                  ${topCounters.length
+                    ? topCounters.map((cb) => {
+                        const cbId = resolveBrawlerId(cb.name, cb.id);
+                        return `<span class="smap-brawler-pill counter">
+                          <img src="https://cdn.brawlify.com/brawlers/borderless/${cbId}.png" alt="" onerror="this.style.visibility='hidden';" />
+                          <span>${esc(trB(cb.name))}</span>
+                          <span class="smap-counter-stat">${cb.wins}胜${cb.losses}负 · ${cb.winRate}%</span>
+                        </span>`;
+                      }).join('')
+                    : `<span style="font-size:10.5px; color:var(--text-muted);">暂无（需同图遭遇≥2局且胜率&lt;50%）</span>`
+                  }
+                </div>
+              ` : ''}
             </div>`
           : '';
 
@@ -4105,8 +4132,8 @@
             { name: '饺子就酒', seriesCount: 3, wins: 2, losses: 1, winRate: 66.7 },
             { name: '万金', seriesCount: 1, wins: 1, losses: 0, winRate: 100 },
           ],
-          bestMaps: [{ mode: 'hotZone', map: 'Ring of Fire', seriesCount: 3, wins: 3, losses: 0, winRate: 100, topBrawlers: [{ name: 'BO', id: 16000014, seriesCount: 2 }, { name: 'EMZ', id: 16000030, seriesCount: 1 }] }],
-          worstMaps: [{ mode: 'bounty', map: 'Shooting Star', seriesCount: 2, wins: 0, losses: 2, winRate: 0, topBrawlers: [{ name: 'MINA', id: 16000097, seriesCount: 2 }] }],
+          bestMaps: [{ mode: 'hotZone', map: 'Ring of Fire', seriesCount: 3, wins: 3, losses: 0, winRate: 100, topBrawlers: [{ name: 'BO', id: 16000014, seriesCount: 2 }, { name: 'EMZ', id: 16000030, seriesCount: 1 }], topCounters: [] }],
+          worstMaps: [{ mode: 'bounty', map: 'Shooting Star', seriesCount: 4, wins: 1, losses: 3, winRate: 25, topBrawlers: [{ name: 'MINA', id: 16000097, seriesCount: 2 }], topCounters: [{ name: 'PIPER', id: 16000015, seriesCount: 3, wins: 0, losses: 3, winRate: 0 }, { name: 'ANGELO', id: 16000078, seriesCount: 2, wins: 0, losses: 2, winRate: 0 }] }],
         },
         seasonReports: [
           {
