@@ -1,4 +1,4 @@
-// Vercel Serverless Unified API: /api/brawl (v25 - 对称电竞战报 DPS/KDA/全额伤害 + 赛季与单英雄 MVP率/综合KD/场均DPS)
+// Vercel Serverless Unified API: /api/brawl (v26 - 对称电竞战报 DPS/KDA/全额伤害 + 赛季与单英雄 MVP率/综合KD/场均DPS)
 // 升级：
 // 1. 胜率神图与克星图严格互斥（绝不把 100% 胜率地图放进克星图）
 // 2. 当前赛季排位分数走势图（eloTrend）
