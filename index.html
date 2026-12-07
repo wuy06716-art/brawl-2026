@@ -971,7 +971,7 @@
       border-radius: 999px;
     }
 
-    /* ========== v24 BATTLE STATS (KDA / 伤害 / 承伤 / 治疗 / 占比环 + 分小局切换) ========== */
+    /* ========== v25 SYMMETRIC ESPORTS MATCH STATS ========== */
     .bstats-wrap {
       margin-bottom: 10px;
     }
@@ -1024,80 +1024,98 @@
       color: var(--text-muted);
     }
 
-    .bstats-team-box {
-      border-radius: 11px;
+    .es-board {
+      border-radius: 12px;
       overflow: hidden;
-      border: 1px solid #e6ebf4;
+      border: 1px solid #dfe6f0;
       background: #ffffff;
-      margin-bottom: 8px;
-    }
-    .bstats-team-box.ally {
-      border-color: rgba(16, 150, 94, 0.22);
-      background: linear-gradient(180deg, rgba(16, 150, 94, 0.04) 0%, #ffffff 36px);
-    }
-    .bstats-team-box.enemy {
-      border-color: rgba(225, 29, 72, 0.18);
-      background: linear-gradient(180deg, rgba(225, 29, 72, 0.035) 0%, #ffffff 36px);
-      margin-bottom: 0;
-    }
-    .bstats-hd-row {
       display: grid;
-      grid-template-columns: minmax(0, 1.55fr) repeat(3, minmax(46px, 0.68fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr)) 52px repeat(3, minmax(0, 1fr));
+    }
+    .es-cell {
+      padding: 7px 2px;
+      text-align: center;
+      border-bottom: 1px solid #eef2f6;
+      border-right: 1px solid #f1f5f9;
+      display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 4px;
-      padding: 6px 9px;
+      justify-content: center;
+      min-width: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .es-cell:nth-child(7n) { border-right: none; }
+    .es-cell.es-mvp {
+      background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+      border-left: 1px solid rgba(245, 198, 92, 0.55);
+      border-right: 1px solid rgba(245, 198, 92, 0.55);
+    }
+    .es-cell.es-me:not(.es-mvp) {
+      background: rgba(107, 92, 231, 0.045);
+    }
+    .es-cell.es-axis {
+      background: linear-gradient(180deg, #22273a 0%, #181c2a 100%);
+      color: #ffffff;
+      border-right: none;
+      border-left: none;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
       font-size: 10px;
       font-weight: 800;
-      color: var(--text-muted);
-      border-bottom: 1px solid #eef2f6;
+      letter-spacing: 0.2px;
+      padding: 6px 2px;
     }
-    .bstats-hd-row .num-col { text-align: right; }
-    .bstats-hd-row .ally-title { color: var(--win-num); }
-    .bstats-hd-row .enemy-title { color: var(--loss-num); }
+    .es-head {
+      padding: 7px 2px 6px;
+      border-top: 3px solid transparent;
+    }
+    .es-head.ally { border-top-color: #3b82f6; }
+    .es-head.ally.es-me { border-top-color: var(--purple); }
+    .es-head.enemy { border-top-color: #ef4444; }
+    .es-head.es-mvp { border-top-color: #f59e0b; }
+    .es-head.es-axis { border-top: 3px solid #22273a; }
 
-    .bstats-player-row {
-      display: grid;
-      grid-template-columns: minmax(0, 1.55fr) repeat(3, minmax(46px, 0.68fr));
-      align-items: center;
-      gap: 4px;
-      padding: 7px 9px;
-      border-bottom: 1px dashed #f0f3f8;
-    }
-    .bstats-player-row:last-child { border-bottom: none; }
-    .bstats-player-row.me {
-      background: rgba(107, 92, 231, 0.055);
-    }
-    .bstats-p-left {
+    .es-badge-slot {
+      height: 14px;
       display: flex;
       align-items: center;
-      gap: 6px;
-      min-width: 0;
+      justify-content: center;
+      margin-bottom: 3px;
     }
-    .bstats-color-bar {
-      width: 3px;
-      height: 28px;
-      border-radius: 99px;
-      flex-shrink: 0;
+    .es-badge-top {
+      font-size: 8px;
+      font-weight: 900;
+      line-height: 1;
+      padding: 2px 5px;
+      border-radius: 999px;
+      letter-spacing: 0.2px;
     }
-    .bstats-avatar-wrap {
+    .es-badge-top.mvp {
+      background: linear-gradient(135deg, #f59e0b, #fbbf24);
+      color: #ffffff;
+    }
+    .es-badge-top.me {
+      background: var(--purple);
+      color: #ffffff;
+    }
+    .es-avatar-box {
       position: relative;
-      width: 32px;
-      height: 32px;
-      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      margin-bottom: 3px;
     }
-    .bstats-avatar-wrap img {
-      width: 32px;
-      height: 32px;
+    .es-avatar-box img {
+      width: 34px;
+      height: 34px;
       border-radius: 7px;
       object-fit: contain;
       background: #f1f5f9;
-      border: 1px solid #e5eaf2;
+      border: 1px solid #e2e8f0;
     }
-    .bstats-lv {
+    .es-lv {
       position: absolute;
       right: -2px;
       bottom: -2px;
-      font-size: 8.5px;
+      font-size: 8px;
       font-weight: 900;
       line-height: 1;
       padding: 1.5px 3px;
@@ -1105,137 +1123,72 @@
       background: #1e293b;
       color: #ffffff;
     }
-    .bstats-p-meta {
-      min-width: 0;
-      flex: 1;
-    }
-    .bstats-p-top {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      min-width: 0;
-    }
-    .bstats-p-name {
-      font-size: 11px;
-      font-weight: 800;
-      color: var(--text-main);
+    .es-pname {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--text-sec);
+      width: 100%;
+      padding: 0 2px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .bstats-mvp-mini {
-      font-size: 8.5px;
-      font-weight: 900;
-      padding: 1px 4px;
-      border-radius: 4px;
-      background: #6b5ce7;
-      color: #ffffff;
-      flex-shrink: 0;
-    }
-    .bstats-p-sub {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      margin-top: 1px;
-      flex-wrap: wrap;
-    }
-    .bstats-kda {
-      font-size: 11px;
-      font-weight: 900;
-      color: var(--text-main);
-      font-variant-numeric: tabular-nums;
-    }
-    .bstats-kda .k-num { color: var(--win-num); }
-    .bstats-kda .d-num { color: var(--loss-num); }
-    .bstats-kd-ratio {
-      font-size: 9.5px;
-      font-weight: 700;
-      color: var(--text-muted);
-    }
-    .bstats-modestat {
-      font-size: 9px;
-      font-weight: 700;
-      padding: 1px 5px;
-      border-radius: 4px;
-      background: #fef3c7;
-      color: #b45309;
-      white-space: nowrap;
-    }
-    .bstats-num {
-      text-align: right;
-      font-size: 11.5px;
-      font-weight: 800;
-      color: var(--text-main);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-    .bstats-num.top-val {
-      color: var(--purple);
-    }
-    .bstats-num-sub {
-      display: block;
-      font-size: 9px;
-      font-weight: 600;
-      color: var(--text-muted);
-      line-height: 1.1;
-    }
+    .es-pname.mvp { color: #b45309; font-weight: 800; }
+    .es-pname.me { color: var(--purple); font-weight: 800; }
 
-    /* 3-Ring Share Strip */
-    .bstats-rings-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 7px;
-      margin-bottom: 9px;
-    }
-    .bstats-ring-card {
-      background: #f8fafc;
-      border: 1px solid #e8edf5;
-      border-radius: 11px;
-      padding: 9px 6px 8px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-    }
-    .bstats-donut {
-      width: 56px;
-      height: 56px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 5px;
-    }
-    .bstats-donut-inner {
-      width: 39px;
-      height: 39px;
-      border-radius: 50%;
-      background: #ffffff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 11px;
+    .es-kd-main {
+      font-size: 14.5px;
       font-weight: 900;
+      line-height: 1.15;
       color: var(--text-main);
-      font-variant-numeric: tabular-nums;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
     }
-    .bstats-ring-lbl {
+    .es-kd-main .k { color: var(--win-num); }
+    .es-kd-main .d { color: var(--loss-num); }
+    .es-kd-main .sep { color: #94a3b8; margin: 0 1px; }
+    .es-kd-sub {
       font-size: 10.5px;
       font-weight: 800;
       color: var(--text-sec);
-      line-height: 1.2;
-    }
-    .bstats-ring-sub {
-      font-size: 9.5px;
-      font-weight: 700;
-      color: var(--text-muted);
       margin-top: 2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 100%;
     }
+    .es-kd-sub.top { color: #b45309; }
+
+    .es-val {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+    .es-val.dps {
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .es-val.top-dps {
+      font-size: 14.5px;
+      font-weight: 900;
+      color: #dc2626;
+    }
+    .es-val.top-dmg {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #dc2626;
+    }
+    .es-val.top-taken {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #2563eb;
+    }
+    .es-val.top-heal {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #059669;
+    }
+    .es-val.top-mode {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #b45309;
+    }
+
     .bstats-card-pill {
       display: inline-flex;
       align-items: center;
@@ -1250,6 +1203,29 @@
       font-variant-numeric: tabular-nums;
     }
 
+    /* 赛季总结第二排：MVP率 / 综合KD / 场均DPS */
+    .season-combat-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      text-align: center;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+    .sc-sub {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .sb-combat-line {
+      margin-top: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-sec);
+      font-variant-numeric: tabular-nums;
+    }
 
     .mini-expand-btn {
       display: inline-flex; align-items: center; gap: 2px;
@@ -2354,123 +2330,85 @@
       const rounds = Array.isArray(bs.rounds) ? bs.rounds : [];
       const activeKey = matchStatsTabMap[matchIdx] || 'overall';
       const isOverall = activeKey === 'overall' || rounds.length <= 1;
-      const view = isOverall
-        ? bs.overall
-        : (rounds[Number(activeKey)] || bs.overall);
+      const view = isOverall ? bs.overall : (rounds[Number(activeKey)] || bs.overall);
+      const durSec = Number(isOverall ? (view?.duration || series.duration || 0) : (view?.duration || 0));
 
-      const allies = Array.isArray(view?.allies) ? view.allies : [];
-      const enemies = Array.isArray(view?.enemies) ? view.enemies : [];
+      const pad3 = (arr) => {
+        const list = Array.isArray(arr) ? arr.slice(0, 3) : [];
+        while (list.length < 3) list.push(null);
+        return list;
+      };
+      const allies = pad3(view?.allies);
+      const enemies = pad3(view?.enemies);
 
-      const renderTeamTable = (players, side) => {
-        if (!players.length) return '';
-        const isAlly = side === 'ally';
-        const maxDmg = Math.max(0, ...players.map((p) => p?.stats?.damageDealt || 0));
-        const maxTaken = Math.max(0, ...players.map((p) => p?.stats?.damageTaken || 0));
-        const maxHeal = Math.max(0, ...players.map((p) => p?.stats?.healing || 0));
+      const getDps = (p) => {
+        if (!p?.stats) return null;
+        if (typeof p.stats.dps === 'number') return p.stats.dps;
+        return durSec > 0 && typeof p.stats.damageDealt === 'number'
+          ? Math.round(p.stats.damageDealt / durSec)
+          : null;
+      };
+      const maxOf = (arr, fn) =>
+        Math.max(0, ...arr.map((p) => { const v = fn(p); return typeof v === 'number' ? v : 0; }));
 
-        return `
-          <div class="bstats-team-box ${isAlly ? 'ally' : 'enemy'}">
-            <div class="bstats-hd-row">
-              <span class="${isAlly ? 'ally-title' : 'enemy-title'}">${isAlly ? '我方阵容' : '敌方阵容'}</span>
-              <span class="num-col">造成伤害</span>
-              <span class="num-col">承受伤害</span>
-              <span class="num-col">治疗量</span>
-            </div>
-            ${players.map((p, pIdx) => {
-              const bId = resolveBrawlerId(p.brawler, p.brawler_id);
-              const st = p.stats;
-              const dispName = p.is_me ? (p.name || dashData?.profile?.name || '我') : (p.name || '玩家');
-              const k = st?.kills ?? 0;
-              const d = st?.deaths ?? 0;
-              const kdText = st ? (d > 0 ? (k / d).toFixed(1).replace(/\.0$/, '') : String(k)) : '-';
-              const dmg = st?.damageDealt ?? null;
-              const taken = st?.damageTaken ?? null;
-              const heal = st?.healing ?? null;
-              const msText = formatModeStatText(st?.modeStat);
-              const barColor = isAlly ? (ALLY_RING_COLORS[pIdx % ALLY_RING_COLORS.length]) : 'rgba(225, 29, 72, 0.35)';
-
-              return `
-                <div class="bstats-player-row ${p.is_me ? 'me' : ''}">
-                  <div class="bstats-p-left">
-                    <span class="bstats-color-bar" style="background:${barColor};"></span>
-                    <div class="bstats-avatar-wrap">
-                      <img src="https://cdn.brawlify.com/brawlers/borderless/${bId}.png" alt="" onerror="this.style.visibility='hidden';" />
-                      ${p.power ? `<span class="bstats-lv">${p.power}</span>` : ''}
-                    </div>
-                    <div class="bstats-p-meta">
-                      <div class="bstats-p-top">
-                        <span class="bstats-p-name" title="${esc(dispName)}">${esc(dispName)}</span>
-                        ${p.is_mvp ? '<span class="bstats-mvp-mini">MVP</span>' : ''}
-                      </div>
-                      <div class="bstats-p-sub">
-                        ${st
-                          ? `<span class="bstats-kda"><span class="k-num">${k}</span>-<span class="d-num">${d}</span></span><span class="bstats-kd-ratio">KD ${kdText}</span>`
-                          : `<span class="bstats-kd-ratio">${esc(trB(p.brawler))}</span>`
-                        }
-                        ${msText ? `<span class="bstats-modestat">${esc(msText)}</span>` : ''}
-                      </div>
-                    </div>
-                  </div>
-                  <div class="bstats-num ${dmg !== null && dmg > 0 && dmg === maxDmg ? 'top-val' : ''}">
-                    ${dmg !== null ? fmtNum(dmg) : '--'}
-                    ${st && dmg !== null ? `<span class="bstats-num-sub">${st.dmgShare}%</span>` : ''}
-                  </div>
-                  <div class="bstats-num ${taken !== null && taken > 0 && taken === maxTaken ? 'top-val' : ''}">
-                    ${taken !== null ? fmtNum(taken) : '--'}
-                    ${st && taken !== null ? `<span class="bstats-num-sub">${st.takenShare}%</span>` : ''}
-                  </div>
-                  <div class="bstats-num ${heal !== null && heal > 0 && heal === maxHeal ? 'top-val' : ''}">
-                    ${heal !== null ? fmtNum(heal) : '--'}
-                    ${st && heal !== null ? `<span class="bstats-num-sub">${st.healShare}%</span>` : ''}
-                  </div>
-                </div>`;
-            }).join('')}
-          </div>
-        `;
+      const aMax = {
+        dps: maxOf(allies, getDps),
+        dmg: maxOf(allies, (p) => p?.stats?.damageDealt),
+        taken: maxOf(allies, (p) => p?.stats?.damageTaken),
+        heal: maxOf(allies, (p) => p?.stats?.healing),
+        mode: maxOf(allies, (p) => p?.stats?.modeStat?.value),
+      };
+      const eMax = {
+        dps: maxOf(enemies, getDps),
+        dmg: maxOf(enemies, (p) => p?.stats?.damageDealt),
+        taken: maxOf(enemies, (p) => p?.stats?.damageTaken),
+        heal: maxOf(enemies, (p) => p?.stats?.healing),
+        mode: maxOf(enemies, (p) => p?.stats?.modeStat?.value),
       };
 
-      const renderRingCard = (title, shareKey, valKey) => {
-        const segs = allies.slice(0, 3).map((p, i) => ({
-          name: p.is_me ? '我' : trB(p.brawler),
-          isMe: Boolean(p.is_me),
-          share: Number(p?.stats?.[shareKey] || 0),
-          val: Number(p?.stats?.[valKey] || 0),
-          color: ALLY_RING_COLORS[i % ALLY_RING_COLORS.length],
-        }));
-        const sumShare = segs.reduce((a, b) => a + b.share, 0);
-        let gradCss = '#e2e8f0 0% 100%';
-        if (sumShare > 0) {
-          let acc = 0;
-          const stops = [];
-          segs.forEach((sg, idx) => {
-            const pctVal = idx === segs.length - 1 ? Math.max(0, 100 - acc) : sg.share;
-            const start = acc;
-            const end = Math.min(100, acc + pctVal);
-            stops.push(`${sg.color} ${start.toFixed(1)}% ${end.toFixed(1)}%`);
-            acc = end;
-          });
-          gradCss = stops.join(', ');
-        }
-        const topSeg = [...segs].sort((a, b) => b.share - a.share)[0] || { share: 0, name: '-' };
-        const meSeg = segs.find((x) => x.isMe);
-        const subLine = sumShare > 0
-          ? (meSeg && !topSeg.isMe ? `我 ${meSeg.share}% · 最高${topSeg.name}` : `最高 · ${topSeg.name}`)
-          : '本项无数据';
-
+      const colCls = (p) => `${p?.is_mvp ? 'es-mvp' : ''} ${p?.is_me ? 'es-me' : ''}`;
+      const renderHead = (p, side) => {
+        if (!p) return `<div class="es-cell es-head ${side}">-</div>`;
+        const bId = resolveBrawlerId(p.brawler, p.brawler_id);
+        const dispName = p.is_me ? (p.name || dashData?.profile?.name || '我') : (p.name || '玩家');
+        const badgeHtml = p.is_mvp
+          ? `<span class="es-badge-top mvp">MVP</span>`
+          : (p.is_me ? `<span class="es-badge-top me">我</span>` : '');
+        const nameCls = p.is_mvp ? 'mvp' : (p.is_me ? 'me' : '');
         return `
-          <div class="bstats-ring-card">
-            <div class="bstats-donut" style="background:conic-gradient(${gradCss});">
-              <div class="bstats-donut-inner">${sumShare > 0 ? `${topSeg.share}%` : '--'}</div>
+          <div class="es-cell es-head ${side} ${colCls(p)}">
+            <div class="es-badge-slot">${badgeHtml}</div>
+            <div class="es-avatar-box">
+              <img src="https://cdn.brawlify.com/brawlers/borderless/${bId}.png" alt="" onerror="this.style.visibility='hidden';" />
+              ${p.power ? `<span class="es-lv">${p.power}</span>` : ''}
             </div>
-            <div class="bstats-ring-lbl">${title}</div>
-            <div class="bstats-ring-sub" title="${esc(subLine)}">${esc(subLine)}</div>
-          </div>
-        `;
+            <div class="es-pname ${nameCls}" title="${esc(dispName)}">${esc(dispName)}</div>
+          </div>`;
       };
+
+      const renderKdCell = (p) => {
+        const st = p?.stats;
+        if (!st) return `<div class="es-cell ${colCls(p)}"><span class="es-val">--</span></div>`;
+        const k = st.kills ?? 0;
+        const d = st.deaths ?? 0;
+        const kdStr = d > 0 ? (k / d).toFixed(1).replace(/\.0$/, '') : String(k);
+        return `
+          <div class="es-cell ${colCls(p)}">
+            <div class="es-kd-main"><span class="k">${k}</span><span class="sep">-</span><span class="d">${d}</span></div>
+            <div class="es-kd-sub ${p?.is_mvp ? 'top' : ''}">KD ${kdStr}</div>
+          </div>`;
+      };
+
+      const renderNumCell = (p, val, maxVal, topCls, baseExtraCls = '') => {
+        const isTop = typeof val === 'number' && val > 0 && val === maxVal;
+        return `<div class="es-cell ${colCls(p)}"><span class="es-val ${baseExtraCls} ${isTop ? topCls : ''}">${typeof val === 'number' ? fmtNum(val) : '--'}</span></div>`;
+      };
+
+      const sampleMode = [...allies, ...enemies].find((p) => p?.stats?.modeStat?.type && p.stats.modeStat.value > 0)?.stats?.modeStat;
+      const modeLabel = sampleMode ? (MODE_STAT_ZH[sampleMode.type] || sampleMode.type) : '';
 
       const tabsHtml = rounds.length > 1
-        ? `
-          <div class="bstats-tabs-bar">
+        ? `<div class="bstats-tabs-bar">
             <div class="bstats-tabs">
               <button type="button" class="bstats-tab ${isOverall ? 'active' : ''}" onclick="selectMatchStatsTab(${matchIdx}, 'overall')">全局</button>
               ${rounds.map((r, rIdx) => {
@@ -2480,23 +2418,45 @@
             </div>
             <span class="bstats-round-meta">
               ${isOverall
-                ? `共 ${rounds.length} 小局 · ${formatDur(series.duration)}`
-                : `${formatCstHM(view.battle_time)} · ${view.result === 'victory' ? '胜利' : (view.result === 'defeat' ? '失败' : '平局')} (${formatDur(view.duration)})`}
+                ? `共 ${rounds.length} 小局 · ${formatDur(durSec)}`
+                : `${formatCstHM(view.battle_time)} · ${view.result === 'victory' ? '胜利' : (view.result === 'defeat' ? '失败' : '平局')} (${formatDur(durSec)})`}
             </span>
           </div>`
         : '';
 
       return `
         ${tabsHtml}
-        ${renderTeamTable(allies, 'ally')}
-        ${allies.length >= 2 ? `
-          <div class="bstats-rings-grid">
-            ${renderRingCard('造成伤害占比', 'dmgShare', 'damageDealt')}
-            ${renderRingCard('承受伤害占比', 'takenShare', 'damageTaken')}
-            ${renderRingCard('治疗量占比', 'healShare', 'healing')}
-          </div>` : ''}
-        ${renderTeamTable(enemies, 'enemy')}
-      `;
+        <div class="es-board">
+          ${allies.map((p) => renderHead(p, 'ally')).join('')}
+          <div class="es-cell es-head es-axis"><span style="color:#f6c453;font-size:12px;">VS</span><span style="font-size:8px;color:#94a3b8;margin-top:2px;">我方◀▶敌方</span></div>
+          ${enemies.map((p) => renderHead(p, 'enemy')).join('')}
+
+          ${allies.map(renderKdCell).join('')}
+          <div class="es-cell es-axis"><span>K-D</span><span style="font-size:8.5px;color:#94a3b8;margin-top:1px;">KD</span></div>
+          ${enemies.map(renderKdCell).join('')}
+
+          ${allies.map((p) => renderNumCell(p, getDps(p), aMax.dps, 'top-dps', 'dps')).join('')}
+          <div class="es-cell es-axis">DPS</div>
+          ${enemies.map((p) => renderNumCell(p, getDps(p), eMax.dps, 'top-dps', 'dps')).join('')}
+
+          ${allies.map((p) => renderNumCell(p, p?.stats?.damageDealt, aMax.dmg, 'top-dmg')).join('')}
+          <div class="es-cell es-axis">造成伤害</div>
+          ${enemies.map((p) => renderNumCell(p, p?.stats?.damageDealt, eMax.dmg, 'top-dmg')).join('')}
+
+          ${allies.map((p) => renderNumCell(p, p?.stats?.damageTaken, aMax.taken, 'top-taken')).join('')}
+          <div class="es-cell es-axis">承受伤害</div>
+          ${enemies.map((p) => renderNumCell(p, p?.stats?.damageTaken, eMax.taken, 'top-taken')).join('')}
+
+          ${allies.map((p) => renderNumCell(p, p?.stats?.healing, aMax.heal, 'top-heal')).join('')}
+          <div class="es-cell es-axis">治疗量</div>
+          ${enemies.map((p) => renderNumCell(p, p?.stats?.healing, eMax.heal, 'top-heal')).join('')}
+
+          ${modeLabel ? `
+            ${allies.map((p) => renderNumCell(p, p?.stats?.modeStat?.value, aMax.mode, 'top-mode')).join('')}
+            <div class="es-cell es-axis">${esc(modeLabel)}</div>
+            ${enemies.map((p) => renderNumCell(p, p?.stats?.modeStat?.value, eMax.mode, 'top-mode')).join('')}
+          ` : ''}
+        </div>`;
     }
 
     function renderBattleStatsPanel(series, matchIdx) {
@@ -2834,6 +2794,11 @@
                 </div>
                 <div class="rb-sub">出场 ${b.seriesCount} 局（${b.wins}胜 ${b.losses}负）${b.mvp ? ` · MVP ${b.mvp}` : ''}</div>
                 <div class="wr-bar"><div class="wr-bar-fill" style="width:${Math.max(8, b.winRate)}%; background:${barColor};"></div></div>
+                <div class="sb-combat-line">${[
+                  `MVP率 ${b.seriesCount ? (b.mvpRate ?? Number((((b.mvp || 0) / b.seriesCount) * 100).toFixed(1))) : 0}%`,
+                  typeof b.kd === 'number' ? `KD ${b.kd}` : '',
+                  typeof b.avgDps === 'number' ? `DPS ${fmtNum(b.avgDps)}` : '',
+                ].filter(Boolean).join(' · ')}</div>
               </div>
             </div>
             ${mapsSectionHtml}
@@ -3182,6 +3147,24 @@
         <div><div class="kpi-lbl">MVP</div><div class="kpi-val amber">${cs.mvpCount || 0}</div></div>
         <div><div class="kpi-lbl">本季净分</div><div class="kpi-val ${sNetCls}">${sNetStr}</div></div>
         <div><div class="kpi-lbl">胜率</div><div class="kpi-val ${cs.winRate >= 50 ? 'green' : 'red'}">${cs.total ? cs.winRate + '%' : '--'}</div></div>
+      `;
+
+      const cb = cs.combatStats || {};
+      const mvpRateStr = cs.total ? `${cb.mvpRate ?? Number((((cs.mvpCount || 0) / cs.total) * 100).toFixed(1))}%` : '--';
+      const kdStr = typeof cb.kd === 'number' ? cb.kd : '--';
+      const kdSub = typeof cb.avgKills === 'number' ? `<div class="sc-sub">场均 ${cb.avgKills}-${cb.avgDeaths}</div>` : '';
+      const dpsStr = typeof cb.avgDps === 'number' ? fmtNum(cb.avgDps) : '--';
+      let cbEl = document.getElementById('seasonCombatStrip');
+      if (!cbEl) {
+        cbEl = document.createElement('div');
+        cbEl.id = 'seasonCombatStrip';
+        cbEl.className = 'season-combat-strip';
+        document.getElementById('seasonKpiStrip').after(cbEl);
+      }
+      cbEl.innerHTML = `
+        <div><div class="kpi-lbl">MVP 率</div><div class="kpi-val amber">${mvpRateStr}</div></div>
+        <div><div class="kpi-lbl">综合 KD</div><div class="kpi-val green">${kdStr}</div>${kdSub}</div>
+        <div><div class="kpi-lbl">场均 DPS</div><div class="kpi-val red">${dpsStr}</div></div>
       `;
 
       // 渲染本季主力英雄（动态滚动 + 排序切换 + 出场地图统计）
@@ -4653,13 +4636,14 @@
           seasonNum: 51, seasonKey: 'S51', title: '第 51 赛季 (11/19 – 12/17)', shortTitle: 'S51 赛季',
           startDate: '2026-11-19', endDate: '2026-12-17', totalDays: 28, elapsedDays: 13, daysLeft: 15,
           total: 10, wins: 6, losses: 4, mvpCount: 1, winRate: 60.0,
+          combatStats: { mvpRate: 10.0, kd: 1.85, avgKills: 4.6, avgDeaths: 2.5, avgDps: 242 },
           currentElo: 5854, peakElo: 6208, peakRankName: 'LEGENDARY I', peakRank: 16, netElo: 354,
           eloTrend: [
             { label: '11-28 21:00', elo: 5500 }, { label: '11-29 22:30', elo: 5790 },
             { label: '11-30 23:10', elo: 6208 }, { label: '12-01 20:40', elo: 5980 }, { label: '12-02 03:00', elo: 5854 },
           ],
           topBrawlers: [
-            { id: 16000030, name: 'EMZ', seriesCount: 3, wins: 2, losses: 1, mvp: 1, winRate: 66.7, maps: [{ map: 'Ring of Fire', mode: 'hotZone', seriesCount: 2, wins: 2, losses: 0, winRate: 100 }, { map: 'Hot Potato', mode: 'heist', seriesCount: 1, wins: 0, losses: 1, winRate: 0 }] },
+            { id: 16000030, name: 'EMZ', seriesCount: 3, wins: 2, losses: 1, mvp: 1, mvpRate: 33.3, kd: 2.1, avgDps: 268, winRate: 66.7, maps: [{ map: 'Ring of Fire', mode: 'hotZone', seriesCount: 2, wins: 2, losses: 0, winRate: 100 }, { map: 'Hot Potato', mode: 'heist', seriesCount: 1, wins: 0, losses: 1, winRate: 0 }] },
             { id: 16000072, name: 'PEARL', seriesCount: 3, wins: 2, losses: 1, mvp: 0, winRate: 66.7, maps: [{ map: 'Hot Potato', mode: 'heist', seriesCount: 2, wins: 2, losses: 0, winRate: 100 }, { map: 'Safe Zone', mode: 'heist', seriesCount: 1, wins: 0, losses: 1, winRate: 0 }] },
             { id: 16000014, name: 'BO', seriesCount: 3, wins: 3, losses: 0, mvp: 1, winRate: 100, maps: [{ map: 'Ring of Fire', mode: 'hotZone', seriesCount: 3, wins: 3, losses: 0, winRate: 100 }] },
             { id: 16000097, name: 'MINA', seriesCount: 3, wins: 1, losses: 2, mvp: 0, winRate: 33.3, maps: [{ map: 'Shooting Star', mode: 'bounty', seriesCount: 2, wins: 0, losses: 2, winRate: 0 }, { map: 'Flaring Phoenix', mode: 'knockout', seriesCount: 1, wins: 1, losses: 0, winRate: 100 }] },
