@@ -1,4 +1,4 @@
-// Vercel Serverless Unified API: /api/brawl (v13)
+// Vercel Serverless Unified API: /api/brawl (v21)
 // 升级：
 // 1. 胜率神图与克星图严格互斥（绝不把 100% 胜率地图放进克星图）
 // 2. 当前赛季排位分数走势图（eloTrend）
@@ -831,24 +831,50 @@ async function syncPlayerToDb(tag) {
     },
   });
 
-  // 自动检测上一个官方排位赛季是否已归档
+  // 自动检测已结算赛季是否需要归档或锁定最终结算分（含进入休赛期的当前赛季 + 上一官方赛季）
   const playerCustomRow = await sbRequest(`tracked_players?select=custom_season_end_iso&player_tag=eq.${encodeURIComponent(tag)}&limit=1`).catch(() => []);
   const syncCustomEnd = playerCustomRow?.[0]?.custom_season_end_iso || null;
   const curSeason = getRankedSeasonByDate(now, syncCustomEnd);
   const prevSeason = getRankedSeasonByKey(`S${curSeason.seasonNum - 1}`);
-  try {
-    const existing = await sbRequest(
-      `season_reports?player_tag=eq.${encodeURIComponent(tag)}&season_key=eq.${encodeURIComponent(prevSeason.key)}&limit=1`
-    );
-    if (!existing || existing.length === 0) {
-      const prevBattles = await sbRequest(
-        `battles?player_tag=eq.${encodeURIComponent(tag)}&battle_time=gte.${encodeURIComponent(prevSeason.startIso)}&battle_time=lt.${encodeURIComponent(prevSeason.endIso)}&is_ranked=eq.true&limit=1`
+  const seasonsToFinalize = [];
+  if (curSeason.isRestPeriod) seasonsToFinalize.push(curSeason);
+  seasonsToFinalize.push(prevSeason);
+
+  for (const targetSeason of seasonsToFinalize) {
+    try {
+      const existing = await sbRequest(
+        `season_reports?player_tag=eq.${encodeURIComponent(tag)}&season_key=eq.${encodeURIComponent(targetSeason.key)}&limit=1`
       );
-      if (prevBattles && prevBattles.length > 0) {
-        await buildAndSaveSeasonReport(tag, prevSeason.key, prevSeason.title, '');
+      const exRow = Array.isArray(existing) && existing[0] ? existing[0] : null;
+      const latestBattles = await sbRequest(
+        `battles?select=battle_date_cst&player_tag=eq.${encodeURIComponent(tag)}&battle_time=gte.${encodeURIComponent(targetSeason.startIso)}&battle_time=lt.${encodeURIComponent(targetSeason.endIso)}&is_ranked=eq.true&order=battle_time.desc&limit=1`
+      );
+      const latestSnaps = await sbRequest(
+        `snapshots?select=ranked_elo&player_tag=eq.${encodeURIComponent(tag)}&captured_at=gte.${encodeURIComponent(targetSeason.startIso)}&captured_at=lt.${encodeURIComponent(targetSeason.endIso)}&ranked_elo=not.is.null&order=captured_at.desc&limit=1`
+      );
+      const hasData = (latestBattles && latestBattles.length > 0) || (latestSnaps && latestSnaps.length > 0);
+      if (!hasData) continue;
+
+      const latestBattleDate = latestBattles?.[0]?.battle_date_cst || '';
+      const latestSnapElo = typeof latestSnaps?.[0]?.ranked_elo === 'number' ? latestSnaps[0].ranked_elo : null;
+      const savedLastDate = Array.isArray(exRow?.daily_summary) && exRow.daily_summary[0]?.date ? exRow.daily_summary[0].date : '';
+      const needFinalize =
+        !exRow ||
+        exRow.end_elo === null ||
+        (latestSnapElo !== null && exRow.end_elo !== latestSnapElo) ||
+        (latestBattleDate && latestBattleDate > savedLastDate);
+
+      if (needFinalize) {
+        await buildAndSaveSeasonReport(
+          tag,
+          targetSeason.key,
+          exRow?.season_title || targetSeason.title,
+          exRow?.notes || '',
+          syncCustomEnd
+        );
       }
-    }
-  } catch (_) {}
+    } catch (_) {}
+  }
 
   return {
     tag,
@@ -968,39 +994,65 @@ function aggregateBySeries(seriesList) {
     };
   });
 
-  // 胜率神图：必须至少 1 胜且胜率 >= 50%，优先样本 >= 2 的地图
+  // 胜率神图：必须至少 1 胜且胜率 > 50%，优先样本 >= 2 的地图（保留前 8 张供归档端按 >70% 精筛）
   const winMaps = allMaps
-    .filter((m) => m.wins > 0 && m.winRate >= 50)
+    .filter((m) => m.wins > 0 && m.winRate > 50)
     .sort((a, b) => (b.seriesCount >= 2 ? 1 : 0) - (a.seriesCount >= 2 ? 1 : 0) || b.winRate - a.winRate || b.wins - a.wins);
-  const bestMaps = winMaps.slice(0, 4);
+  const bestMaps = winMaps.slice(0, 8);
   const bestKeys = new Set(bestMaps.map((m) => m.key));
 
-  // 克星图：严格排除已进神图的地图，且必须至少输过 1 局
+  // 克星图：严格排除已进神图的地图，且必须至少输过 1 局，优先样本 >= 2 的地图（保留前 8 张供归档端按 <30% 精筛）
   const lossMaps = allMaps
     .filter((m) => m.losses > 0 && !bestKeys.has(m.key))
-    .sort((a, b) => (a.winRate < 50 ? 0 : 1) - (b.winRate < 50 ? 0 : 1) || a.winRate - b.winRate || b.losses - a.losses);
-  const worstMaps = lossMaps.slice(0, 4);
+    .sort((a, b) => (b.seriesCount >= 2 ? 1 : 0) - (a.seriesCount >= 2 ? 1 : 0) || (a.winRate < 50 ? 0 : 1) - (b.winRate < 50 ? 0 : 1) || a.winRate - b.winRate || b.losses - a.losses);
+  const worstMaps = lossMaps.slice(0, 8);
 
   const dailySummary = withRate(Object.values(dailyMap)).sort((a, b) => b.date.localeCompare(a.date));
 
   return { topBrawlers, allBrawlers, topTeammates, bestMaps, worstMaps, allMaps, dailySummary };
 }
 
-// 统一将旧月度 season_reports（如 2026-12）转换为官方赛季（S51）并去重
-function normalizeSeasonReports(rawReports) {
+// 统一将旧月度 season_reports（如 2026-12）转换为官方赛季（S51），并标注是否已结算
+function normalizeSeasonReports(rawReports, currentSeason = null) {
   const byOfficialKey = {};
   for (const r of rawReports || []) {
     const isOfficial = /^S\d+$/i.test(r.season_key || '');
     const sInfo = getRankedSeasonByKey(r.season_key);
     const officialKey = sInfo.key;
+    const isCurrent = Boolean(currentSeason && officialKey === currentSeason.key);
+    const isSettled = isCurrent
+      ? Boolean(currentSeason.isRestPeriod)
+      : (currentSeason
+          ? sInfo.seasonNum < currentSeason.seasonNum
+          : Date.now() >= new Date(sInfo.endIso).getTime());
+
+    const startDate = isCurrent
+      ? currentSeason.startDateCst
+      : (r.start_date && isOfficial ? r.start_date : sInfo.startDateCst);
+    const endDate = isCurrent
+      ? currentSeason.endDateCst
+      : (r.end_date && isOfficial ? r.end_date : sInfo.endDateCst);
+
+    const settledEndElo = isSettled && typeof r.end_elo === 'number' ? r.end_elo : null;
+    const settledNetElo = isSettled && typeof r.net_elo === 'number' ? r.net_elo : null;
+
     const normalized = {
       ...r,
       raw_season_key: r.season_key,
       season_key: officialKey,
-      season_title: isOfficial ? (r.season_title || sInfo.title) : sInfo.title,
-      start_date: r.start_date && isOfficial ? r.start_date : sInfo.startDateCst,
-      end_date: r.end_date && isOfficial ? r.end_date : sInfo.endDateCst,
+      season_title: isOfficial ? (r.season_title || (isCurrent ? currentSeason.title : sInfo.title)) : sInfo.title,
+      start_date: startDate,
+      end_date: endDate,
       is_legacy_key: !isOfficial,
+      is_current_season: isCurrent,
+      is_settled: isSettled,
+      end_elo: settledEndElo,
+      final_elo: settledEndElo,
+      net_elo: settledNetElo,
+      top_brawlers: Array.isArray(r.top_brawlers) ? r.top_brawlers : [],
+      top_teammates: Array.isArray(r.top_teammates) ? r.top_teammates : [],
+      best_maps: Array.isArray(r.best_maps) ? r.best_maps : [],
+      worst_maps: Array.isArray(r.worst_maps) ? r.worst_maps : [],
     };
     // 如果官方 key 已存在，优先保留官方 Sxx 记录
     if (!byOfficialKey[officialKey] || isOfficial) {
@@ -1014,8 +1066,19 @@ function normalizeSeasonReports(rawReports) {
   });
 }
 
-async function buildAndSaveSeasonReport(tag, seasonKey, customTitle, notes) {
-  const sInfo = getRankedSeasonByKey(seasonKey);
+async function buildAndSaveSeasonReport(tag, seasonKey, customTitle, notes, customEndIso = null) {
+  let effCustomEnd = customEndIso;
+  if (effCustomEnd === null) {
+    try {
+      const pRow = await sbRequest(`tracked_players?select=custom_season_end_iso&player_tag=eq.${encodeURIComponent(tag)}&limit=1`);
+      effCustomEnd = pRow?.[0]?.custom_season_end_iso || null;
+    } catch (_) {}
+  }
+  const curSeasonNow = getRankedSeasonByDate(new Date(), effCustomEnd);
+  const parsedKeyInfo = getRankedSeasonByKey(seasonKey);
+  const sInfo = parsedKeyInfo.key === curSeasonNow.key ? curSeasonNow : parsedKeyInfo;
+  const isSettled = Date.now() >= new Date(sInfo.endIso).getTime();
+
   const battles = await sbSelectAll(
     'battles',
     `player_tag=eq.${encodeURIComponent(tag)}&battle_time=gte.${encodeURIComponent(sInfo.startIso)}&battle_time=lt.${encodeURIComponent(sInfo.endIso)}&is_ranked=eq.true&order=battle_time.asc`
@@ -1038,7 +1101,8 @@ async function buildAndSaveSeasonReport(tag, seasonKey, customTitle, notes) {
   const agg = aggregateBySeries(seriesList);
 
   const startElo = eloSnaps.length ? eloSnaps[0].ranked_elo : null;
-  const endElo = eloSnaps.length ? eloSnaps[eloSnaps.length - 1].ranked_elo : null;
+  // 最终分数仅在赛季正式结算后锁定，进行中暂不写入最终结算分
+  const endElo = isSettled && eloSnaps.length ? eloSnaps[eloSnaps.length - 1].ranked_elo : null;
   let peakElo = null;
   let peakRankName = null;
   for (const sn of eloSnaps) {
@@ -1051,9 +1115,20 @@ async function buildAndSaveSeasonReport(tag, seasonKey, customTitle, notes) {
     }
   }
   if (typeof peakElo === 'number' && peakElo >= 6000 && (!peakRankName || String(peakRankName).toUpperCase().includes('MYTHIC'))) {
-    peakRankName = peakElo >= 7000 ? 'LEGENDARY III' : (peakElo >= 6500 ? 'LEGENDARY II' : 'LEGENDARY I');
+    peakRankName = peakElo >= 11500 ? 'PRO' : (peakElo >= 10000 ? 'MASTERS' : (peakElo >= 7000 ? 'LEGENDARY III' : (peakElo >= 6500 ? 'LEGENDARY II' : 'LEGENDARY I')));
   }
-  const netElo = startElo !== null && endElo !== null ? endElo - startElo : null;
+  const netElo = isSettled && startElo !== null && endElo !== null ? endElo - startElo : null;
+
+  // 若调用方未传 notes（null/undefined），保留已有归档中的复盘寄语
+  let finalNotes = notes;
+  if (finalNotes === null || finalNotes === undefined) {
+    try {
+      const ex = await sbRequest(`season_reports?select=notes&player_tag=eq.${encodeURIComponent(tag)}&season_key=eq.${encodeURIComponent(sInfo.key)}&limit=1`);
+      finalNotes = ex?.[0]?.notes || '';
+    } catch (_) {
+      finalNotes = '';
+    }
+  }
 
   const reportRow = {
     player_tag: tag,
@@ -1076,7 +1151,7 @@ async function buildAndSaveSeasonReport(tag, seasonKey, customTitle, notes) {
     best_maps: agg.bestMaps,
     worst_maps: agg.worstMaps,
     daily_summary: agg.dailySummary,
-    notes: notes || '',
+    notes: String(finalNotes || ''),
   };
 
   const saved = await sbRequest('season_reports?on_conflict=player_tag,season_key', {
@@ -1387,7 +1462,7 @@ async function handleDashboard(req, res) {
       allMaps: curSeasonAgg.allMaps,
       dailySummary: curSeasonAgg.dailySummary.slice(0, 14),
     },
-    seasonReports: normalizeSeasonReports(rawSeasonReports),
+    seasonReports: normalizeSeasonReports(rawSeasonReports, curSeason),
   });
 }
 
@@ -1814,7 +1889,8 @@ module.exports = async function handler(req, res) {
       if (!tag) return res.status(401).json({ error: '请先登录。' });
       const body = await readJsonBody(req);
       const seasonKey = String(body.seasonKey || '').trim() || getRankedSeasonByDate(new Date()).key;
-      const saved = await buildAndSaveSeasonReport(tag, seasonKey, body.seasonTitle, body.notes);
+      const notesParam = body.keepNotes ? null : body.notes;
+      const saved = await buildAndSaveSeasonReport(tag, seasonKey, body.seasonTitle, notesParam);
       return res.status(200).json({ ok: true, report: saved });
     }
 
