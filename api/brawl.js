@@ -1,4 +1,4 @@
-// Vercel Serverless Unified API: /api/brawl (v23)
+// Vercel Serverless Unified API: /api/brawl (v24 - 支持官方 battlelog 局内 KDA/伤害/承伤/治疗/模式数据与分小局汇总)
 // 升级：
 // 1. 胜率神图与克星图严格互斥（绝不把 100% 胜率地图放进克星图）
 // 2. 当前赛季排位分数走势图（eloTrend）
@@ -474,6 +474,50 @@ function detectIsRanked(item) {
   return false;
 }
 
+// 提取官方 /battlelog 玩家单局战斗明细（kills/deaths/damageDealt/damageTaken/healing/modeStat）
+function extractPlayerBattleStats(p) {
+  if (!p || typeof p !== 'object') return null;
+  const raw = p.stats && typeof p.stats === 'object'
+    ? p.stats
+    : (p.brawler?.stats && typeof p.brawler.stats === 'object' ? p.brawler.stats : null);
+  const src = raw || p;
+  const toNum = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+  const kills = toNum(src.kills);
+  const deaths = toNum(src.deaths);
+  const damageDealt = toNum(src.damageDealt ?? src.damage ?? src.damageDone);
+  const damageTaken = toNum(src.damageTaken ?? src.taken);
+  const healing = toNum(src.healing ?? src.heal ?? src.healingDone);
+
+  let modeStat = null;
+  const rawMs = src.modeStat || (Array.isArray(src.modeStats) ? src.modeStats[0] : null);
+  if (rawMs && typeof rawMs === 'object') {
+    const msType = String(rawMs.type || rawMs.name || '').trim();
+    const msVal = toNum(rawMs.value);
+    if (msType || msVal !== null) {
+      modeStat = { type: msType, value: msVal ?? 0 };
+    }
+  }
+
+  if (
+    kills === null &&
+    deaths === null &&
+    damageDealt === null &&
+    damageTaken === null &&
+    healing === null &&
+    !modeStat
+  ) {
+    return null;
+  }
+
+  return { kills, deaths, damageDealt, damageTaken, healing, modeStat };
+}
+
+function rowHasAnyBattleStats(row) {
+  const checkArr = (arr) => Array.isArray(arr) && arr.some((p) => p && p.stats && typeof p.stats === 'object');
+  return checkArr(row?.teammates) || checkArr(row?.opponents);
+}
+
 function normalizeBattleRow(playerTag, item) {
   const dt = parseBattleTime(item.battleTime);
   if (!dt) return null;
@@ -490,33 +534,45 @@ function normalizeBattleRow(playerTag, item) {
 
   const norm = (t) => String(t || '').toUpperCase().replace(/^#/, '');
   const myNorm = norm(playerTag);
+  const starNorm = b.starPlayer?.tag ? norm(b.starPlayer.tag) : '';
 
   let myBrawlerId = null;
   let myBrawlerName = null;
   const teammates = [];
   const opponents = [];
 
+  const buildEntry = (p, extra = {}) => {
+    const stats = extractPlayerBattleStats(p);
+    const isMvp = Boolean(starNorm && norm(p.tag) === starNorm);
+    const entry = {
+      tag: p.tag || '',
+      name: p.name || p.tag || '未知',
+      brawler: p.brawler?.name || '',
+      brawler_id: p.brawler?.id || null,
+      power: p.brawler?.power || null,
+      trophies: p.brawler?.trophies || null,
+      ...extra,
+    };
+    if (isMvp) entry.is_mvp = true;
+    if (stats) entry.stats = stats;
+    return entry;
+  };
+
   if (Array.isArray(b.teams)) {
     for (const team of b.teams) {
       const hasMe = team.some((p) => norm(p.tag) === myNorm);
       for (const p of team) {
-        const entry = {
-          tag: p.tag || '',
-          name: p.name || p.tag || '未知',
-          brawler: p.brawler?.name || '',
-          brawler_id: p.brawler?.id || null,
-          power: p.brawler?.power || null,
-          trophies: p.brawler?.trophies || null,
-        };
         if (hasMe) {
           if (norm(p.tag) === myNorm) {
             myBrawlerId = p.brawler?.id || null;
             myBrawlerName = p.brawler?.name || null;
+            // 将本人条目（含 stats / is_mvp / power）以 is_me:true 存入 teammates JSONB，无需改动数据库表结构
+            teammates.unshift(buildEntry(p, { is_me: true }));
           } else if (p.tag) {
-            teammates.push(entry);
+            teammates.push(buildEntry(p));
           }
         } else {
-          opponents.push(entry);
+          opponents.push(buildEntry(p));
         }
       }
     }
@@ -525,20 +581,14 @@ function normalizeBattleRow(playerTag, item) {
       if (norm(p.tag) === myNorm) {
         myBrawlerId = p.brawler?.id || null;
         myBrawlerName = p.brawler?.name || null;
+        teammates.unshift(buildEntry(p, { is_me: true }));
       } else if (p.tag && opponents.length < 9) {
-        opponents.push({
-          tag: p.tag || '',
-          name: p.name || p.tag || '未知',
-          brawler: p.brawler?.name || '',
-          brawler_id: p.brawler?.id || null,
-          power: p.brawler?.power || null,
-          trophies: p.brawler?.trophies || null,
-        });
+        opponents.push(buildEntry(p));
       }
     }
   }
 
-  const isStar = Boolean(b.starPlayer && norm(b.starPlayer.tag) === myNorm);
+  const isStar = Boolean(starNorm && starNorm === myNorm);
   const rawDuration = typeof b.duration === 'number' && b.duration > 0 ? b.duration : 125;
 
   return {
@@ -563,6 +613,203 @@ function normalizeBattleRow(playerTag, item) {
   };
 }
 
+// 辅助：将一场对局的 teammates JSONB 拆出本人（is_me）与真正队友，避免污染队友榜
+function splitRoundTeamEntries(roundRow) {
+  const norm = (t) => String(t || '').toUpperCase().replace(/^#/, '');
+  const myNorm = norm(roundRow?.player_tag);
+  const rawMates = Array.isArray(roundRow?.teammates) ? roundRow.teammates : [];
+  let meEntry = null;
+  const cleanMates = [];
+
+  for (const m of rawMates) {
+    if (!m) continue;
+    const isMe = Boolean(m.is_me || (myNorm && norm(m.tag) === myNorm));
+    if (isMe) {
+      if (!meEntry) meEntry = { ...m, is_me: true };
+    } else {
+      cleanMates.push(m);
+    }
+  }
+
+  if (!meEntry && (roundRow?.brawler_name || roundRow?.brawler_id)) {
+    meEntry = {
+      tag: roundRow.player_tag || '',
+      name: '',
+      brawler: roundRow.brawler_name || '',
+      brawler_id: roundRow.brawler_id || null,
+      power: null,
+      trophies: null,
+      is_me: true,
+      is_mvp: Boolean(roundRow.is_star_player),
+      stats: null,
+    };
+  } else if (meEntry && roundRow?.is_star_player) {
+    meEntry.is_mvp = true;
+  }
+
+  const allies = meEntry ? [meEntry, ...cleanMates] : [...cleanMates];
+  const enemies = Array.isArray(roundRow?.opponents) ? roundRow.opponents.map((e) => ({ ...e })) : [];
+  return { meEntry, cleanMates, allies, enemies };
+}
+
+function decorateTeamWithShares(players) {
+  const totals = { kills: 0, deaths: 0, damageDealt: 0, damageTaken: 0, healing: 0 };
+  let hasStats = false;
+
+  for (const p of players) {
+    const st = p?.stats;
+    if (!st) continue;
+    hasStats = true;
+    totals.kills += st.kills || 0;
+    totals.deaths += st.deaths || 0;
+    totals.damageDealt += st.damageDealt || 0;
+    totals.damageTaken += st.damageTaken || 0;
+    totals.healing += st.healing || 0;
+  }
+
+  const pct = (val, sum) => (sum > 0 && typeof val === 'number' ? Number(((val / sum) * 100).toFixed(1)) : 0);
+
+  const list = players.map((p) => {
+    const st = p?.stats || null;
+    if (!st) return { ...p, stats: null };
+    const k = st.kills ?? 0;
+    const d = st.deaths ?? 0;
+    const kd = d > 0 ? Number((k / d).toFixed(2)) : k;
+    return {
+      ...p,
+      stats: {
+        ...st,
+        kd,
+        dmgShare: pct(st.damageDealt ?? 0, totals.damageDealt),
+        takenShare: pct(st.damageTaken ?? 0, totals.damageTaken),
+        healShare: pct(st.healing ?? 0, totals.healing),
+      },
+    };
+  });
+
+  return { players: list, totals, hasStats };
+}
+
+function buildSeriesBattleStats(series) {
+  const roundsRaw = Array.isArray(series?.rounds) ? series.rounds : [];
+  const norm = (t) => String(t || '').toUpperCase().replace(/^#/, '');
+
+  const allyAcc = new Map();
+  const enemyAcc = new Map();
+
+  const mergeSide = (accMap, players) => {
+    for (const p of players) {
+      if (!p) continue;
+      const key = p.is_me ? '__ME__' : (norm(p.tag) || `B:${String(p.brawler || '').toUpperCase()}`);
+      if (!accMap.has(key)) {
+        accMap.set(key, {
+          tag: p.tag || '',
+          name: p.name || '',
+          brawler: p.brawler || '',
+          brawler_id: p.brawler_id || null,
+          power: p.power || null,
+          trophies: p.trophies || null,
+          is_me: Boolean(p.is_me),
+          is_mvp: Boolean(p.is_mvp),
+          _hasStats: false,
+          _kills: 0,
+          _deaths: 0,
+          _damageDealt: 0,
+          _damageTaken: 0,
+          _healing: 0,
+          _modeType: '',
+          _modeVal: 0,
+          _hasModeStat: false,
+        });
+      }
+      const item = accMap.get(key);
+      if (p.name && !item.name) item.name = p.name;
+      if (p.brawler && !item.brawler) item.brawler = p.brawler;
+      if (p.brawler_id && !item.brawler_id) item.brawler_id = p.brawler_id;
+      if (p.power && !item.power) item.power = p.power;
+      if (p.is_mvp) item.is_mvp = true;
+      if (p.stats) {
+        item._hasStats = true;
+        item._kills += p.stats.kills || 0;
+        item._deaths += p.stats.deaths || 0;
+        item._damageDealt += p.stats.damageDealt || 0;
+        item._damageTaken += p.stats.damageTaken || 0;
+        item._healing += p.stats.healing || 0;
+        if (p.stats.modeStat && (p.stats.modeStat.type || typeof p.stats.modeStat.value === 'number')) {
+          if (!item._modeType) item._modeType = p.stats.modeStat.type || '';
+          if (!item._modeType || item._modeType === (p.stats.modeStat.type || '')) {
+            item._modeVal += p.stats.modeStat.value || 0;
+            item._hasModeStat = true;
+          }
+        }
+      }
+    }
+  };
+
+  const finalizeAcc = (accMap) =>
+    Array.from(accMap.values()).map((it) => ({
+      tag: it.tag,
+      name: it.name,
+      brawler: it.brawler,
+      brawler_id: it.brawler_id,
+      power: it.power,
+      trophies: it.trophies,
+      is_me: it.is_me,
+      is_mvp: it.is_mvp,
+      stats: it._hasStats
+        ? {
+            kills: it._kills,
+            deaths: it._deaths,
+            damageDealt: it._damageDealt,
+            damageTaken: it._damageTaken,
+            healing: it._healing,
+            modeStat: it._hasModeStat ? { type: it._modeType, value: it._modeVal } : null,
+          }
+        : null,
+    }));
+
+  let anyRoundHasStats = false;
+  const roundSnapshots = roundsRaw.map((r, rIdx) => {
+    const { allies, enemies } = splitRoundTeamEntries(r);
+    mergeSide(allyAcc, allies);
+    mergeSide(enemyAcc, enemies);
+    const allyDec = decorateTeamWithShares(allies);
+    const enemyDec = decorateTeamWithShares(enemies);
+    const rHas = allyDec.hasStats || enemyDec.hasStats;
+    if (rHas) anyRoundHasStats = true;
+    return {
+      roundIndex: rIdx + 1,
+      battle_time: r.battle_time,
+      result: r.result,
+      duration: r.duration || 0,
+      has_stats: rHas,
+      allies: allyDec.players,
+      enemies: enemyDec.players,
+      allyTotals: allyDec.totals,
+      enemyTotals: enemyDec.totals,
+    };
+  });
+
+  const overallAllyDec = decorateTeamWithShares(finalizeAcc(allyAcc));
+  const overallEnemyDec = decorateTeamWithShares(finalizeAcc(enemyAcc));
+  const hasStats = anyRoundHasStats || overallAllyDec.hasStats || overallEnemyDec.hasStats;
+  const meOverall = overallAllyDec.players.find((p) => p.is_me) || null;
+
+  return {
+    battle_stats: {
+      has_stats: hasStats,
+      overall: {
+        allies: overallAllyDec.players,
+        enemies: overallEnemyDec.players,
+        allyTotals: overallAllyDec.totals,
+        enemyTotals: overallEnemyDec.totals,
+      },
+      rounds: roundSnapshots,
+    },
+    my_overall_stats: meOverall?.stats || null,
+  };
+}
+
 // 排位赛三局两胜（BO3）自动合并为 1 局
 function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo) {
   const sortedAsc = [...rawBattles].sort((a, b) => new Date(a.battle_time).getTime() - new Date(b.battle_time).getTime());
@@ -572,6 +819,7 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo) {
   for (let i = 0; i < sortedAsc.length; i++) {
     const b = sortedAsc[i];
     const ts = new Date(b.battle_time).getTime();
+    const { cleanMates } = splitRoundTeamEntries(b);
 
     if (!b.is_ranked) {
       const sid = `ladder_${ts}_${i}`;
@@ -596,7 +844,7 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo) {
         is_star_player: Boolean(b.is_star_player),
         brawler_id: b.brawler_id,
         brawler_name: b.brawler_name,
-        teammates: b.teammates || [],
+        teammates: cleanMates,
         opponents: b.opponents || [],
         rounds: [b],
       });
@@ -630,7 +878,7 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo) {
         is_star_player: false,
         brawler_id: b.brawler_id,
         brawler_name: b.brawler_name,
-        teammates: b.teammates || [],
+        teammates: cleanMates,
         opponents: b.opponents || [],
         rounds: [],
         _lastTs: ts,
@@ -645,7 +893,7 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo) {
     if (b.is_star_player) current.is_star_player = true;
     if (b.brawler_id) current.brawler_id = b.brawler_id;
     if (b.brawler_name) current.brawler_name = b.brawler_name;
-    if (Array.isArray(b.teammates) && b.teammates.length) current.teammates = b.teammates;
+    if (cleanMates.length) current.teammates = cleanMates;
     if (Array.isArray(b.opponents) && b.opponents.length) current.opponents = b.opponents;
     if (typeof b.series_elo_change === 'number') current.elo_change = b.series_elo_change;
 
@@ -684,6 +932,13 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo) {
         break;
       }
     }
+  }
+
+  // 为每场对局附加全局汇总 + 分小局明细战斗数据（KDA / 伤害 / 承伤 / 治疗 / 占比）
+  for (const s of seriesList) {
+    const { battle_stats, my_overall_stats } = buildSeriesBattleStats(s);
+    s.battle_stats = battle_stats;
+    s.my_overall_stats = my_overall_stats;
   }
 
   return seriesList;
@@ -741,12 +996,50 @@ async function syncPlayerToDb(tag) {
     };
   });
 
+  let backfilledStatsCount = 0;
   if (battleRows.length > 0) {
     await sbRequest('battles?on_conflict=player_tag,battle_time', {
       method: 'POST',
       headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
       body: battleRows,
     });
+
+    // 为官方最近 25 小局窗口内已存在但旧版未保存 stats 的对局，自动补写 teammates/opponents（不改动已填分差）
+    const rowsWithStats = battleRows.filter((r) => rowHasAnyBattleStats(r));
+    if (rowsWithStats.length > 0) {
+      try {
+        const minBt = rowsWithStats.reduce(
+          (min, r) => (!min || r.battle_time < min ? r.battle_time : min),
+          ''
+        );
+        const existingRecent = await sbRequest(
+          `battles?select=battle_time,teammates,opponents&player_tag=eq.${encodeURIComponent(tag)}&battle_time=gte.${encodeURIComponent(minBt)}&limit=60`
+        );
+        const existingByTime = new Map();
+        for (const ex of existingRecent || []) {
+          existingByTime.set(new Date(ex.battle_time).getTime(), ex);
+        }
+        const needPatch = rowsWithStats.filter((r) => {
+          const ex = existingByTime.get(new Date(r.battle_time).getTime());
+          return ex && !rowHasAnyBattleStats(ex);
+        });
+        if (needPatch.length > 0) {
+          await Promise.all(
+            needPatch.map((r) =>
+              sbRequest(
+                `battles?player_tag=eq.${encodeURIComponent(tag)}&battle_time=eq.${encodeURIComponent(r.battle_time)}`,
+                {
+                  method: 'PATCH',
+                  headers: { Prefer: 'return=minimal' },
+                  body: { teammates: r.teammates, opponents: r.opponents },
+                }
+              ).catch(() => null)
+            )
+          );
+          backfilledStatsCount = needPatch.length;
+        }
+      } catch (_) {}
+    }
   }
 
   // 若本次同步检测到排位分变动，强制补写到最新一场已完结排位局的末小局（仅当该局尚无分差时，绝不覆盖手动填的分）
@@ -884,6 +1177,7 @@ async function syncPlayerToDb(tag) {
     rankedName,
     syncedBattles: battleRows.length,
     syncedSeries: groupedSeries.length,
+    backfilledStatsCount,
     syncedAt: now.toISOString(),
   };
 }
@@ -926,7 +1220,7 @@ function aggregateBySeries(seriesList) {
 
     if (Array.isArray(s.teammates)) {
       for (const m of s.teammates) {
-        if (!m || !m.tag) continue;
+        if (!m || !m.tag || m.is_me) continue;
         if (!mateMap[m.tag]) mateMap[m.tag] = { tag: m.tag, name: m.name || m.tag, seriesCount: 0, wins: 0, losses: 0 };
         mateMap[m.tag].name = m.name || mateMap[m.tag].name;
         mateMap[m.tag].seriesCount++;
