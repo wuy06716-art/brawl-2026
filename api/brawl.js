@@ -1,4 +1,4 @@
-// Vercel Serverless Unified API: /api/brawl (v21)
+// Vercel Serverless Unified API: /api/brawl (v23)
 // 升级：
 // 1. 胜率神图与克星图严格互斥（绝不把 100% 胜率地图放进克星图）
 // 2. 当前赛季排位分数走势图（eloTrend）
@@ -895,10 +895,14 @@ function aggregateBySeries(seriesList) {
   const mateMap = {};
   const mapMap = {};
   const dailyMap = {};
+  let totalDecidedWins = 0;
+  let totalDecidedLosses = 0;
 
   for (const s of seriesList) {
     const isWin = s.outcome === 'victory';
     const isLoss = s.outcome === 'defeat';
+    if (isWin) totalDecidedWins++;
+    else if (isLoss) totalDecidedLosses++;
 
     if (s.brawler_name) {
       if (!brawlerMap[s.brawler_name]) {
@@ -933,7 +937,7 @@ function aggregateBySeries(seriesList) {
 
     if (s.map) {
       const key = `${s.mode || 'unknown'}|${s.map}`;
-      if (!mapMap[key]) mapMap[key] = { key, mode: s.mode || 'unknown', map: s.map, seriesCount: 0, wins: 0, losses: 0, _brawlers: {} };
+      if (!mapMap[key]) mapMap[key] = { key, mode: s.mode || 'unknown', map: s.map, seriesCount: 0, wins: 0, losses: 0, _brawlers: {}, _opponents: {} };
       mapMap[key].seriesCount++;
       if (isWin) mapMap[key].wins++;
       if (isLoss) mapMap[key].losses++;
@@ -945,6 +949,24 @@ function aggregateBySeries(seriesList) {
         mapMap[key]._brawlers[s.brawler_name].seriesCount++;
         if (isWin) mapMap[key]._brawlers[s.brawler_name].wins++;
         if (isLoss) mapMap[key]._brawlers[s.brawler_name].losses++;
+      }
+      // 统计本图遭遇的敌方英雄（按整场 BO3 去重，用于贝叶斯平滑计算 Top 3 克星）
+      if (Array.isArray(s.opponents) && s.opponents.length) {
+        const seenOppInSeries = new Set();
+        for (const opp of s.opponents) {
+          const oppName = String(opp?.brawler || '').trim();
+          if (!oppName) continue;
+          const normOpp = oppName.toUpperCase();
+          if (seenOppInSeries.has(normOpp)) continue;
+          seenOppInSeries.add(normOpp);
+          if (!mapMap[key]._opponents[normOpp]) {
+            mapMap[key]._opponents[normOpp] = { name: oppName, id: opp.brawler_id || null, seriesCount: 0, wins: 0, losses: 0 };
+          }
+          if (!mapMap[key]._opponents[normOpp].id && opp.brawler_id) mapMap[key]._opponents[normOpp].id = opp.brawler_id;
+          mapMap[key]._opponents[normOpp].seriesCount++;
+          if (isWin) mapMap[key]._opponents[normOpp].wins++;
+          if (isLoss) mapMap[key]._opponents[normOpp].losses++;
+        }
       }
     }
 
@@ -982,15 +1004,36 @@ function aggregateBySeries(seriesList) {
   const topBrawlers = allBrawlers;
   const topTeammates = withRate(Object.values(mateMap)).sort((a, b) => b.seriesCount - a.seriesCount || b.winRate - a.winRate);
 
+  const priorWinRate =
+    totalDecidedWins + totalDecidedLosses > 0
+      ? totalDecidedWins / (totalDecidedWins + totalDecidedLosses)
+      : 0.5;
+  const BAYES_M = 3;
+
   const allMaps = Object.values(mapMap).map((m) => {
     const brawlersList = Object.values(m._brawlers || {})
       .map((b) => ({ ...b, winRate: calcRate(b.wins, b.losses) }))
       .sort((a, c) => c.seriesCount - a.seriesCount || c.winRate - a.winRate);
-    const { _brawlers, ...cleanM } = m;
+    // 方案 B：贝叶斯平滑计算单图 Top 3 克制英雄（同图遭遇 >= 2 局且我方胜率 < 50%）
+    const topCounters = Object.values(m._opponents || {})
+      .filter((o) => (o.wins + o.losses) >= 2 && o.wins < o.losses)
+      .map((o) => {
+        const decided = o.wins + o.losses;
+        const bayesScore = Number((((o.wins + BAYES_M * priorWinRate) / (decided + BAYES_M)) * 100).toFixed(2));
+        return {
+          ...o,
+          winRate: calcRate(o.wins, o.losses),
+          bayesScore,
+        };
+      })
+      .sort((a, c) => a.bayesScore - c.bayesScore || c.losses - a.losses || a.winRate - c.winRate || c.seriesCount - a.seriesCount)
+      .slice(0, 3);
+    const { _brawlers, _opponents, ...cleanM } = m;
     return {
       ...cleanM,
       winRate: calcRate(m.wins, m.losses),
       topBrawlers: brawlersList,
+      topCounters,
     };
   });
 
