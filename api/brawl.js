@@ -2059,8 +2059,98 @@ async function handleWrapped(req, res) {
 
   const agg = aggregateBySeries(yearSeries);
 
-  const bestDay = [...agg.dailySummary].sort((a, b) => (b.wins - b.losses) - (a.wins - a.losses) || b.wins - a.wins)[0] || null;
-  const worstDay = [...agg.dailySummary].sort((a, b) => (a.wins - a.losses) - (b.wins - b.losses) || b.losses - a.losses)[0] || null;
+  // 1) 模式偏好统计（最爱模式 + 胜率神模式）
+  const modeStatsMap = {};
+  for (const s of yearSeries) {
+    const mKey = String(s.mode || 'unknown');
+    if (!modeStatsMap[mKey]) {
+      modeStatsMap[mKey] = { mode: mKey, seriesCount: 0, wins: 0, losses: 0, mvp: 0 };
+    }
+    modeStatsMap[mKey].seriesCount++;
+    if (s.outcome === 'victory') modeStatsMap[mKey].wins++;
+    else if (s.outcome === 'defeat') modeStatsMap[mKey].losses++;
+    if (s.is_star_player) modeStatsMap[mKey].mvp++;
+  }
+  const modeBreakdown = Object.values(modeStatsMap)
+    .map((x) => ({
+      ...x,
+      winRate: x.wins + x.losses > 0 ? Number(((x.wins / (x.wins + x.losses)) * 100).toFixed(1)) : 0,
+      mvpRate: x.seriesCount > 0 ? Number(((x.mvp / x.seriesCount) * 100).toFixed(1)) : 0,
+    }))
+    .sort((a, b) => b.seriesCount - a.seriesCount || b.winRate - a.winRate);
+
+  // 2) 单排 vs 组排对比（含最佳黄金搭档信息）
+  let soloStats = { seriesCount: 0, wins: 0, losses: 0, mvp: 0 };
+  let partyStats = { seriesCount: 0, wins: 0, losses: 0, mvp: 0 };
+  for (const s of yearSeries) {
+    const hasTeammate = Array.isArray(s.teammates) && s.teammates.some((t) => t && !t.is_me && t.tag);
+    const bucket = hasTeammate ? partyStats : soloStats;
+    bucket.seriesCount++;
+    if (s.outcome === 'victory') bucket.wins++;
+    else if (s.outcome === 'defeat') bucket.losses++;
+    if (s.is_star_player) bucket.mvp++;
+  }
+  const finalizeSplit = (b) => ({
+    ...b,
+    winRate: b.wins + b.losses > 0 ? Number(((b.wins / (b.wins + b.losses)) * 100).toFixed(1)) : 0,
+    mvpRate: b.seriesCount > 0 ? Number(((b.mvp / b.seriesCount) * 100).toFixed(1)) : 0,
+  });
+  const soloVsParty = {
+    solo: finalizeSplit(soloStats),
+    party: finalizeSplit(partyStats),
+  };
+
+  // 3) 整活/快乐英雄 & 隐藏王牌（出战 >= 2 局中胜率最高 vs 胜率最低）
+  const multiPlayedBrawlers = (agg.allBrawlers || []).filter((b) => b.seriesCount >= 2);
+  const clutchBrawler = [...multiPlayedBrawlers]
+    .sort((a, b) => b.winRate - a.winRate || b.mvpRate - a.mvpRate || b.seriesCount - a.seriesCount)[0] || null;
+  const funBrawler = [...multiPlayedBrawlers]
+    .filter((b) => !clutchBrawler || b.name !== clutchBrawler.name)
+    .sort((a, b) => a.winRate - b.winRate || b.seriesCount - a.seriesCount)[0] || null;
+
+  // 4) 高光巅峰日 & 上头破防日（附加当日最常用英雄）
+  const dayHeroMap = {};
+  for (const s of yearSeries) {
+    const d = s.battle_date_cst;
+    if (!d || !s.brawler_name) continue;
+    if (!dayHeroMap[d]) dayHeroMap[d] = {};
+    dayHeroMap[d][s.brawler_name] = (dayHeroMap[d][s.brawler_name] || 0) + 1;
+  }
+  const attachDayHero = (dayObj) => {
+    if (!dayObj) return null;
+    const heroes = dayHeroMap[dayObj.date] || {};
+    const topH = Object.entries(heroes).sort((a, b) => b[1] - a[1])[0];
+    return { ...dayObj, topBrawler: topH ? topH[0] : null };
+  };
+
+  // 5) 月度活跃分布 & 历史最高奖杯
+  const monthlyCounts = Array(12).fill(0);
+  for (const s of yearSeries) {
+    const mStr = String(s.battle_date_cst || '').slice(5, 7);
+    const mIdx = Number(mStr) - 1;
+    if (mIdx >= 0 && mIdx < 12) monthlyCounts[mIdx]++;
+  }
+  let peakTrophiesInYear = currentTrophies;
+  for (const sn of yearSnaps) {
+    if (typeof sn.trophies === 'number' && sn.trophies > peakTrophiesInYear) peakTrophiesInYear = sn.trophies;
+  }
+
+  // 6) 年度最长连胜 / 连败记录（基于云端已记录对局）
+  let maxRecordedWinStreak = 0, curWinStreak = 0, maxRecordedLossStreak = 0, curLossStreak = 0;
+  for (const s of yearSeries) {
+    if (s.outcome === 'victory') {
+      curWinStreak++;
+      if (curWinStreak > maxRecordedWinStreak) maxRecordedWinStreak = curWinStreak;
+      curLossStreak = 0;
+    } else if (s.outcome === 'defeat') {
+      curLossStreak++;
+      if (curLossStreak > maxRecordedLossStreak) maxRecordedLossStreak = curLossStreak;
+      curWinStreak = 0;
+    }
+  }
+
+  const bestDay = attachDayHero([...agg.dailySummary].sort((a, b) => (b.wins - b.losses) - (a.wins - a.losses) || b.wins - a.wins)[0] || null);
+  const worstDay = attachDayHero([...agg.dailySummary].sort((a, b) => (a.wins - a.losses) - (b.wins - b.losses) || b.losses - a.losses)[0] || null);
 
   let peakHour = 21, peakHourGames = 0;
   hourly.forEach((c, h) => { if (c > peakHourGames) { peakHourGames = c; peakHour = h; } });
@@ -2118,8 +2208,15 @@ async function handleWrapped(req, res) {
       rankedWinRate: rankedWins + rankedLosses > 0 ? Number(((rankedWins / (rankedWins + rankedLosses)) * 100).toFixed(1)) : 0,
       recordedHours, baselineHours, totalYearHours,
       baselineTrophies, trophyGain,
-      peakHour, peakHourGames, hourly, bestDay, worstDay,
+      peakHour, peakHourGames, hourly, monthlyCounts, bestDay, worstDay,
+      peakTrophiesInYear,
+      combatStats: agg.combatStats,
+      maxRecordedWinStreak, maxRecordedLossStreak,
+      soloVsParty,
     },
+    modeBreakdown,
+    clutchBrawler,
+    funBrawler,
     seasons: seasonsList,
     topPlayedBrawlers: agg.topBrawlers.slice(0, 6),
     topTrophyBrawlers: topByTrophies,
