@@ -2960,7 +2960,7 @@
             <div class="es-badge-slot">${badgeHtml}</div>
             <div class="es-avatar-box">
               <img src="https://cdn.brawlify.com/brawlers/borderless/${bId}.png" alt="" onerror="this.style.visibility='hidden';" />
-              ${p.power ? `<span class="es-lv">${p.power}</span>` : ''}
+              ${p.power > 0 ? `<span class="es-lv">${p.power}</span>` : ''}
             </div>
             <div class="es-pname ${nameCls}" title="${esc(dispName)}">${esc(dispName)}</div>
           </div>`;
