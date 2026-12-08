@@ -151,6 +151,150 @@ function getRankedSeasonByKey(seasonKey) {
 
 // ---------- 通用工具 ----------
 
+const LEADERBOARD_CACHE = new Map();
+
+async function fetchLeaderboard200(region = 'global') {
+  const apiKey = (process.env.BRAWL_API_KEY || '').trim();
+  if (!apiKey) {
+    const err = new Error('服务端未配置 BRAWL_API_KEY 环境变量。');
+    err.status = 500;
+    throw err;
+  }
+  const cleanRegion = String(region || 'global').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'global';
+  const cacheKey = `${cleanRegion}_200`;
+  const cached = LEADERBOARD_CACHE.get(cacheKey);
+  if (cached && Date.now() - cached.ts < 120000) {
+    return cached.items;
+  }
+
+  const url = `${PROXY_BASE}/rankings/${encodeURIComponent(cleanRegion)}/players?limit=200`;
+  const resp = await fetch(url, {
+    headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
+  });
+  if (!resp.ok) {
+    const st = resp.status;
+    const err = new Error(st === 404 ? `暂不支持该地区排行榜 (${cleanRegion})` : `官方排行榜接口返回错误 (${st})`);
+    err.status = st;
+    throw err;
+  }
+  const json = await resp.json();
+  const rawItems = Array.isArray(json.items) ? json.items : [];
+  const items = rawItems.slice(0, 200).map((it, idx) => ({
+    rank: typeof it.rank === 'number' ? it.rank : idx + 1,
+    tag: cleanPlayerTag(it.tag) || String(it.tag || '').toUpperCase(),
+    name: it.name || it.tag || '未知玩家',
+    trophies: typeof it.trophies === 'number' ? it.trophies : 0,
+    iconId: it.icon?.id || 28000000,
+    clubName: it.club?.name || '',
+    nameColor: it.nameColor || '0xffffffff',
+  }));
+  LEADERBOARD_CACHE.set(cacheKey, { ts: Date.now(), items });
+  return items;
+}
+
+// 关注列表持久化：优先读写独立表 followed_players，若尚未建表则回退读写 tracked_players.followed_tags
+async function getFollowedListForOwner(ownerTag) {
+  try {
+    const rows = await sbRequest(
+      `followed_players?select=target_tag,target_name,icon_id,club_name,created_at&owner_tag=eq.${encodeURIComponent(ownerTag)}&order=created_at.desc`
+    );
+    if (Array.isArray(rows)) {
+      return rows.map((r) => ({
+        tag: cleanPlayerTag(r.target_tag) || r.target_tag,
+        name: r.target_name || r.target_tag,
+        iconId: r.icon_id || 28000000,
+        clubName: r.club_name || '',
+        createdAt: r.created_at || null,
+        storage: 'table',
+      }));
+    }
+  } catch (_) {}
+
+  try {
+    const pRows = await sbRequest(
+      `tracked_players?select=followed_tags&player_tag=eq.${encodeURIComponent(ownerTag)}&limit=1`
+    );
+    const raw = pRows?.[0]?.followed_tags;
+    const arr = Array.isArray(raw) ? raw : (typeof raw === 'string' && raw ? JSON.parse(raw) : []);
+    if (Array.isArray(arr)) {
+      return arr.map((x) => typeof x === 'string'
+        ? ({ tag: x, name: x, iconId: 28000000, clubName: '', storage: 'fallback' })
+        : ({ ...x, storage: 'fallback' }));
+    }
+  } catch (_) {}
+
+  return [];
+}
+
+async function addFollowForOwner(ownerTag, targetInfo) {
+  const tTag = cleanPlayerTag(targetInfo.tag);
+  if (!tTag) throw new Error('无效的玩家标签');
+  const nowIso = new Date().toISOString();
+  const entry = {
+    tag: tTag,
+    name: String(targetInfo.name || tTag).slice(0, 60),
+    iconId: Number(targetInfo.iconId) || 28000000,
+    clubName: String(targetInfo.clubName || '').slice(0, 80),
+    createdAt: nowIso,
+  };
+
+  try {
+    await sbRequest('followed_players?on_conflict=owner_tag,target_tag', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: {
+        owner_tag: ownerTag,
+        target_tag: entry.tag,
+        target_name: entry.name,
+        icon_id: entry.iconId,
+        club_name: entry.clubName,
+        created_at: nowIso,
+      },
+    });
+    return { ...entry, storage: 'table' };
+  } catch (_) {
+    const cur = await getFollowedListForOwner(ownerTag);
+    const next = [entry, ...cur.filter((x) => x.tag !== entry.tag)];
+    await sbRequest(`tracked_players?player_tag=eq.${encodeURIComponent(ownerTag)}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: { followed_tags: next },
+    }).catch(() => null);
+    return { ...entry, storage: 'fallback' };
+  }
+}
+
+async function removeFollowForOwner(ownerTag, targetTag) {
+  const tTag = cleanPlayerTag(targetTag) || String(targetTag || '').trim().toUpperCase();
+  if (!tTag) return;
+
+  try {
+    await sbRequest(
+      `followed_players?owner_tag=eq.${encodeURIComponent(ownerTag)}&target_tag=eq.${encodeURIComponent(tTag)}`,
+      { method: 'DELETE', headers: { Prefer: 'return=minimal' } }
+    );
+  } catch (_) {}
+
+  try {
+    const pRows = await sbRequest(
+      `tracked_players?select=followed_tags&player_tag=eq.${encodeURIComponent(ownerTag)}&limit=1`
+    );
+    const raw = pRows?.[0]?.followed_tags;
+    const arr = Array.isArray(raw) ? raw : (typeof raw === 'string' && raw ? JSON.parse(raw) : []);
+    if (Array.isArray(arr)) {
+      const next = arr.filter((x) => {
+        const xTag = cleanPlayerTag(typeof x === 'string' ? x : x?.tag) || String(typeof x === 'string' ? x : x?.tag || '');
+        return xTag !== tTag;
+      });
+      await sbRequest(`tracked_players?player_tag=eq.${encodeURIComponent(ownerTag)}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: { followed_tags: next },
+      }).catch(() => null);
+    }
+  } catch (_) {}
+}
+
 function cleanPlayerTag(raw) {
   const cleaned = String(raw || '')
     .trim()
@@ -1115,10 +1259,10 @@ async function syncPlayerToDb(tag) {
     });
   }
 
-  await sbRequest(`tracked_players?player_tag=eq.${encodeURIComponent(tag)}`, {
+  const tpPatchRes = await fetch(`${getSbBase()}/tracked_players?player_tag=eq.${encodeURIComponent(tag)}`, {
     method: 'PATCH',
-    headers: { Prefer: 'return=minimal' },
-    body: {
+    headers: getSbHeaders({ Prefer: 'return=representation' }),
+    body: JSON.stringify({
       player_name: player.name || tag,
       icon_id: player.icon?.id || 28000000,
       name_color: player.nameColor || '0xffffffff',
@@ -1129,8 +1273,29 @@ async function syncPlayerToDb(tag) {
       last_ranked_elo: rankedElo,
       last_ranked_name: rankedName,
       last_sync_at: now.toISOString(),
-    },
+    }),
   });
+  const patchedRows = tpPatchRes.ok ? await tpPatchRes.json().catch(() => []) : [];
+  if (!Array.isArray(patchedRows) || patchedRows.length === 0) {
+    await sbRequest('tracked_players?on_conflict=player_tag', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: {
+        player_tag: tag,
+        player_name: player.name || tag,
+        icon_id: player.icon?.id || 28000000,
+        name_color: player.nameColor || '0xffffffff',
+        club_name: player.club?.name || '',
+        last_trophies: player.trophies || 0,
+        last_highest_trophies: player.highestTrophies || 0,
+        prev_ranked_elo: lastKnownElo,
+        last_ranked_elo: rankedElo,
+        last_ranked_name: rankedName,
+        last_sync_at: now.toISOString(),
+        baseline_year: Number(getTodayCst().slice(0, 4)),
+      },
+    }).catch(() => null);
+  }
 
   // 自动检测已结算赛季是否需要归档或锁定最终结算分（含进入休赛期的当前赛季 + 上一官方赛季）
   const playerCustomRow = await sbRequest(`tracked_players?select=custom_season_end_iso&player_tag=eq.${encodeURIComponent(tag)}&limit=1`).catch(() => []);
@@ -1597,8 +1762,11 @@ async function handleDashboard(req, res) {
   if (!isDbConfigured()) {
     return res.status(500).json({ error: '尚未配置 Supabase 数据库环境变量。' });
   }
-  const tag = verifySession(req);
-  if (!tag) return res.status(401).json({ error: '登录已过期，请重新登录。' });
+  const sessionTag = verifySession(req);
+  if (!sessionTag) return res.status(401).json({ error: '登录已过期，请重新登录。' });
+  const reqTarget = cleanPlayerTag(req.query.targetTag);
+  const isViewingOther = Boolean(reqTarget && reqTarget !== sessionTag);
+  const tag = isViewingOther ? reqTarget : sessionTag;
 
   const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '') ? req.query.date : getTodayCst();
   const scope = req.query.scope === 'all' ? 'all' : 'ranked';
@@ -1785,6 +1953,9 @@ async function handleDashboard(req, res) {
       expLevel: liveMeta.expLevel || 0,
       lastSyncAt: profile.last_sync_at,
     },
+    isViewingOther,
+    sessionTag,
+    targetTag: tag,
     todayCst: getTodayCst(),
     selectedDate: targetDate,
     scope,
@@ -2265,9 +2436,11 @@ module.exports = async function handler(req, res) {
 
     if (action === 'sync') {
       if (!isDbConfigured()) return res.status(500).json({ error: '未配置 Supabase 数据库。' });
-      const tag = verifySession(req);
-      if (!tag) return res.status(401).json({ error: '请先登录后再同步。' });
-      const result = await syncPlayerToDb(tag);
+      const sessionTag = verifySession(req);
+      if (!sessionTag) return res.status(401).json({ error: '请先登录后再同步。' });
+      const reqTarget = cleanPlayerTag(req.query.targetTag);
+      const syncTag = reqTarget || sessionTag;
+      const result = await syncPlayerToDb(syncTag);
       return res.status(200).json(result);
     }
 
@@ -2277,13 +2450,19 @@ module.exports = async function handler(req, res) {
       const got = (req.headers['x-cron-secret'] || req.query.secret || '').toString().trim();
       if (!expected || got !== expected) return res.status(401).json({ error: 'CRON_SECRET 校验失败。' });
       const players = await sbRequest('tracked_players?select=player_tag');
+      const followedRows = await sbRequest('followed_players?select=target_tag').catch(() => []);
+      const tagSet = new Set((players || []).map((p) => p.player_tag).filter(Boolean));
+      for (const fr of followedRows || []) {
+        const ft = cleanPlayerTag(fr.target_tag);
+        if (ft) tagSet.add(ft);
+      }
       const results = [];
-      for (const p of players || []) {
+      for (const pTag of tagSet) {
         try {
-          const r = await syncPlayerToDb(p.player_tag);
+          const r = await syncPlayerToDb(pTag);
           results.push({ ok: true, ...r });
         } catch (e) {
-          results.push({ ok: false, tag: p.player_tag, error: e.message });
+          results.push({ ok: false, tag: pTag, error: e.message });
         }
       }
       return res.status(200).json({ synced: results.length, results, timeCst: getTodayCst() });
@@ -2407,6 +2586,48 @@ module.exports = async function handler(req, res) {
     }
 
     if (action === 'wrapped') return await handleWrapped(req, res);
+
+    if (action === 'leaderboard_200') {
+      const region = req.query.region || 'global';
+      const items = await fetchLeaderboard200(region);
+      return res.status(200).json({ region, count: items.length, items, fetchedAt: new Date().toISOString() });
+    }
+
+    if (action === 'follows') {
+      if (!isDbConfigured()) return res.status(500).json({ error: '未配置 Supabase 数据库。' });
+      const ownerTag = verifySession(req);
+      if (!ownerTag) return res.status(401).json({ error: '请先登录后再查看关注列表。' });
+      const items = await getFollowedListForOwner(ownerTag);
+      return res.status(200).json({ ownerTag, items });
+    }
+
+    if (action === 'follow' && req.method === 'POST') {
+      if (!isDbConfigured()) return res.status(500).json({ error: '未配置 Supabase 数据库。' });
+      const ownerTag = verifySession(req);
+      if (!ownerTag) return res.status(401).json({ error: '请先登录后再关注选手。' });
+      const body = await readJsonBody(req);
+      const saved = await addFollowForOwner(ownerTag, body || {});
+      let syncInfo = null;
+      try {
+        syncInfo = await syncPlayerToDb(saved.tag);
+      } catch (e) {
+        syncInfo = { syncWarning: e.message };
+      }
+      const items = await getFollowedListForOwner(ownerTag);
+      return res.status(200).json({ ok: true, item: saved, items, sync: syncInfo });
+    }
+
+    if (action === 'unfollow' && req.method === 'POST') {
+      if (!isDbConfigured()) return res.status(500).json({ error: '未配置 Supabase 数据库。' });
+      const ownerTag = verifySession(req);
+      if (!ownerTag) return res.status(401).json({ error: '请先登录。' });
+      const body = await readJsonBody(req);
+      const tTag = cleanPlayerTag(body.tag || body.targetTag);
+      if (!tTag) return res.status(400).json({ error: '缺少目标玩家标签。' });
+      await removeFollowForOwner(ownerTag, tTag);
+      const items = await getFollowedListForOwner(ownerTag);
+      return res.status(200).json({ ok: true, items });
+    }
 
     return res.status(400).json({ error: `未知请求类型 action=${action}` });
   } catch (err) {
