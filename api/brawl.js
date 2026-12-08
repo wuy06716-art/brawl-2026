@@ -230,7 +230,7 @@ async function getFollowedListForOwner(ownerTag) {
 
   try {
     const adjRows = await sbRequest(
-      `daily_adjustments?select=note&player_tag=eq.${encodeURIComponent(ownerTag)}&date_cst=eq.__FOLLOWS__&limit=1`
+      `daily_adjustments?select=note&player_tag=eq.${encodeURIComponent(ownerTag)}&date_cst=eq.1970-01-01&limit=1`
     );
     const noteStr = adjRows?.[0]?.note || '';
     if (noteStr) {
@@ -287,7 +287,7 @@ async function addFollowForOwner(ownerTag, targetInfo) {
       headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: {
         player_tag: ownerTag,
-        date_cst: '__FOLLOWS__',
+        date_cst: '1970-01-01',
         elo_override: null,
         note: JSON.stringify(compactNext),
         updated_at: nowIso,
@@ -324,7 +324,7 @@ async function removeFollowForOwner(ownerTag, targetTag) {
       headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: {
         player_tag: ownerTag,
-        date_cst: '__FOLLOWS__',
+        date_cst: '1970-01-01',
         elo_override: null,
         note: JSON.stringify(compactNext),
         updated_at: new Date().toISOString(),
@@ -2489,7 +2489,7 @@ module.exports = async function handler(req, res) {
       if (!expected || got !== expected) return res.status(401).json({ error: 'CRON_SECRET 校验失败。' });
       const players = await sbRequest('tracked_players?select=player_tag');
       const followedRows = await sbRequest('followed_players?select=target_tag').catch(() => []);
-      const adjFollowRows = await sbRequest('daily_adjustments?select=note&date_cst=eq.__FOLLOWS__').catch(() => []);
+      const adjFollowRows = await sbRequest('daily_adjustments?select=note&date_cst=eq.1970-01-01').catch(() => []);
       const tagSet = new Set((players || []).map((p) => p.player_tag).filter(Boolean));
       for (const fr of followedRows || []) {
         const ft = cleanPlayerTag(fr.target_tag);
