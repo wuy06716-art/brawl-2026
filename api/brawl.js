@@ -1008,7 +1008,54 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo, liv
     if (lb && typeof lb.id === 'number') brawlerMapById.set(lb.id, lb);
     if (lb && lb.name) brawlerMapByName.set(String(lb.name).toUpperCase(), lb);
   }
+
   const sortedAsc = [...rawBattles].sort((a, b) => new Date(a.battle_time).getTime() - new Date(b.battle_time).getTime());
+
+  // 逆推每场杯赛（非排位）开打前该英雄的奖杯数：
+  // 已知最新快照/当前档案的英雄奖杯 `curT`，按时间倒序回推：
+  // 打完某局后奖杯为 `afterT`，则该局加减杯 `delta` 前的奖杯为 `beforeT = afterT - delta`
+  const runningAfterTrophies = new Map();
+  const preMatchTrophyByIdx = new Map();
+  const getBKey = (row) => {
+    if (typeof row.brawler_id === 'number' && row.brawler_id > 0) return `ID:${row.brawler_id}`;
+    if (row.brawler_name) return `NM:${String(row.brawler_name).toUpperCase()}`;
+    return '';
+  };
+
+  for (let i = sortedAsc.length - 1; i >= 0; i--) {
+    const row = sortedAsc[i];
+    if (row.is_ranked) continue;
+    const key = getBKey(row);
+    if (!key) continue;
+
+    let afterT = runningAfterTrophies.get(key);
+    if (typeof afterT !== 'number') {
+      const lb = (typeof row.brawler_id === 'number' && brawlerMapById.get(row.brawler_id))
+        || (row.brawler_name && brawlerMapByName.get(String(row.brawler_name).toUpperCase()))
+        || null;
+      if (lb && typeof lb.trophies === 'number') {
+        afterT = lb.trophies;
+      }
+    }
+
+    const delta = typeof row.trophy_change === 'number' ? row.trophy_change : null;
+    if (typeof afterT === 'number') {
+      const beforeT = typeof delta === 'number' ? (afterT - delta) : afterT;
+      const lb = (typeof row.brawler_id === 'number' && brawlerMapById.get(row.brawler_id))
+        || (row.brawler_name && brawlerMapByName.get(String(row.brawler_name).toUpperCase()))
+        || null;
+      preMatchTrophyByIdx.set(i, {
+        before: beforeT,
+        after: afterT,
+        current: typeof lb?.trophies === 'number' ? lb.trophies : afterT,
+        highest: typeof lb?.highestTrophies === 'number' ? lb.highestTrophies : null,
+        delta,
+      });
+      // 再往前一局（时间更早的一局）打完时的奖杯，就是本局开打前的奖杯 `beforeT`
+      runningAfterTrophies.set(key, beforeT);
+    }
+  }
+
   const seriesList = [];
   let current = null;
 
@@ -1036,20 +1083,7 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo, liv
         score_text: b.result === 'victory' ? '1 : 0' : (b.result === 'defeat' ? '0 : 1' : '0 : 0'),
         elo_change: null,
         trophy_change: b.trophy_change,
-        brawler_trophies: (() => {
-          const lb = (typeof b.brawler_id === 'number' && brawlerMapById.get(b.brawler_id))
-            || (b.brawler_name && brawlerMapByName.get(String(b.brawler_name).toUpperCase()))
-            || null;
-          if (!lb) return null;
-          const curT = typeof lb.trophies === 'number' ? lb.trophies : null;
-          const delta = typeof b.trophy_change === 'number' ? b.trophy_change : null;
-          return {
-            current: curT,
-            highest: typeof lb.highestTrophies === 'number' ? lb.highestTrophies : null,
-            delta,
-            estimatedBefore: (curT !== null && delta !== null) ? (curT - delta) : null,
-          };
-        })(),
+        brawler_trophies: preMatchTrophyByIdx.get(i) || null,
         duration: b.duration || 120,
         is_star_player: Boolean(b.is_star_player),
         brawler_id: b.brawler_id,
@@ -1062,7 +1096,6 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo, liv
     }
 
     const gapMinutes = current ? (ts - current._lastTs) / 60000 : Infinity;
-    // 排位 BO3 最多打满 3 小局（不会有第 4 小局）
     const seriesFinished = current && (current.wins >= 2 || current.losses >= 2 || current.rounds.length >= 3);
     const sameSeries = current && !seriesFinished && gapMinutes <= 22 && current.map === b.map;
 
@@ -1111,7 +1144,6 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo, liv
     else if (b.result === 'defeat') current.losses++;
     else current.draws++;
 
-    // 以最后一小局结束的北京时间日期作为整场 BO3 的归属日，避免跨 0 点把一局 BO3 劈成两半
     current.battle_date_cst = b.battle_date_cst;
     current.battle_hour_cst = b.battle_hour_cst;
 
@@ -1121,7 +1153,6 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo, liv
     } else if (current.losses >= 2) {
       current.outcome = 'defeat';
     } else if (current.rounds.length >= 3) {
-      // 打满 3 小局时（如胜+平+负 = 1:1，或三连平 = 0:0），按净胜局判定；平局则整场 BO3 为 draw
       if (current.wins > current.losses) current.outcome = 'victory';
       else if (current.losses > current.wins) current.outcome = 'defeat';
       else current.outcome = 'draw';
@@ -1144,7 +1175,7 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo, liv
     }
   }
 
-  // 为每场对局附加全局汇总 + 分小局明细战斗数据（KDA / 伤害 / 承伤 / 治疗 / 占比）
+// 为每场对局附加全局汇总 + 分小局明细战斗数据（KDA / 伤害 / 承伤 / 治疗 / 占比）
   for (const s of seriesList) {
     const { battle_stats, my_overall_stats } = buildSeriesBattleStats(s);
     s.battle_stats = battle_stats;
