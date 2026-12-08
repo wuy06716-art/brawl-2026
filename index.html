@@ -1720,6 +1720,99 @@
       font-weight: 800;
     }
 
+    /* ========== v35 PRO LEADERBOARD & FOLLOWED TRACKING MODULE ========== */
+    .pro-search-card {
+      background: #ffffff;
+      border-radius: var(--radius-card);
+      padding: 13px 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid rgba(232, 236, 242, 0.9);
+    }
+    .pro-search-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .pro-list-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 13px;
+      background: #ffffff;
+      border: 1px solid #e6ebf4;
+      margin-bottom: 8px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+    .pro-list-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+      cursor: pointer;
+    }
+    .pro-rank-badge {
+      min-width: 28px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 7px;
+      background: #f1f5f9;
+      color: #475569;
+      font-size: 11px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .pro-rank-badge.top3 {
+      background: linear-gradient(135deg, #fef3c7, #fde68a);
+      color: #92400e;
+      border: 1px solid #f59e0b;
+    }
+    .pro-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      object-fit: cover;
+      background: #eef2ff;
+      flex-shrink: 0;
+    }
+    .pro-btn-follow {
+      border: 1px solid var(--purple);
+      background: var(--purple);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .pro-btn-follow.following {
+      background: #f3f0ff;
+      color: var(--purple);
+      border-color: rgba(107, 92, 231, 0.35);
+    }
+    .pro-viewing-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #ede9fe 0%, #e0e7ff 100%);
+      border: 1px solid #c4b5fd;
+      color: #3730a3;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
   </style>
 </head>
 <body>
@@ -1730,6 +1823,7 @@
         <button id="navDaily" class="nav-pill active" onclick="switchMainModule('daily')">每日战绩</button>
         <button id="navSeason" class="nav-pill" onclick="switchMainModule('season')">赛季总结</button>
         <button id="navWrapped" class="nav-pill" onclick="switchMainModule('wrapped')">年终总结</button>
+        <button id="navPro" class="nav-pill" onclick="switchMainModule('pro')">职业关注</button>
       </div>
       <div id="topRightArea">
         <button class="nav-action" onclick="enterDemoMode()">演示</button>
@@ -1771,6 +1865,7 @@
          TAB 1: 每日战绩
          ============================================================ -->
     <section id="moduleDaily" class="hidden">
+      <div id="proViewingBannerDaily" class="pro-viewing-banner hidden"></div>
       <div class="status-row">
         <span id="syncTimeText" class="sync-time">更新于 --:--:--</span>
         <div class="status-right">
@@ -1874,6 +1969,7 @@
          TAB 2: 排位赛季总结（全面视觉重构 + 排位分数走势图）
          ============================================================ -->
     <section id="moduleSeason" class="hidden">
+      <div id="proViewingBannerSeason" class="pro-viewing-banner hidden"></div>
       <div class="season-banner">
         <div class="season-pill-row">
           <span id="sBannerNum" class="s-badge">官方第 51 赛季</span>
@@ -2000,9 +2096,54 @@
         <!-- 翻页控制栏 -->
         <div class="story-nav-bar">
           <button id="btnStoryPrev" class="story-nav-btn" onclick="stepStory(-1)">‹ 上一页</button>
-          <div id="storyPageIndicator" class="story-page-dots">1 / 7</div>
+          <div id="storyPageIndicator" class="story-page-dots">1 / 11</div>
           <button id="btnStoryNext" class="story-nav-btn primary" onclick="stepStory(1)">下一页 ›</button>
         </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         TAB 4: 职业关注（榜单前 200 搜索昵称/ID + 长期追踪 + 切看同款战绩）
+         ============================================================ -->
+    <section id="modulePro" class="hidden">
+      <div class="pro-search-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="font-size:14px;">榜单前 200 搜索与关注</strong>
+          <select id="proRegionSelect" class="clean-select" style="padding:5px 22px 5px 8px; font-size:11px;" onchange="loadLeaderboard200(true)">
+            <option value="global">全球榜 (Top 200)</option>
+            <option value="CN">中国区 (CN)</option>
+            <option value="KR">韩国区 (KR)</option>
+            <option value="JP">日本区 (JP)</option>
+            <option value="US">美区 (US)</option>
+            <option value="DE">德区 (DE)</option>
+            <option value="BR">巴西区 (BR)</option>
+          </select>
+        </div>
+        <div class="pro-search-row">
+          <input id="proSearchInput" class="input" type="text" placeholder="输入前 200 昵称或 #ID 搜索（如 #2PP）" style="padding:8px 11px; font-size:13px;" oninput="renderLeaderboardFiltered()" />
+          <button type="button" class="refresh-btn" style="padding:8px 12px; font-size:12px;" onclick="loadLeaderboard200(true)">刷新榜</button>
+        </div>
+        <div id="proStatusText" style="font-size:11px; color:var(--text-muted);">设置关注后将自动纳入长期追踪（与自己账号同步记录战绩与快照），取消关注则停止追踪。</div>
+      </div>
+
+      <div id="proAlert" class="alert"></div>
+
+      <div class="w-card" style="margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="font-size:13.5px;">已长期追踪的关注选手</strong>
+          <span id="proFollowedCount" style="font-size:11px; color:var(--purple); font-weight:800;">0 人</span>
+        </div>
+        <div id="proFollowedList">
+          <div style="font-size:12px; color:var(--text-muted); text-align:center; padding:12px 6px;">暂无关注选手，在下方前 200 榜单中点击「关注」即可开始长期追踪</div>
+        </div>
+      </div>
+
+      <div class="w-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="font-size:13.5px;">排行榜前 200</strong>
+          <span id="proResultCount" style="font-size:11px; color:var(--text-muted);">加载中...</span>
+        </div>
+        <div id="proRankList"></div>
       </div>
     </section>
   </main>
@@ -2345,22 +2486,27 @@
       document.getElementById('navDaily').classList.toggle('active', mod === 'daily');
       document.getElementById('navSeason').classList.toggle('active', mod === 'season');
       document.getElementById('navWrapped').classList.toggle('active', mod === 'wrapped');
+      document.getElementById('navPro').classList.toggle('active', mod === 'pro');
 
       const loggedIn = Boolean((sessionToken && sessionTag) || isDemo);
-      document.getElementById('authSection').classList.toggle('hidden', loggedIn || mod === 'wrapped');
+      document.getElementById('authSection').classList.toggle('hidden', loggedIn || mod === 'wrapped' || mod === 'pro');
       document.getElementById('moduleDaily').classList.toggle('hidden', !loggedIn || mod !== 'daily');
       document.getElementById('moduleSeason').classList.toggle('hidden', !loggedIn || mod !== 'season');
       document.getElementById('moduleWrapped').classList.toggle('hidden', mod !== 'wrapped');
+      document.getElementById('modulePro').classList.toggle('hidden', mod !== 'pro');
 
       if (mod === 'season' && dashData) {
         setTimeout(() => renderSeasonEloChart(dashData.currentSeason), 50);
       }
       if (mod === 'wrapped') {
         if (sessionTag && !document.getElementById('wrappedTagInput').value) {
-          document.getElementById('wrappedTagInput').value = sessionTag;
+          document.getElementById('wrappedTagInput').value = viewingTargetTag || sessionTag;
         }
         if (isDemo) renderWrapped(buildDemoWrapped());
-        else if (!wrappedData && sessionTag) loadWrapped();
+        else if (!wrappedData && (viewingTargetTag || sessionTag)) loadWrapped();
+      }
+      if (mod === 'pro') {
+        initProModule();
       }
     }
 
@@ -2464,6 +2610,9 @@
       try {
         const qs = new URLSearchParams({ action: 'dashboard', scope });
         if (dateParam) qs.set('date', dateParam);
+        if (viewingTargetTag && viewingTargetTag !== sessionTag) {
+          qs.set('targetTag', viewingTargetTag);
+        }
         const resp = await fetch(`/api/brawl?${qs.toString()}`, { headers: { Authorization: `Bearer ${sessionToken}` } });
         const data = await resp.json();
         if (resp.status === 401) {
@@ -2482,7 +2631,11 @@
       const btn = document.getElementById('syncNowBtn');
       btn.disabled = true; btn.textContent = '刷新中...';
       try {
-        const resp = await fetch('/api/brawl?action=sync', { headers: { Authorization: `Bearer ${sessionToken}` } });
+        const syncQs = new URLSearchParams({ action: 'sync' });
+        if (viewingTargetTag && viewingTargetTag !== sessionTag) {
+          syncQs.set('targetTag', viewingTargetTag);
+        }
+        const resp = await fetch(`/api/brawl?${syncQs.toString()}`, { headers: { Authorization: `Bearer ${sessionToken}` } });
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.error || '刷新失败');
         toast(data.backfilledStatsCount > 0 ? `已同步 ${data.syncedSeries} 局战绩 · 补全 ${data.backfilledStatsCount} 小局战斗数据` : `已同步 ${data.syncedSeries} 局战绩`);
@@ -3039,8 +3192,23 @@
       return renderLineupHtml(series);
     }
 
+    function updateProViewingBanner(data) {
+      const active = Boolean(data?.isViewingOther && data?.targetTag && data?.targetTag !== sessionTag);
+      const htmlBanner = active
+        ? `<span>正在查看关注选手：<strong>${esc(data.profile?.name || data.targetTag)}</strong> (${esc(data.targetTag)})</span>
+           <button type="button" class="pro-btn-follow following" onclick="backToMyDashboard()">回到我的战绩</button>`
+        : '';
+      for (const id of ['proViewingBannerDaily', 'proViewingBannerSeason']) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        el.innerHTML = htmlBanner;
+        el.classList.toggle('hidden', !active);
+      }
+    }
+
     function renderDashboard(data) {
       dashData = data;
+      updateProViewingBanner(data);
       const p = data.profile, ds = data.daySummary, cs = data.currentSeason;
 
       setAvatarWithFallback(document.getElementById('dashAvatar'), p.iconId);
@@ -5628,6 +5796,251 @@
         topTeammates: [{ name: '饺子就酒', seriesCount: 3, wins: 2, losses: 1, winRate: 66.7 }],
         trophyTrend: [{ date: '2026-12-01', trophies: 31420 }, { date: '2026-12-02', trophies: 31514 }],
       };
+    }
+
+    let viewingTargetTag = '';
+    let leaderboard200Items = [];
+    let followedItems = [];
+
+    function normalizeTagClient(raw) {
+      const c = String(raw || '').trim().replace(/^#/, '').toUpperCase().replace(/O/g, '0').replace(/[^0289PYLQGRJCUV]/g, '');
+      return c.length >= 3 ? `#${c}` : '';
+    }
+
+    function loadLocalFollowsFallback() {
+      try {
+        const raw = localStorage.getItem(`bs_pro_follows_${sessionTag || 'guest'}`);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) { return []; }
+    }
+
+    function saveLocalFollowsFallback(arr) {
+      try {
+        localStorage.setItem(`bs_pro_follows_${sessionTag || 'guest'}`, JSON.stringify(arr || []));
+      } catch (_) {}
+    }
+
+    async function initProModule() {
+      await Promise.all([loadFollowedList(), loadLeaderboard200(false)]);
+    }
+
+    async function loadFollowedList() {
+      if (isDemo || !sessionToken) {
+        followedItems = loadLocalFollowsFallback();
+        renderFollowedList();
+        renderLeaderboardFiltered();
+        return;
+      }
+      try {
+        const resp = await fetch('/api/brawl?action=follows', {
+          headers: { Authorization: `Bearer ${sessionToken}` },
+        });
+        const data = await resp.json();
+        if (resp.ok && Array.isArray(data.items)) {
+          followedItems = data.items;
+          saveLocalFollowsFallback(followedItems);
+        } else {
+          followedItems = loadLocalFollowsFallback();
+        }
+      } catch (_) {
+        followedItems = loadLocalFollowsFallback();
+      }
+      renderFollowedList();
+      renderLeaderboardFiltered();
+    }
+
+    async function loadLeaderboard200(forceRefresh = false) {
+      const region = document.getElementById('proRegionSelect')?.value || 'global';
+      const statusEl = document.getElementById('proStatusText');
+      if (!forceRefresh && leaderboard200Items.length && leaderboard200Items._region === region) {
+        renderLeaderboardFiltered();
+        return;
+      }
+      if (statusEl) statusEl.textContent = '正在拉取排行榜前 200 玩家...';
+      try {
+        const resp = await fetch(`/api/brawl?action=leaderboard_200&region=${encodeURIComponent(region)}`);
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || '获取榜单失败');
+        const list = Array.isArray(data.items) ? data.items : [];
+        list._region = region;
+        leaderboard200Items = list;
+        if (statusEl) {
+          statusEl.textContent = `已加载 ${region.toUpperCase()} 前 ${list.length} 名 · 点击昵称/ID可看同款战绩，点「关注」开启长期追踪。`;
+        }
+        renderLeaderboardFiltered();
+      } catch (e) {
+        if (statusEl) statusEl.textContent = `榜单加载提示：${e.message}`;
+        setAlert('proAlert', e.message);
+      }
+    }
+
+    function isFollowedTag(tag) {
+      const norm = normalizeTagClient(tag);
+      return followedItems.some((x) => normalizeTagClient(x.tag) === norm);
+    }
+
+    function renderFollowedList() {
+      const box = document.getElementById('proFollowedList');
+      const cntEl = document.getElementById('proFollowedCount');
+      if (!box) return;
+      if (cntEl) cntEl.textContent = `${followedItems.length} 人`;
+      if (!followedItems.length) {
+        box.innerHTML = '<div style="font-size:12px; color:var(--text-muted); text-align:center; padding:12px 6px;">暂无关注选手，在下方前 200 榜单中点击「关注」即可开始长期追踪</div>';
+        return;
+      }
+      box.innerHTML = followedItems.map((it) => {
+        const safeTag = esc(it.tag);
+        return `
+          <div class="pro-list-card">
+            <div class="pro-list-left" onclick="openFollowedPlayerDashboard('${safeTag}')">
+              <img class="pro-avatar" src="https://cdn.brawlify.com/profile-icons/regular/${Number(it.iconId) || 28000000}.png" alt="" onerror="this.style.visibility='hidden';" />
+              <div style="min-width:0; flex:1;">
+                <div style="font-size:13px; font-weight:900; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(it.name || it.tag)}</div>
+                <div style="font-size:11px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${safeTag}${it.clubName ? ` · ${esc(it.clubName)}` : ''} · 长期追踪中</div>
+              </div>
+            </div>
+            <button type="button" class="pro-btn-follow following" onclick="toggleFollowPlayer('${safeTag}')">取消追踪</button>
+          </div>`;
+      }).join('');
+    }
+
+    function renderLeaderboardFiltered() {
+      const box = document.getElementById('proRankList');
+      const cntEl = document.getElementById('proResultCount');
+      if (!box) return;
+      const qRaw = (document.getElementById('proSearchInput')?.value || '').trim().toLowerCase();
+      const qTagClean = qRaw.replace(/^#/, '');
+
+      const filtered = (leaderboard200Items || []).filter((p) => {
+        if (!qRaw) return true;
+        const nameMatch = String(p.name || '').toLowerCase().includes(qRaw);
+        const tagStr = String(p.tag || '').toLowerCase();
+        const tagMatch = tagStr.includes(qRaw) || (qTagClean && tagStr.replace(/^#/, '').includes(qTagClean));
+        return nameMatch || tagMatch;
+      });
+
+      if (cntEl) cntEl.textContent = `显示 ${filtered.length} / ${leaderboard200Items.length} 名`;
+
+      if (!filtered.length) {
+        box.innerHTML = '<div style="font-size:12px; color:var(--text-muted); text-align:center; padding:16px 8px;">前 200 榜单中未匹配到该昵称或 ID</div>';
+        return;
+      }
+
+      box.innerHTML = filtered.slice(0, 100).map((p) => {
+        const followed = isFollowedTag(p.tag);
+        const top3Cls = p.rank <= 3 ? 'top3' : '';
+        const payload = encodeURIComponent(JSON.stringify({
+          tag: p.tag,
+          name: p.name,
+          iconId: p.iconId,
+          clubName: p.clubName || '',
+        }));
+        return `
+          <div class="pro-list-card">
+            <div class="pro-list-left" onclick="openFollowedPlayerDashboard('${esc(p.tag)}')">
+              <span class="pro-rank-badge ${top3Cls}">#${p.rank}</span>
+              <img class="pro-avatar" src="https://cdn.brawlify.com/profile-icons/regular/${Number(p.iconId) || 28000000}.png" alt="" onerror="this.style.visibility='hidden';" />
+              <div style="min-width:0; flex:1;">
+                <div style="font-size:13px; font-weight:900; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(p.name)}</div>
+                <div style="font-size:11px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(p.tag)} · ${fmtNum(p.trophies)} 杯${p.clubName ? ` · ${esc(p.clubName)}` : ''}</div>
+              </div>
+            </div>
+            <button type="button" class="pro-btn-follow ${followed ? 'following' : ''}" data-info="${payload}" onclick="toggleFollowFromBtn(this)">
+              ${followed ? '已关注' : '关注'}
+            </button>
+          </div>`;
+      }).join('');
+    }
+
+    function toggleFollowFromBtn(btn) {
+      try {
+        const info = JSON.parse(decodeURIComponent(btn.getAttribute('data-info') || '%7B%7D'));
+        toggleFollowPlayer(info.tag, info);
+      } catch (_) {}
+    }
+
+    async function toggleFollowPlayer(rawTag, extraInfo = null) {
+      setAlert('proAlert', '');
+      const tTag = normalizeTagClient(rawTag);
+      if (!tTag) return;
+      const already = isFollowedTag(tTag);
+
+      if (isDemo || !sessionToken) {
+        if (already) {
+          followedItems = followedItems.filter((x) => normalizeTagClient(x.tag) !== tTag);
+          toast(`已取消追踪 ${tTag}`);
+        } else {
+          const fromRank = leaderboard200Items.find((x) => normalizeTagClient(x.tag) === tTag);
+          followedItems = [{
+            tag: tTag,
+            name: extraInfo?.name || fromRank?.name || tTag,
+            iconId: extraInfo?.iconId || fromRank?.iconId || 28000000,
+            clubName: extraInfo?.clubName || fromRank?.clubName || '',
+          }, ...followedItems];
+          toast(`已关注并开始追踪 ${tTag}`);
+        }
+        saveLocalFollowsFallback(followedItems);
+        renderFollowedList();
+        renderLeaderboardFiltered();
+        return;
+      }
+
+      try {
+        if (already) {
+          const resp = await fetch('/api/brawl?action=unfollow', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
+            body: JSON.stringify({ tag: tTag }),
+          });
+          const data = await resp.json();
+          if (!resp.ok) throw new Error(data.error || '取消追踪失败');
+          followedItems = Array.isArray(data.items) ? data.items : followedItems.filter((x) => normalizeTagClient(x.tag) !== tTag);
+          if (viewingTargetTag === tTag) viewingTargetTag = '';
+          toast(`已取消追踪 ${tTag}`);
+        } else {
+          const fromRank = leaderboard200Items.find((x) => normalizeTagClient(x.tag) === tTag);
+          const body = {
+            tag: tTag,
+            name: extraInfo?.name || fromRank?.name || tTag,
+            iconId: extraInfo?.iconId || fromRank?.iconId || 28000000,
+            clubName: extraInfo?.clubName || fromRank?.clubName || '',
+          };
+          const resp = await fetch('/api/brawl?action=follow', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
+            body: JSON.stringify(body),
+          });
+          const data = await resp.json();
+          if (!resp.ok) throw new Error(data.error || '关注失败');
+          followedItems = Array.isArray(data.items) ? data.items : [body, ...followedItems];
+          toast(`已关注 ${body.name}，已加入长期追踪`);
+        }
+        saveLocalFollowsFallback(followedItems);
+        renderFollowedList();
+        renderLeaderboardFiltered();
+      } catch (e) {
+        setAlert('proAlert', e.message);
+        toast(e.message);
+      }
+    }
+
+    async function openFollowedPlayerDashboard(rawTag) {
+      const tTag = normalizeTagClient(rawTag);
+      if (!tTag) return;
+      if (isDemo || !sessionToken) {
+        toast('演示模式下请先登录账号查看实时选手战绩');
+        return;
+      }
+      viewingTargetTag = tTag === normalizeTagClient(sessionTag) ? '' : tTag;
+      switchMainModule('daily');
+      await loadDashboard();
+    }
+
+    async function backToMyDashboard() {
+      viewingTargetTag = '';
+      switchMainModule('daily');
+      await loadDashboard();
     }
 
     if ('serviceWorker' in navigator) {
