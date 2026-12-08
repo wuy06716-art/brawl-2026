@@ -2153,17 +2153,26 @@
     <section id="modulePro" class="hidden">
       <div class="pro-search-card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <strong style="font-size:14px;">搜索玩家标签添加关注</strong>
-          <span style="font-size:11px; color:var(--text-muted);">输入 #TAG</span>
+          <strong style="font-size:14px;">搜索玩家标签</strong>
+          <span style="font-size:11px; color:var(--text-muted);">输入 #TAG 查询账号</span>
         </div>
-        <form class="pro-search-row" onsubmit="event.preventDefault(); submitAddFollowByTag();">
+        <form class="pro-search-row" onsubmit="event.preventDefault(); searchPlayerByTag();">
           <input id="proTagInput" class="input" type="text" placeholder="输入玩家标签（如 #2PP）" style="padding:8px 11px; font-size:13px;" />
-          <button id="proAddBtn" type="submit" class="refresh-btn" style="padding:8px 14px; font-size:12px;">+ 添加关注</button>
+          <button id="proSearchBtn" type="submit" class="refresh-btn" style="padding:8px 14px; font-size:12px;">搜索</button>
         </form>
-        <div style="font-size:11px; color:var(--text-muted);">添加关注后将与你的账号一样纳入云端长期追踪，点击选手卡片可查看其每日战绩与赛季数据，取消关注即停止追踪。</div>
+        <div style="font-size:11px; color:var(--text-muted);">输入标签点击搜索后，下方将展示对应玩家账号，点击「+ 关注」即可纳入云端长期追踪。</div>
       </div>
 
       <div id="proAlert" class="alert"></div>
+
+      <!-- 搜索结果预览卡片 -->
+      <div id="proSearchResultBox" class="w-card hidden" style="margin-bottom:12px; border:1px solid rgba(107, 92, 231, 0.28); background:linear-gradient(180deg, #faf9ff 0%, #ffffff 100%);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="font-size:13px; color:var(--purple);">搜索结果</strong>
+          <button type="button" class="nav-action" style="padding:2px 8px; font-size:11px;" onclick="clearProSearchResult()">收起</button>
+        </div>
+        <div id="proSearchResultCard"></div>
+      </div>
 
       <div class="w-card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -2171,7 +2180,7 @@
           <span id="proFollowedCount" style="font-size:11px; color:var(--purple); font-weight:800;">0 人</span>
         </div>
         <div id="proFollowedList">
-          <div style="font-size:12px; color:var(--text-muted); text-align:center; padding:16px 8px;">暂无关注选手，在上方输入玩家 #TAG 即可添加关注</div>
+          <div style="font-size:12px; color:var(--text-muted); text-align:center; padding:16px 8px;">暂无关注选手，在上方输入玩家 #TAG 搜索后点击「+ 关注」即可</div>
         </div>
       </div>
     </section>
@@ -5829,6 +5838,7 @@
 
     let viewingTargetTag = '';
     let followedItems = [];
+    let searchedProPlayer = null;
 
     function normalizeTagClient(raw) {
       const c = String(raw || '').trim().replace(/^#/, '').toUpperCase().replace(/O/g, '0').replace(/[^0289PYLQGRJCUV]/g, '');
@@ -5851,6 +5861,7 @@
 
     async function initProModule() {
       await loadFollowedList();
+      if (searchedProPlayer) renderProSearchResult(searchedProPlayer);
     }
 
     async function loadFollowedList() {
@@ -5874,11 +5885,124 @@
         followedItems = loadLocalFollowsFallback();
       }
       renderFollowedList();
+      if (searchedProPlayer) renderProSearchResult(searchedProPlayer);
     }
 
     function isFollowedTag(tag) {
       const norm = normalizeTagClient(tag);
       return followedItems.some((x) => normalizeTagClient(x.tag) === norm);
+    }
+
+    function clearProSearchResult() {
+      searchedProPlayer = null;
+      const box = document.getElementById('proSearchResultBox');
+      if (box) box.classList.add('hidden');
+    }
+
+    function renderProSearchResult(p) {
+      const box = document.getElementById('proSearchResultBox');
+      const card = document.getElementById('proSearchResultCard');
+      if (!box || !card || !p) return;
+      box.classList.remove('hidden');
+
+      const safeTag = esc(p.tag);
+      const followed = isFollowedTag(p.tag);
+      const rankLabel = p.rankedName ? trRank(p.rankedName, p.rankedRank) : '';
+      const eloStr = typeof p.rankedElo === 'number' ? `${rankLabel ? rankLabel + ' · ' : ''}${fmtNum(p.rankedElo)}分` : '';
+      const subParts = [safeTag, eloStr, `${fmtNum(p.trophies || 0)}杯`, p.clubName ? esc(p.clubName) : ''].filter(Boolean);
+
+      card.innerHTML = `
+        <div class="pro-list-card" style="margin-bottom:0; border-color:#ddd6fe;">
+          <div class="pro-list-left" onclick="openFollowedPlayerDashboard('${safeTag}')">
+            <img class="pro-avatar" src="https://cdn.brawlify.com/profile-icons/regular/${Number(p.iconId) || 28000000}.png" alt="" onerror="this.style.visibility='hidden';" />
+            <div style="min-width:0; flex:1;">
+              <div style="font-size:14px; font-weight:900; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(p.name || p.tag)}</div>
+              <div style="font-size:11px; color:var(--text-sec); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${subParts.join(' · ')}</div>
+            </div>
+          </div>
+          ${followed
+            ? `<button type="button" class="pro-btn-follow following" disabled style="opacity:0.85;">已关注</button>`
+            : `<button id="proConfirmFollowBtn" type="button" class="pro-btn-follow" onclick="confirmFollowSearchedPlayer()">+ 关注</button>`}
+        </div>`;
+    }
+
+    async function searchPlayerByTag() {
+      setAlert('proAlert', '');
+      const input = document.getElementById('proTagInput');
+      const btn = document.getElementById('proSearchBtn');
+      const tTag = normalizeTagClient(input?.value || '');
+      if (!tTag) {
+        setAlert('proAlert', '请输入有效的玩家标签（如 #2PP）。');
+        return;
+      }
+
+      const oldText = btn ? btn.textContent : '搜索';
+      if (btn) { btn.disabled = true; btn.textContent = '搜索中...'; }
+      try {
+        const resp = await fetch(`/api/brawl?action=search_player&tag=${encodeURIComponent(tTag)}`);
+        const data = await resp.json();
+        if (!resp.ok) {
+          clearProSearchResult();
+          throw new Error(data.error || '未找到该玩家');
+        }
+        searchedProPlayer = data.player;
+        renderProSearchResult(searchedProPlayer);
+      } catch (e) {
+        setAlert('proAlert', e.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = oldText; }
+      }
+    }
+
+    async function confirmFollowSearchedPlayer() {
+      if (!searchedProPlayer?.tag) return;
+      setAlert('proAlert', '');
+      const tTag = normalizeTagClient(searchedProPlayer.tag);
+      if (!tTag) return;
+
+      if (isFollowedTag(tTag)) {
+        toast(`${tTag} 已在关注列表中`);
+        renderProSearchResult(searchedProPlayer);
+        return;
+      }
+
+      if (isDemo || !sessionToken) {
+        followedItems = [{
+          tag: tTag,
+          name: searchedProPlayer.name || tTag,
+          iconId: searchedProPlayer.iconId || 28000000,
+          clubName: searchedProPlayer.clubName || '',
+          trophies: searchedProPlayer.trophies ?? null,
+          rankedElo: searchedProPlayer.rankedElo ?? null,
+        }, ...followedItems];
+        saveLocalFollowsFallback(followedItems);
+        renderFollowedList();
+        renderProSearchResult(searchedProPlayer);
+        toast(`已关注 ${searchedProPlayer.name || tTag}`);
+        return;
+      }
+
+      const btn = document.getElementById('proConfirmFollowBtn');
+      if (btn) { btn.disabled = true; btn.textContent = '关注中...'; }
+      try {
+        const resp = await fetch('/api/brawl?action=follow', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
+          body: JSON.stringify({ tag: tTag }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || '添加关注失败');
+        followedItems = Array.isArray(data.items)
+          ? data.items
+          : [{ ...searchedProPlayer, tag: tTag }, ...followedItems];
+        saveLocalFollowsFallback(followedItems);
+        renderFollowedList();
+        renderProSearchResult(searchedProPlayer);
+        toast(`已关注 ${data.item?.name || searchedProPlayer.name || tTag}，已纳入长期追踪`);
+      } catch (e) {
+        setAlert('proAlert', e.message);
+        if (btn) { btn.disabled = false; btn.textContent = '+ 关注'; }
+      }
     }
 
     function renderFollowedList() {
@@ -5887,7 +6011,7 @@
       if (!box) return;
       if (cntEl) cntEl.textContent = `${followedItems.length} 人`;
       if (!followedItems.length) {
-        box.innerHTML = '<div style="font-size:12px; color:var(--text-muted); text-align:center; padding:16px 8px;">暂无关注选手，在上方输入玩家 #TAG 即可添加关注</div>';
+        box.innerHTML = '<div style="font-size:12px; color:var(--text-muted); text-align:center; padding:16px 8px;">暂无关注选手，在上方输入玩家 #TAG 搜索后点击「+ 关注」即可</div>';
         return;
       }
       box.innerHTML = followedItems.map((it) => {
@@ -5908,47 +6032,6 @@
       }).join('');
     }
 
-    async function submitAddFollowByTag() {
-      setAlert('proAlert', '');
-      const input = document.getElementById('proTagInput');
-      const btn = document.getElementById('proAddBtn');
-      const tTag = normalizeTagClient(input?.value || '');
-      if (!tTag) {
-        setAlert('proAlert', '请输入有效的玩家标签（如 #2PP）。');
-        return;
-      }
-      if (isFollowedTag(tTag)) {
-        toast(`${tTag} 已在关注列表中`);
-        if (input) input.value = '';
-        return;
-      }
-      if (isDemo || !sessionToken) {
-        toast('请先登录个人账号后再添加长期追踪关注');
-        return;
-      }
-
-      const oldText = btn ? btn.textContent : '+ 添加关注';
-      if (btn) { btn.disabled = true; btn.textContent = '添加中...'; }
-      try {
-        const resp = await fetch('/api/brawl?action=follow', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
-          body: JSON.stringify({ tag: tTag }),
-        });
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data.error || '添加关注失败');
-        followedItems = Array.isArray(data.items) ? data.items : [{ tag: tTag, name: tTag }, ...followedItems];
-        saveLocalFollowsFallback(followedItems);
-        renderFollowedList();
-        if (input) input.value = '';
-        toast(`已添加关注 ${data.item?.name || tTag}，已纳入长期追踪`);
-      } catch (e) {
-        setAlert('proAlert', e.message);
-      } finally {
-        if (btn) { btn.disabled = false; btn.textContent = oldText; }
-      }
-    }
-
     async function unfollowPlayer(rawTag) {
       setAlert('proAlert', '');
       const tTag = normalizeTagClient(rawTag);
@@ -5958,6 +6041,7 @@
         followedItems = followedItems.filter((x) => normalizeTagClient(x.tag) !== tTag);
         saveLocalFollowsFallback(followedItems);
         renderFollowedList();
+        if (searchedProPlayer) renderProSearchResult(searchedProPlayer);
         toast(`已取消关注 ${tTag}`);
         return;
       }
@@ -5974,6 +6058,7 @@
         if (viewingTargetTag === tTag) viewingTargetTag = '';
         saveLocalFollowsFallback(followedItems);
         renderFollowedList();
+        if (searchedProPlayer) renderProSearchResult(searchedProPlayer);
         toast(`已取消关注 ${tTag}，已停止追踪`);
       } catch (e) {
         setAlert('proAlert', e.message);
