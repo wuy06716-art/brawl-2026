@@ -2141,7 +2141,7 @@
         <!-- 翻页控制栏 -->
         <div class="story-nav-bar">
           <button id="btnStoryPrev" class="story-nav-btn" onclick="stepStory(-1)">‹ 上一页</button>
-          <div id="storyPageIndicator" class="story-page-dots">1 / 11</div>
+          <div id="storyPageIndicator" class="story-page-dots">1 / 10</div>
           <button id="btnStoryNext" class="story-nav-btn primary" onclick="stepStory(1)">下一页 ›</button>
         </div>
       </div>
@@ -2778,7 +2778,14 @@
         `;
       };
 
+      const btInfo = (!series.is_ranked && series.brawler_trophies && typeof series.brawler_trophies.current === 'number')
+        ? `<div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--text-sec); margin-bottom:8px; padding:6px 10px; background:#f8fafc; border-radius:8px; border:1px solid #e2e8f0;">
+             <span>${esc(trB(myName))} 当前奖杯：<strong>${fmtNum(series.brawler_trophies.current)}</strong> 杯${typeof series.brawler_trophies.estimatedBefore === 'number' ? `（本局前约 ${fmtNum(series.brawler_trophies.estimatedBefore)} 杯）` : ''}</span>
+             ${typeof series.brawler_trophies.delta === 'number' ? `<strong style="color:${series.brawler_trophies.delta >= 0 ? 'var(--win-num)' : 'var(--loss-num)'};">${series.brawler_trophies.delta >= 0 ? '+' : ''}${series.brawler_trophies.delta} 杯</strong>` : ''}
+           </div>`
+        : '';
       return `
+        ${btInfo}
         <div class="lineup-panel">
           <div class="lineup-vs-grid">
             <div class="lineup-side">
@@ -3329,8 +3336,18 @@
           const cls = isWin ? 'win' : (isLoss ? 'loss' : 'draw');
           const bId = s.brawler_id || s.rounds?.[0]?.brawler_id || 16000000;
           const mates = Array.isArray(s.teammates) && s.teammates.length ? s.teammates.map((m) => esc(m.name)).join(' · ') : '单排对局';
+          const trophyDeltaVal = (!s.is_ranked && typeof s.trophy_change === 'number')
+            ? s.trophy_change
+            : ((!s.is_ranked && typeof s.rounds?.[0]?.trophy_change === 'number') ? s.rounds[0].trophy_change : null);
+          const bt = s.brawler_trophies || null;
+          const bTrophySub = (!s.is_ranked && bt && typeof bt.current === 'number')
+            ? ` · ${esc(trB(s.brawler_name))} ${fmtNum(bt.current)}杯`
+            : '';
           const eloHtml = typeof s.elo_change === 'number'
-            ? `<span class="m-elo ${s.elo_change >= 0 ? 'pos' : 'neg'}">${s.elo_change >= 0 ? '+' : ''}${s.elo_change}</span>` : '';
+            ? `<span class="m-elo ${s.elo_change >= 0 ? 'pos' : 'neg'}">${s.elo_change >= 0 ? '+' : ''}${s.elo_change}</span>`
+            : (typeof trophyDeltaVal === 'number'
+              ? `<span class="m-elo ${trophyDeltaVal >= 0 ? 'pos' : 'neg'}">${trophyDeltaVal >= 0 ? '+' : ''}${trophyDeltaVal}杯</span>`
+              : '');
           const lastTime = s.end_time || s.battle_time;
           const scoreParts = String(s.score_text || `${s.wins} : ${s.losses}`).split(':');
           const sw = (scoreParts[0] || s.wins || 0).toString().trim();
@@ -3356,7 +3373,7 @@
                       ${s.is_star_player ? '<span class="m-tag mvp">MVP</span>' : ''}
                     </div>
                     <div class="match-row2">${mates}</div>
-                    <div class="match-row3">${formatCstFull(s.battle_time)} | ${formatDur(s.duration)}</div>
+                    <div class="match-row3">${formatCstFull(s.battle_time)} | ${formatDur(s.duration)}${bTrophySub}</div>
                   </div>
                 </div>
                 <div class="match-right">
@@ -4744,7 +4761,7 @@
     ];
 
     let storyIndex = 0;
-    let storyTotal = 11;
+    let storyTotal = 10;
     let storyTouchStartX = 0;
     let storyTouchStartY = 0;
     let storySwipeBound = false;
@@ -4890,7 +4907,7 @@
       document.getElementById('wrappedBody').classList.remove('hidden');
       const p = data.player, m = data.metrics, a = data.accountStats || {};
 
-      document.getElementById('wrappedTrackHint').textContent = `${p.name} · ${data.year} 年度翻页画册（共 11 页）`;
+      document.getElementById('wrappedTrackHint').textContent = `${p.name} · ${data.year} 年度翻页画册（共 10 页）`;
 
       const fromPlayed = (data.topPlayedBrawlers || []).length >= 2;
       const favBrawlers = fromPlayed ? data.topPlayedBrawlers : (data.topTrophyBrawlers || []);
@@ -4979,56 +4996,12 @@
               </div>
 
               <div style="font-size:12.5px; color:rgba(255,255,255,0.82); line-height:1.6;">
-                11 张年度专属记忆卡已生成，<br/>记录你这一年的高光、破防与本命瞬间。
+                10 张年度专属记忆卡已生成，<br/>记录你这一年的高光、破防与本命瞬间。
               </div>
             </div>
             <div class="story-footnote">
               <span>${data.year} 年度个人战报</span>
               <span style="color:#f6c453; font-weight:700;">左滑或点下一页翻看 →</span>
-            </div>
-          </div>
-        </div>
-      `;
-
-      // P2: 乱斗时光与总览
-      const slide2 = `
-        <div class="story-slide" id="storySlide-1">
-          ${buildStoryBackdrop(1)}
-          <div class="story-content">
-            <div class="story-season-chip">⚡ ${SEASON_POSTER_THEMES[1].label}</div>
-            <div class="story-h1">你的 ${data.year} 乱斗时光</div>
-            <div class="story-desc">每一次匹配按下准备，都是高光的前奏</div>
-
-            <div class="s-glass" style="text-align:center; padding:16px 14px; margin-bottom:10px;">
-              <div style="font-size:11px; color:rgba(255,255,255,0.7); margin-bottom:4px;">${data.year} 年度${m.isEstimatedYear ? '估算' : '累计'}游玩时长</div>
-              <div><span class="story-hero-big s-mint">${m.isEstimatedYear ? '~' : ''}${hoursVal}</span><span class="story-hero-unit">小时</span></div>
-              <div style="font-size:11px; color:rgba(255,255,255,0.65); margin-top:5px;">
-                相当于连续打了约 <strong>${Math.max(1, Math.round(hoursVal * 24))}</strong> 局标准 3v3 对决
-              </div>
-            </div>
-
-            <div class="s-glass-grid-2" style="margin-bottom:10px;">
-              <div class="s-glass">
-                <div class="s-stat-num s-gold">${fmtNum(matchVal)} <span style="font-size:12px;">场</span></div>
-                <div class="s-stat-lbl">年度征战场次</div>
-              </div>
-              <div class="s-glass">
-                <div class="s-stat-num s-sky">${gainStr} <span style="font-size:12px;">杯</span></div>
-                <div class="s-stat-lbl">年度奖杯增长</div>
-              </div>
-              <div class="s-glass">
-                <div class="s-stat-num">${fmtNum(a.v3Wins || 0)}</div>
-                <div class="s-stat-lbl">3v3 累计胜场</div>
-              </div>
-              <div class="s-glass">
-                <div class="s-stat-num">${fmtNum((a.soloWins || 0) + (a.duoWins || 0))}</div>
-                <div class="s-stat-lbl">单 / 双排胜场</div>
-              </div>
-            </div>
-
-            <div class="story-footnote">
-              <span>${estSmallNote}</span>
-              <span>2 / 11</span>
             </div>
           </div>
         </div>
@@ -5054,7 +5027,7 @@
 
       const slide3 = `
         <div class="story-slide" id="storySlide-2">
-          ${buildStoryBackdrop(2)}
+          ${buildStoryBackdrop(1)}
           <div class="story-content">
             <div class="story-season-chip">⚔️ ${SEASON_POSTER_THEMES[2].label}</div>
             <div class="story-h1">排位征途与巅峰荣耀</div>
@@ -5089,7 +5062,7 @@
 
             <div class="story-footnote">
               <span>官方排位日历 · 每月第三个周四换季</span>
-              <span>3 / 11</span>
+              <span>2 / 10</span>
             </div>
           </div>
         </div>
@@ -5098,7 +5071,7 @@
       // P4: 硬核账号资产 & 连胜之王
       const slide4 = `
         <div class="story-slide" id="storySlide-3">
-          ${buildStoryBackdrop(3, streakB?.id)}
+          ${buildStoryBackdrop(2, streakB?.id)}
           <div class="story-content">
             <div class="story-season-chip">🏛️ ${SEASON_POSTER_THEMES[3].label}</div>
             <div class="story-h1">硬核账号资产 &amp; 连胜之王</div>
@@ -5151,7 +5124,7 @@
 
             <div class="story-footnote">
               <span>全量账号资产实时解析</span>
-              <span>4 / 11</span>
+              <span>3 / 10</span>
             </div>
           </div>
         </div>
@@ -5172,7 +5145,7 @@
 
       const slide5 = `
         <div class="story-slide" id="storySlide-4">
-          ${buildStoryBackdrop(4, top1B?.id, top2B?.id)}
+          ${buildStoryBackdrop(3, top1B?.id, top2B?.id)}
           <div class="story-content">
             <div class="story-season-chip">👑 ${SEASON_POSTER_THEMES[4].label}</div>
             <div class="story-h1">你的本命英雄殿堂</div>
@@ -5199,7 +5172,7 @@
 
             <div class="story-footnote">
               <span>${fromPlayed ? '按全年出战场次排序' : '按英雄历史最高奖杯排序'}</span>
-              <span>5 / 11</span>
+              <span>4 / 10</span>
             </div>
           </div>
         </div>
@@ -5220,7 +5193,7 @@
 
       const slide6 = `
         <div class="story-slide" id="storySlide-5">
-          ${buildStoryBackdrop(5, top1B?.id)}
+          ${buildStoryBackdrop(4, top1B?.id)}
           <div class="story-content">
             <div class="story-season-chip">🗺️ ${SEASON_POSTER_THEMES[5].label}</div>
             <div class="story-h1">模式人格 &amp; 战场舒适区</div>
@@ -5252,7 +5225,7 @@
 
             <div class="story-footnote">
               <span>基于年度对战地图与模式分布</span>
-              <span>6 / 11</span>
+              <span>5 / 10</span>
             </div>
           </div>
         </div>
@@ -5261,7 +5234,7 @@
       // P7: 新增！高光日 vs 破防日
       const slide7 = `
         <div class="story-slide" id="storySlide-6">
-          ${buildStoryBackdrop(6, streakB?.id)}
+          ${buildStoryBackdrop(5, streakB?.id)}
           <div class="story-content">
             <div class="story-season-chip">🎢 ${SEASON_POSTER_THEMES[6].label}</div>
             <div class="story-h1">高光巅峰日 vs 上头破防日</div>
@@ -5310,7 +5283,7 @@
 
             <div class="story-footnote">
               <span>赢了继续冲，输了就当攒人品</span>
-              <span>7 / 11</span>
+              <span>6 / 10</span>
             </div>
           </div>
         </div>
@@ -5331,7 +5304,7 @@
 
       const slide8 = `
         <div class="story-slide" id="storySlide-7">
-          ${buildStoryBackdrop(7, top1B?.id, top2B?.id)}
+          ${buildStoryBackdrop(6, top1B?.id, top2B?.id)}
           <div class="story-content">
             <div class="story-season-chip">⚖️ ${SEASON_POSTER_THEMES[7].label}</div>
             <div class="story-h1">单排独狼 vs 组队开黑</div>
@@ -5371,7 +5344,7 @@
 
             <div class="story-footnote">
               <span>统计范围：已记录的 3v3 排位与杯赛对局</span>
-              <span>8 / 11</span>
+              <span>7 / 10</span>
             </div>
           </div>
         </div>
@@ -5392,7 +5365,7 @@
 
       const slide9 = `
         <div class="story-slide" id="storySlide-8">
-          ${buildStoryBackdrop(8)}
+          ${buildStoryBackdrop(7)}
           <div class="story-content">
             <div class="story-season-chip">🎬 ${SEASON_POSTER_THEMES[8].label}</div>
             <div class="story-h1">荒野作息 &amp; 最佳拍档</div>
@@ -5422,7 +5395,7 @@
 
             <div class="story-footnote">
               <span>北京时间 00:00 – 24:00 活跃分布</span>
-              <span>9 / 11</span>
+              <span>8 / 10</span>
             </div>
           </div>
         </div>
@@ -5436,7 +5409,7 @@
 
       const slide10 = `
         <div class="story-slide" id="storySlide-9">
-          ${buildStoryBackdrop(9, top1B?.id, streakB?.id)}
+          ${buildStoryBackdrop(8, top1B?.id, streakB?.id)}
           <div class="story-content">
             <div class="story-season-chip">🏅 ${SEASON_POSTER_THEMES[9].label}</div>
             <div class="story-h1">年度专属词条 &amp; 明年 Flag</div>
@@ -5467,7 +5440,7 @@
 
             <div class="story-footnote">
               <span>点击顶部「保存海报」可导出当前卡片</span>
-              <span>10 / 11</span>
+              <span>9 / 10</span>
             </div>
           </div>
         </div>
@@ -5476,7 +5449,7 @@
       // P11: 终章纪念海报卡
       const slide11 = `
         <div class="story-slide" id="storySlide-10">
-          ${buildStoryBackdrop(10, top1B?.id, streakB?.id)}
+          ${buildStoryBackdrop(9, top1B?.id, streakB?.id)}
           <div class="story-content">
             <div class="story-season-chip">🎁 ${SEASON_POSTER_THEMES[10].label}</div>
 
