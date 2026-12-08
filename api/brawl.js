@@ -1063,6 +1063,28 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo, liv
   let currentRanked = null;
   let currentFriendly = null;
 
+  const normBrawlerKey = (name, id) => {
+    const n = String(name || '').trim().toUpperCase();
+    if (n) return n;
+    if (typeof id === 'number' && id > 0) return `ID:${id}`;
+    return '';
+  };
+
+  // 计算单小局的 6 人阵容指纹（BP/选人锁定后，同一场 BO3 的所有小局 6 个英雄完全一致）
+  const getDraftSignature = (b, cleanMates) => {
+    const myB = normBrawlerKey(b.brawler_name, b.brawler_id);
+    const allyList = [
+      myB,
+      ...(Array.isArray(cleanMates) ? cleanMates.map((m) => normBrawlerKey(m?.brawler, m?.brawler_id)) : []),
+    ].filter(Boolean).sort();
+    const enemyList = (Array.isArray(b.opponents) ? b.opponents : [])
+      .map((o) => normBrawlerKey(o?.brawler, o?.brawler_id))
+      .filter(Boolean)
+      .sort();
+    // 若缺少对手列表（极早期老数据），至少按己方阵容 + 己方英雄比对
+    return `${myB}|A:${allyList.join(',')}|E:${enemyList.join(',')}`;
+  };
+
   const classifyNonRanked = (b) => {
     const bTypeRaw = String(b.battle_type || '').toLowerCase();
     const meInTeam = Array.isArray(b.teammates) ? b.teammates.find((t) => t && t.is_me) : null;
@@ -1084,16 +1106,29 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo, liv
     const b = sortedAsc[i];
     const ts = new Date(b.battle_time).getTime();
     const { cleanMates } = splitRoundTeamEntries(b);
+    const draftSig = getDraftSignature(b, cleanMates);
 
     if (!b.is_ranked) {
       currentRanked = null;
       const matchCategory = classifyNonRanked(b);
 
-      // 友谊赛支持三局两胜（BO3 训练赛）自动合并：同地图、间隔 <= 22 分钟且尚未分出 2 胜/2 负
+      // 友谊赛支持三局两胜（BO3 训练赛）自动合并：
+      // 必须同时满足：同地图 + 同 6 人英雄阵容指纹（BP 锁定）+ 间隔 <= 22 分钟 + 尚未分出 2 胜/2 负
       if (matchCategory === 'friendly') {
         const gapMinutes = currentFriendly ? (ts - currentFriendly._lastTs) / 60000 : Infinity;
-        const seriesFinished = currentFriendly && (currentFriendly.wins >= 2 || currentFriendly.losses >= 2 || currentFriendly.rounds.length >= 3);
-        const sameFriendlySeries = currentFriendly && !seriesFinished && gapMinutes <= 22 && currentFriendly.map === b.map;
+        const seriesFinished = currentFriendly && (
+          currentFriendly.wins >= 2 ||
+          currentFriendly.losses >= 2 ||
+          (currentFriendly.draws === 0 && currentFriendly.rounds.length >= 3) ||
+          currentFriendly.rounds.length >= 5
+        );
+        const sameFriendlySeries = Boolean(
+          currentFriendly &&
+          !seriesFinished &&
+          gapMinutes <= 22 &&
+          currentFriendly.map === b.map &&
+          currentFriendly._draftSig === draftSig
+        );
 
         if (!sameFriendlySeries) {
           currentFriendly = {
@@ -1125,6 +1160,7 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo, liv
             opponents: b.opponents || [],
             rounds: [],
             _lastTs: ts,
+            _draftSig: draftSig,
           };
           seriesList.push(currentFriendly);
         }
@@ -1201,8 +1237,19 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo, liv
 
     currentFriendly = null;
     const gapMinutes = currentRanked ? (ts - currentRanked._lastTs) / 60000 : Infinity;
-    const seriesFinished = currentRanked && (currentRanked.wins >= 2 || currentRanked.losses >= 2 || currentRanked.rounds.length >= 3);
-    const sameSeries = currentRanked && !seriesFinished && gapMinutes <= 22 && currentRanked.map === b.map;
+    const seriesFinished = currentRanked && (
+      currentRanked.wins >= 2 ||
+      currentRanked.losses >= 2 ||
+      (currentRanked.draws === 0 && currentRanked.rounds.length >= 3) ||
+      currentRanked.rounds.length >= 5
+    );
+    const sameSeries = Boolean(
+      currentRanked &&
+      !seriesFinished &&
+      gapMinutes <= 22 &&
+      currentRanked.map === b.map &&
+      currentRanked._draftSig === draftSig
+    );
 
     if (!sameSeries) {
       currentRanked = {
@@ -1231,6 +1278,7 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo, liv
         opponents: b.opponents || [],
         rounds: [],
         _lastTs: ts,
+        _draftSig: draftSig,
       };
       seriesList.push(currentRanked);
     }
@@ -1258,7 +1306,7 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo, liv
       currentRanked.outcome = 'victory';
     } else if (currentRanked.losses >= 2) {
       currentRanked.outcome = 'defeat';
-    } else if (currentRanked.rounds.length >= 3) {
+    } else if (currentRanked.rounds.length >= 3 && currentRanked.draws === 0) {
       if (currentRanked.wins > currentRanked.losses) currentRanked.outcome = 'victory';
       else if (currentRanked.losses > currentRanked.wins) currentRanked.outcome = 'defeat';
       else currentRanked.outcome = 'draw';
@@ -1977,10 +2025,10 @@ async function handleDashboard(req, res) {
     sbRequest(`tracked_players?player_tag=eq.${encodeURIComponent(tag)}&limit=1`),
     sbSelectAll(
       'battles',
-      `player_tag=eq.${encodeURIComponent(tag)}&battle_date_cst=gte.${prevDayDate}&battle_date_cst=lte.${nextDayDate}${scope === 'ranked' ? '&is_ranked=eq.true' : ''}&order=battle_time.asc`
+      `player_tag=eq.${encodeURIComponent(tag)}&battle_date_cst=gte.${prevDayDate}&battle_date_cst=lte.${nextDayDate}&order=battle_time.asc`
     ),
     sbRequest(
-      `battles?select=battle_date_cst,is_ranked,result,series_id,series_outcome&player_tag=eq.${encodeURIComponent(tag)}&order=battle_date_cst.desc&limit=800`
+      `battles?select=battle_date_cst,is_ranked,battle_type,trophy_change,result,series_id,series_outcome&player_tag=eq.${encodeURIComponent(tag)}&order=battle_date_cst.desc&limit=800`
     ),
     sbRequest(
       `snapshots?player_tag=eq.${encodeURIComponent(tag)}&snap_date_cst=eq.${targetDate}&order=captured_at.asc`
@@ -2025,7 +2073,11 @@ async function handleDashboard(req, res) {
 
   const allWindowSeries = groupBattlesIntoSeries(windowBattles, null, null, livePlayer?.brawlers || []);
   const daySeries = allWindowSeries
-    .filter((s) => s.battle_date_cst === targetDate)
+    .filter((s) => {
+      if (s.battle_date_cst !== targetDate) return false;
+      if (scope === 'ranked') return Boolean(s.is_ranked || s.match_category === 'scrim');
+      return true;
+    })
     .sort((a, b) => new Date(b.end_time || b.battle_time).getTime() - new Date(a.end_time || a.battle_time).getTime());
 
   let wins = 0, losses = 0, draws = 0, mvpCount = 0, totalDuration = 0, seriesEloSum = 0, hasAnySeriesElo = false;
@@ -2063,7 +2115,8 @@ async function handleDashboard(req, res) {
   const dateSummaryMap = {};
   const seenSeriesByDate = {};
   for (const row of recentDaysRaw || []) {
-    if (scope === 'ranked' && !row.is_ranked) continue;
+    const isFriendlyRow = String(row.battle_type || '').toLowerCase() === 'friendly' || (!row.is_ranked && row.trophy_change === null);
+    if (scope === 'ranked' && !row.is_ranked && !isFriendlyRow) continue;
     const d = row.battle_date_cst;
     const sid = row.series_id || `${d}_${row.result}`;
     const key = `${d}__${sid}`;
