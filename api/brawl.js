@@ -1001,7 +1001,13 @@ function buildSeriesBattleStats(series) {
 }
 
 // 排位赛三局两胜（BO3）自动合并为 1 局
-function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo) {
+function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo, liveBrawlers = []) {
+  const brawlerMapById = new Map();
+  const brawlerMapByName = new Map();
+  for (const lb of Array.isArray(liveBrawlers) ? liveBrawlers : []) {
+    if (lb && typeof lb.id === 'number') brawlerMapById.set(lb.id, lb);
+    if (lb && lb.name) brawlerMapByName.set(String(lb.name).toUpperCase(), lb);
+  }
   const sortedAsc = [...rawBattles].sort((a, b) => new Date(a.battle_time).getTime() - new Date(b.battle_time).getTime());
   const seriesList = [];
   let current = null;
@@ -1030,6 +1036,20 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo) {
         score_text: b.result === 'victory' ? '1 : 0' : (b.result === 'defeat' ? '0 : 1' : '0 : 0'),
         elo_change: null,
         trophy_change: b.trophy_change,
+        brawler_trophies: (() => {
+          const lb = (typeof b.brawler_id === 'number' && brawlerMapById.get(b.brawler_id))
+            || (b.brawler_name && brawlerMapByName.get(String(b.brawler_name).toUpperCase()))
+            || null;
+          if (!lb) return null;
+          const curT = typeof lb.trophies === 'number' ? lb.trophies : null;
+          const delta = typeof b.trophy_change === 'number' ? b.trophy_change : null;
+          return {
+            current: curT,
+            highest: typeof lb.highestTrophies === 'number' ? lb.highestTrophies : null,
+            delta,
+            estimatedBefore: (curT !== null && delta !== null) ? (curT - delta) : null,
+          };
+        })(),
         duration: b.duration || 120,
         is_star_player: Boolean(b.is_star_player),
         brawler_id: b.brawler_id,
@@ -1159,7 +1179,7 @@ async function syncPlayerToDb(tag) {
   const lastKnownElo = typeof pRow.last_ranked_elo === 'number' ? pRow.last_ranked_elo : null;
 
   const normalizedSmall = battlelog.map((item) => normalizeBattleRow(tag, item)).filter(Boolean);
-  const groupedSeries = groupBattlesIntoSeries(normalizedSmall, rankedElo, lastKnownElo);
+  const groupedSeries = groupBattlesIntoSeries(normalizedSmall, rankedElo, lastKnownElo, player.brawlers);
 
   const seriesMetaByBattleTime = {};
   for (const s of groupedSeries) {
@@ -1866,7 +1886,7 @@ async function handleDashboard(req, res) {
   const allTimePeakRank = liveMeta.highestAllTimeRankedRank ?? seasonPeakRank;
   const allTimePeakName = liveMeta.highestAllTimeRankedRankName || seasonPeakName;
 
-  const allWindowSeries = groupBattlesIntoSeries(windowBattles, null, null);
+  const allWindowSeries = groupBattlesIntoSeries(windowBattles, null, null, livePlayer?.brawlers || []);
   const daySeries = allWindowSeries
     .filter((s) => s.battle_date_cst === targetDate)
     .sort((a, b) => new Date(b.end_time || b.battle_time).getTime() - new Date(a.end_time || a.battle_time).getTime());
@@ -2288,12 +2308,52 @@ async function handleWrapped(req, res) {
     }))
     .sort((a, b) => b.seriesCount - a.seriesCount || b.winRate - a.winRate);
 
-  // 2) 单排 vs 组排对比（含最佳黄金搭档信息）
+  // 2) 单排 vs 组排对比：
+  // 规则 A：连续两局及以上同队，从第二局开始算组排（第一局不算）；
+  // 规则 B：队友在全年出现次数最多的 Top 5 中且出现次数 > 3，也算组排；其余算单排
+  const normMateTag = (t) => String(t || '').toUpperCase().replace(/^#/, '');
+  const mateFreqMap = new Map();
+  for (const s of yearSeries) {
+    const seenInSeries = new Set();
+    for (const t of Array.isArray(s.teammates) ? s.teammates : []) {
+      if (!t || t.is_me || !t.tag) continue;
+      const k = normMateTag(t.tag);
+      if (k && !seenInSeries.has(k)) {
+        seenInSeries.add(k);
+        mateFreqMap.set(k, (mateFreqMap.get(k) || 0) + 1);
+      }
+    }
+  }
+  const top5FrequentMates = new Set(
+    Array.from(mateFreqMap.entries())
+      .filter(([, cnt]) => cnt > 3)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([k]) => k)
+  );
+
   let soloStats = { seriesCount: 0, wins: 0, losses: 0, mvp: 0 };
   let partyStats = { seriesCount: 0, wins: 0, losses: 0, mvp: 0 };
+  let prevSeriesMateTags = new Set();
+
   for (const s of yearSeries) {
-    const hasTeammate = Array.isArray(s.teammates) && s.teammates.some((t) => t && !t.is_me && t.tag);
-    const bucket = hasTeammate ? partyStats : soloStats;
+    const curMateTags = new Set(
+      (Array.isArray(s.teammates) ? s.teammates : [])
+        .filter((t) => t && !t.is_me && t.tag)
+        .map((t) => normMateTag(t.tag))
+        .filter(Boolean)
+    );
+
+    let isParty = false;
+    for (const k of curMateTags) {
+      if (prevSeriesMateTags.has(k) || top5FrequentMates.has(k)) {
+        isParty = true;
+        break;
+      }
+    }
+    prevSeriesMateTags = curMateTags;
+
+    const bucket = isParty ? partyStats : soloStats;
     bucket.seriesCount++;
     if (s.outcome === 'victory') bucket.wins++;
     else if (s.outcome === 'defeat') bucket.losses++;
