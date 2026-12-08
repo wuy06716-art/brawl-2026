@@ -2323,10 +2323,15 @@
     function inferRankFromElo(elo) {
       const v = Number(elo);
       if (!Number.isFinite(v) || v <= 0) return null;
-      if (v >= 11500) return { leagueKey: 'PRO', roman: '', zhName: '职业 Pro', id: 22 };
-      if (v >= 10000) return { leagueKey: 'MASTERS', roman: '', zhName: '大师', id: 19 };
+      if (v >= 11250) return { leagueKey: 'PRO', roman: '', zhName: '职业 Pro', id: 22 };
+      // 大师 Masters：8250 起步，每 1000 分一个小段（I: 8250+, II: 9250+, III: 10250+）
+      if (v >= 8250) {
+        const tier = v >= 10250 ? 'III' : (v >= 9250 ? 'II' : 'I');
+        return { leagueKey: 'MASTERS', roman: tier, zhName: `大师 ${tier}`, id: 19 + (tier === 'III' ? 2 : (tier === 'II' ? 1 : 0)) };
+      }
+      // 传奇 Legendary：6000 起步，每 750 分一个小段（I: 6000+, II: 6750+, III: 7500~8249）
       if (v >= 6000) {
-        const tier = v >= 7000 ? 'III' : (v >= 6500 ? 'II' : 'I');
+        const tier = v >= 7500 ? 'III' : (v >= 6750 ? 'II' : 'I');
         return { leagueKey: 'LEGENDARY', roman: tier, zhName: `传奇 ${tier}`, id: 16 + (tier === 'III' ? 2 : (tier === 'II' ? 1 : 0)) };
       }
       if (v >= 4500) {
@@ -4028,8 +4033,8 @@
     // 按荒野乱斗排位分数段对应排位段位色：传奇=红(#e11d48)，大师=绿(#10b981)，职业=黑(#18181b)
     function getEloSegmentColor(elo) {
       const v = Number(elo || 0);
-      if (v >= 11500) return '#18181b'; // 职业 Pro（黑）
-      if (v >= 10000) return '#10b981'; // 大师 Masters（绿）
+      if (v >= 11250) return '#18181b'; // 职业 Pro（黑）
+      if (v >= 8250)  return '#10b981'; // 大师 Masters（绿）
       if (v >= 6000)  return '#e11d48'; // 传奇 Legendary（红）
       if (v >= 4500)  return '#c026d3'; // 神话 Mythic（品红/紫）
       if (v >= 3000)  return '#0ea5e9'; // 钻石 Diamond（天蓝）
@@ -4049,8 +4054,8 @@
 
     function getEloRankLabel(elo) {
       const v = Number(elo || 0);
-      if (v >= 11500) return '职业';
-      if (v >= 10000) return '大师';
+      if (v >= 11250) return '职业';
+      if (v >= 8250)  return '大师';
       if (v >= 6000)  return '传奇';
       if (v >= 4500)  return '神话';
       if (v >= 3000)  return '钻石';
