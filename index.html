@@ -245,10 +245,26 @@
     .match-card.draw { background: linear-gradient(92deg, rgba(148, 163, 184, 0.32) 0%, rgba(203, 213, 225, 0.16) 52%, #f1f5f9 100%); }
 
     .match-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
-    .brawler-thumb {
-      width: 54px; height: 54px; border-radius: 10px; object-fit: contain;
-      background: rgba(255, 255, 255, 0.5); border: 1px solid rgba(255, 255, 255, 0.7); flex-shrink: 0; padding: 2px;
+    .brawler-thumb-wrap {
+      position: relative; width: 54px; height: 54px; flex-shrink: 0;
     }
+    .brawler-thumb {
+      width: 54px; height: 54px; border-radius: 10px; object-fit: contain; display: block;
+      background: rgba(255, 255, 255, 0.5); border: 1px solid rgba(255, 255, 255, 0.7); padding: 2px;
+    }
+    .brawler-trophy-pill {
+      position: absolute; right: -2px; bottom: -2px;
+      padding: 1px 5px; border-radius: 999px;
+      font-size: 9.5px; font-weight: 900; line-height: 1.25;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      white-space: nowrap;
+    }
+    .brawler-trophy-pill.tier-gray { background: #64748b; color: #ffffff; }
+    .brawler-trophy-pill.tier-purple { background: #7c3aed; color: #ffffff; }
+    .brawler-trophy-pill.tier-red { background: #dc2626; color: #ffffff; }
+    .brawler-trophy-pill.tier-gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #ffffff; }
     .match-mid { min-width: 0; flex: 1; }
     .match-row1 { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-bottom: 3px; }
     .m-brawler { font-size: 15px; font-weight: 900; color: #111827; }
@@ -3340,8 +3356,18 @@
             ? s.trophy_change
             : ((!s.is_ranked && typeof s.rounds?.[0]?.trophy_change === 'number') ? s.rounds[0].trophy_change : null);
           const bt = s.brawler_trophies || null;
-          const bTrophySub = (!s.is_ranked && bt && typeof bt.current === 'number')
-            ? ` · ${esc(trB(s.brawler_name))} ${fmtNum(bt.current)}杯`
+          const getTrophyTierCls = (t) => {
+            const val = Number(t);
+            if (!Number.isFinite(val) || val < 1000) return 'tier-gray';
+            if (val < 2000) return 'tier-purple';
+            if (val < 3000) return 'tier-red';
+            return 'tier-gold';
+          };
+          const preMatchTrophy = (!s.is_ranked && bt)
+            ? (typeof bt.before === 'number' ? bt.before : (typeof bt.current === 'number' ? bt.current : null))
+            : null;
+          const avatarPillHtml = (!s.is_ranked && typeof preMatchTrophy === 'number')
+            ? `<span class="brawler-trophy-pill ${getTrophyTierCls(preMatchTrophy)}">${fmtNum(preMatchTrophy)}</span>`
             : '';
           const eloHtml = typeof s.elo_change === 'number'
             ? `<span class="m-elo ${s.elo_change >= 0 ? 'pos' : 'neg'}">${s.elo_change >= 0 ? '+' : ''}${s.elo_change}</span>`
@@ -3352,6 +3378,9 @@
           const scoreParts = String(s.score_text || `${s.wins} : ${s.losses}`).split(':');
           const sw = (scoreParts[0] || s.wins || 0).toString().trim();
           const sl = (scoreParts[1] || s.losses || 0).toString().trim();
+          const scoreBadgeHtml = s.is_ranked
+            ? `${scoreBadgeHtml}`
+            : '';
 
           const roundsHtml = (s.rounds || []).map((r, rIdx) => `
             <div class="round-line">
@@ -3364,7 +3393,7 @@
             <div class="match-wrap">
               <div class="match-card ${cls}" onclick="toggleMatchDetail(${idx})">
                 <div class="match-left">
-                  <img class="brawler-thumb" src="https://cdn.brawlify.com/brawlers/borderless/${bId}.png" alt="" onerror="this.style.visibility='hidden';" />
+                  <div class="brawler-thumb-wrap"><img class="brawler-thumb" src="https://cdn.brawlify.com/brawlers/borderless/${bId}.png" alt="" onerror="this.style.visibility='hidden';" />${avatarPillHtml}</div>
                   <div class="match-mid">
                     <div class="match-row1">
                       <span class="m-brawler">${esc(trB(s.brawler_name))}</span>
@@ -3373,7 +3402,7 @@
                       ${s.is_star_player ? '<span class="m-tag mvp">MVP</span>' : ''}
                     </div>
                     <div class="match-row2">${mates}</div>
-                    <div class="match-row3">${formatCstFull(s.battle_time)} | ${formatDur(s.duration)}${bTrophySub}</div>
+                    <div class="match-row3">${formatCstFull(s.battle_time)} | ${formatDur(s.duration)}</div>
                   </div>
                 </div>
                 <div class="match-right">
@@ -5512,7 +5541,7 @@
         </div>
       `;
 
-      const slides = [slide1, slide2, slide3, slide4, slide5, slide6, slide7, slide8, slide9, slide10, slide11];
+      const slides = [slide1, slide3, slide4, slide5, slide6, slide7, slide8, slide9, slide10, slide11];
       storyTotal = slides.length;
       document.getElementById('storyTrack').innerHTML = slides.join('');
       document.getElementById('storyProgress').innerHTML = slides.map((_, i) =>
