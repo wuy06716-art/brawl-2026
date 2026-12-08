@@ -211,13 +211,12 @@ async function enrichFollowedItems(list) {
 }
 
 async function getFollowedListForOwner(ownerTag) {
-  let rawList = [];
   try {
     const rows = await sbRequest(
       `followed_players?select=target_tag,target_name,icon_id,club_name,created_at&owner_tag=eq.${encodeURIComponent(ownerTag)}&order=created_at.desc`
     );
     if (Array.isArray(rows)) {
-      rawList = rows.map((r) => ({
+      const rawList = rows.map((r) => ({
         tag: cleanPlayerTag(r.target_tag) || r.target_tag,
         name: r.target_name || r.target_tag,
         iconId: r.icon_id || 28000000,
@@ -230,16 +229,18 @@ async function getFollowedListForOwner(ownerTag) {
   } catch (_) {}
 
   try {
-    const pRows = await sbRequest(
-      `tracked_players?select=followed_tags&player_tag=eq.${encodeURIComponent(ownerTag)}&limit=1`
+    const adjRows = await sbRequest(
+      `daily_adjustments?select=note&player_tag=eq.${encodeURIComponent(ownerTag)}&date_cst=eq.__FOLLOWS__&limit=1`
     );
-    const raw = pRows?.[0]?.followed_tags;
-    const arr = Array.isArray(raw) ? raw : (typeof raw === 'string' && raw ? JSON.parse(raw) : []);
-    if (Array.isArray(arr)) {
-      rawList = arr.map((x) => typeof x === 'string'
-        ? ({ tag: x, name: x, iconId: 28000000, clubName: '', storage: 'fallback' })
-        : ({ ...x, storage: 'fallback' }));
-      return await enrichFollowedItems(rawList);
+    const noteStr = adjRows?.[0]?.note || '';
+    if (noteStr) {
+      const parsed = JSON.parse(noteStr);
+      if (Array.isArray(parsed)) {
+        const rawList = parsed.map((x) => typeof x === 'string'
+          ? ({ tag: x, name: x, iconId: 28000000, clubName: '', storage: 'adj' })
+          : ({ ...x, storage: 'adj' }));
+        return await enrichFollowedItems(rawList);
+      }
     }
   } catch (_) {}
 
@@ -274,13 +275,25 @@ async function addFollowForOwner(ownerTag, targetInfo) {
     return { ...entry, storage: 'table' };
   } catch (_) {
     const cur = await getFollowedListForOwner(ownerTag);
-    const next = [entry, ...cur.filter((x) => x.tag !== entry.tag)];
-    await sbRequest(`tracked_players?player_tag=eq.${encodeURIComponent(ownerTag)}`, {
-      method: 'PATCH',
-      headers: { Prefer: 'return=minimal' },
-      body: { followed_tags: next },
-    }).catch(() => null);
-    return { ...entry, storage: 'fallback' };
+    const compactNext = [entry, ...cur.filter((x) => x.tag !== entry.tag)].map((x) => ({
+      tag: x.tag,
+      name: x.name,
+      iconId: x.iconId || 28000000,
+      clubName: x.clubName || '',
+      createdAt: x.createdAt || nowIso,
+    }));
+    await sbRequest('daily_adjustments?on_conflict=player_tag,date_cst', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: {
+        player_tag: ownerTag,
+        date_cst: '__FOLLOWS__',
+        elo_override: null,
+        note: JSON.stringify(compactNext),
+        updated_at: nowIso,
+      },
+    });
+    return { ...entry, storage: 'adj' };
   }
 }
 
@@ -296,22 +309,27 @@ async function removeFollowForOwner(ownerTag, targetTag) {
   } catch (_) {}
 
   try {
-    const pRows = await sbRequest(
-      `tracked_players?select=followed_tags&player_tag=eq.${encodeURIComponent(ownerTag)}&limit=1`
-    );
-    const raw = pRows?.[0]?.followed_tags;
-    const arr = Array.isArray(raw) ? raw : (typeof raw === 'string' && raw ? JSON.parse(raw) : []);
-    if (Array.isArray(arr)) {
-      const next = arr.filter((x) => {
-        const xTag = cleanPlayerTag(typeof x === 'string' ? x : x?.tag) || String(typeof x === 'string' ? x : x?.tag || '');
-        return xTag !== tTag;
-      });
-      await sbRequest(`tracked_players?player_tag=eq.${encodeURIComponent(ownerTag)}`, {
-        method: 'PATCH',
-        headers: { Prefer: 'return=minimal' },
-        body: { followed_tags: next },
-      }).catch(() => null);
-    }
+    const cur = await getFollowedListForOwner(ownerTag);
+    const compactNext = cur
+      .filter((x) => (cleanPlayerTag(x.tag) || x.tag) !== tTag)
+      .map((x) => ({
+        tag: x.tag,
+        name: x.name,
+        iconId: x.iconId || 28000000,
+        clubName: x.clubName || '',
+        createdAt: x.createdAt || null,
+      }));
+    await sbRequest('daily_adjustments?on_conflict=player_tag,date_cst', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: {
+        player_tag: ownerTag,
+        date_cst: '__FOLLOWS__',
+        elo_override: null,
+        note: JSON.stringify(compactNext),
+        updated_at: new Date().toISOString(),
+      },
+    });
   } catch (_) {}
 }
 
@@ -2471,10 +2489,20 @@ module.exports = async function handler(req, res) {
       if (!expected || got !== expected) return res.status(401).json({ error: 'CRON_SECRET 校验失败。' });
       const players = await sbRequest('tracked_players?select=player_tag');
       const followedRows = await sbRequest('followed_players?select=target_tag').catch(() => []);
+      const adjFollowRows = await sbRequest('daily_adjustments?select=note&date_cst=eq.__FOLLOWS__').catch(() => []);
       const tagSet = new Set((players || []).map((p) => p.player_tag).filter(Boolean));
       for (const fr of followedRows || []) {
         const ft = cleanPlayerTag(fr.target_tag);
         if (ft) tagSet.add(ft);
+      }
+      for (const ar of adjFollowRows || []) {
+        try {
+          const arr = JSON.parse(ar.note || '[]');
+          for (const item of arr) {
+            const ft = cleanPlayerTag(typeof item === 'string' ? item : item?.tag);
+            if (ft) tagSet.add(ft);
+          }
+        } catch (_) {}
       }
       const results = [];
       for (const pTag of tagSet) {
@@ -2606,6 +2634,32 @@ module.exports = async function handler(req, res) {
     }
 
     if (action === 'wrapped') return await handleWrapped(req, res);
+
+    if (action === 'search_player') {
+      const tTag = cleanPlayerTag(req.query.tag);
+      if (!tTag) return res.status(400).json({ error: '请输入有效的玩家标签（如 #2PP）。' });
+      const targetProfile = await fetchPlayerOnly(tTag);
+      if (!checkTargetEligibility(targetProfile)) {
+        return res.status(400).json({ error: '未搜索到符合条件的玩家，请核对标签后重试。' });
+      }
+      const rm = extractRankedMeta(targetProfile);
+      return res.status(200).json({
+        player: {
+          tag: tTag,
+          name: targetProfile.name || tTag,
+          iconId: targetProfile.icon?.id || 28000000,
+          clubName: targetProfile.club?.name || '',
+          trophies: typeof targetProfile.trophies === 'number' ? targetProfile.trophies : 0,
+          highestTrophies: typeof targetProfile.highestTrophies === 'number' ? targetProfile.highestTrophies : 0,
+          rankedElo: rm.rankedElo ?? rm.highestSeasonRankedElo ?? null,
+          rankedRank: rm.rankedRank ?? null,
+          rankedName: rm.rankedRankName || rm.highestSeasonRankedRankName || null,
+          peakRankedElo: rm.highestAllTimeRankedElo ?? null,
+          peakRankedRank: rm.highestAllTimeRankedRank ?? null,
+          peakRankedName: rm.highestAllTimeRankedRankName || null,
+        },
+      });
+    }
 
     if (action === 'follows') {
       if (!isDbConfigured()) return res.status(500).json({ error: '未配置 Supabase 数据库。' });
