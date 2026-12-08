@@ -273,6 +273,8 @@
     .m-tag.loss { background: rgba(255, 255, 255, 0.9); color: var(--loss-text); }
     .m-tag.draw { background: rgba(255, 255, 255, 0.9); color: #475569; }
     .m-tag.party { background: #8c7a3f; color: #ffffff; }
+    .m-tag.friendly { background: #0284c7; color: #ffffff; }
+    .m-tag.scrim { background: #4f46e5; color: #ffffff; }
     .m-tag.mvp { background: #6b5ce7; color: #ffffff; }
     .match-row2 { font-size: 12px; font-weight: 600; color: #374151; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
     .match-row3 { font-size: 11px; color: #64748b; }
@@ -2794,7 +2796,7 @@
         `;
       };
 
-      const btInfo = (!series.is_ranked && series.brawler_trophies && typeof series.brawler_trophies.current === 'number')
+      const btInfo = (!series.is_ranked && series.match_category !== 'friendly' && series.match_category !== 'scrim' && series.match_category !== 'challenge' && series.brawler_trophies && typeof series.brawler_trophies.current === 'number')
         ? `<div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--text-sec); margin-bottom:8px; padding:6px 10px; background:#f8fafc; border-radius:8px; border:1px solid #e2e8f0;">
              <span>${esc(trB(myName))} 当前奖杯：<strong>${fmtNum(series.brawler_trophies.current)}</strong> 杯${typeof series.brawler_trophies.estimatedBefore === 'number' ? `（本局前约 ${fmtNum(series.brawler_trophies.estimatedBefore)} 杯）` : ''}</span>
              ${typeof series.brawler_trophies.delta === 'number' ? `<strong style="color:${series.brawler_trophies.delta >= 0 ? 'var(--win-num)' : 'var(--loss-num)'};">${series.brawler_trophies.delta >= 0 ? '+' : ''}${series.brawler_trophies.delta} 杯</strong>` : ''}
@@ -3363,7 +3365,8 @@
             if (val < 3000) return 'tier-red';
             return 'tier-gold';
           };
-          const preMatchTrophy = (!s.is_ranked && bt)
+          const isLadderMatch = !s.is_ranked && s.match_category !== 'friendly' && s.match_category !== 'scrim' && s.match_category !== 'challenge';
+          const preMatchTrophy = (isLadderMatch && bt)
             ? (typeof bt.before === 'number' ? bt.before : (typeof bt.current === 'number' ? bt.current : null))
             : null;
           const avatarPillHtml = (!s.is_ranked && typeof preMatchTrophy === 'number')
@@ -3378,8 +3381,8 @@
           const scoreParts = String(s.score_text || `${s.wins} : ${s.losses}`).split(':');
           const sw = (scoreParts[0] || s.wins || 0).toString().trim();
           const sl = (scoreParts[1] || s.losses || 0).toString().trim();
-          const scoreBadgeHtml = s.is_ranked
-            ? `<span class="m-score"><span class="sw">${sw}</span> : <span class="sl">${sl}</span></span>`
+          const scoreBadgeHtml = (s.is_ranked || s.is_bo3 || s.match_category === 'scrim')
+            ? `${scoreBadgeHtml}`
             : '';
 
           const roundsHtml = (s.rounds || []).map((r, rIdx) => `
@@ -3398,7 +3401,7 @@
                     <div class="match-row1">
                       <span class="m-brawler">${esc(trB(s.brawler_name))}</span>
                       <span class="m-tag ${cls}">${isWin ? '胜利' : (isLoss ? '失败' : '平局')}</span>
-                      <span class="m-tag party">${s.is_ranked ? '排位' : '杯赛'}</span>
+                      <span class="m-tag ${s.match_category === 'scrim' ? 'scrim' : (s.match_category === 'friendly' ? 'friendly' : 'party')}">${s.is_ranked ? '排位' : (s.match_category === 'scrim' ? '训练赛' : (s.match_category === 'friendly' ? '友谊赛' : (s.match_category === 'challenge' ? '挑战赛' : '杯赛')))}</span>
                       ${s.is_star_player ? '<span class="m-tag mvp">MVP</span>' : ''}
                     </div>
                     <div class="match-row2">${mates}</div>
