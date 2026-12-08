@@ -3382,7 +3382,7 @@
           const sw = (scoreParts[0] || s.wins || 0).toString().trim();
           const sl = (scoreParts[1] || s.losses || 0).toString().trim();
           const scoreBadgeHtml = (s.is_ranked || s.is_bo3 || s.match_category === 'scrim')
-            ? `${scoreBadgeHtml}`
+            ? `<span class="m-score"><span class="sw">${sw}</span> : <span class="sl">${sl}</span></span>`
             : '';
 
           const roundsHtml = (s.rounds || []).map((r, rIdx) => `
@@ -3413,7 +3413,7 @@
                   <div class="m-mode">${esc(trM(s.mode))}</div>
                   <div class="m-score-row">
                     ${eloHtml}
-                    <span class="m-score"><span class="sw">${sw}</span> : <span class="sl">${sl}</span></span>
+                    ${scoreBadgeHtml}
                     <span class="m-chevron">›</span>
                   </div>
                 </div>
