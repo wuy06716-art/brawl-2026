@@ -1025,6 +1025,9 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo, liv
   for (let i = sortedAsc.length - 1; i >= 0; i--) {
     const row = sortedAsc[i];
     if (row.is_ranked) continue;
+    const rt = String(row.battle_type || '').toLowerCase();
+    if (rt === 'friendly' || rt === 'challenge' || rt === 'championshipchallenge' || rt === 'tournament') continue;
+    if (typeof row.trophy_change !== 'number') continue;
     const key = getBKey(row);
     if (!key) continue;
 
@@ -1057,7 +1060,25 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo, liv
   }
 
   const seriesList = [];
-  let current = null;
+  let currentRanked = null;
+  let currentFriendly = null;
+
+  const classifyNonRanked = (b) => {
+    const bTypeRaw = String(b.battle_type || '').toLowerCase();
+    const meInTeam = Array.isArray(b.teammates) ? b.teammates.find((t) => t && t.is_me) : null;
+    const sampleBrawlerTrophy = typeof meInTeam?.trophies === 'number' ? meInTeam.trophies : null;
+    const hasTrophyChange = typeof b.trophy_change === 'number';
+    if (bTypeRaw === 'friendly' || (!hasTrophyChange && sampleBrawlerTrophy === -1)) {
+      return 'friendly';
+    }
+    if (bTypeRaw === 'challenge' || bTypeRaw === 'championshipchallenge' || bTypeRaw === 'tournament') {
+      return 'challenge';
+    }
+    if (!hasTrophyChange && sampleBrawlerTrophy === null && bTypeRaw && bTypeRaw !== 'ranked') {
+      return 'friendly';
+    }
+    return 'ladder';
+  };
 
   for (let i = 0; i < sortedAsc.length; i++) {
     const b = sortedAsc[i];
@@ -1065,10 +1086,93 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo, liv
     const { cleanMates } = splitRoundTeamEntries(b);
 
     if (!b.is_ranked) {
-      const sid = `ladder_${ts}_${i}`;
+      currentRanked = null;
+      const matchCategory = classifyNonRanked(b);
+
+      // 友谊赛支持三局两胜（BO3 训练赛）自动合并：同地图、间隔 <= 22 分钟且尚未分出 2 胜/2 负
+      if (matchCategory === 'friendly') {
+        const gapMinutes = currentFriendly ? (ts - currentFriendly._lastTs) / 60000 : Infinity;
+        const seriesFinished = currentFriendly && (currentFriendly.wins >= 2 || currentFriendly.losses >= 2 || currentFriendly.rounds.length >= 3);
+        const sameFriendlySeries = currentFriendly && !seriesFinished && gapMinutes <= 22 && currentFriendly.map === b.map;
+
+        if (!sameFriendlySeries) {
+          currentFriendly = {
+            series_id: `friendly_${ts}_${i}`,
+            is_ranked: false,
+            is_bo3: false,
+            battle_type: b.battle_type || 'friendly',
+            match_category: 'friendly',
+            battle_time: b.battle_time,
+            end_time: b.battle_time,
+            battle_date_cst: b.battle_date_cst,
+            battle_hour_cst: b.battle_hour_cst,
+            season_key: getRankedSeasonByDate(new Date(b.battle_time)).key,
+            mode: b.mode,
+            map: b.map,
+            outcome: b.result || 'draw',
+            wins: 0,
+            losses: 0,
+            draws: 0,
+            score_text: '',
+            elo_change: null,
+            trophy_change: null,
+            brawler_trophies: null,
+            duration: 0,
+            is_star_player: false,
+            brawler_id: b.brawler_id,
+            brawler_name: b.brawler_name,
+            teammates: cleanMates,
+            opponents: b.opponents || [],
+            rounds: [],
+            _lastTs: ts,
+          };
+          seriesList.push(currentFriendly);
+        }
+
+        currentFriendly.rounds.push(b);
+        currentFriendly.end_time = b.battle_time;
+        currentFriendly._lastTs = ts;
+        currentFriendly.duration += b.duration || 120;
+        if (b.is_star_player) currentFriendly.is_star_player = true;
+        if (b.brawler_id) currentFriendly.brawler_id = b.brawler_id;
+        if (b.brawler_name) currentFriendly.brawler_name = b.brawler_name;
+        if (cleanMates.length) currentFriendly.teammates = cleanMates;
+        if (Array.isArray(b.opponents) && b.opponents.length) currentFriendly.opponents = b.opponents;
+        currentFriendly.battle_date_cst = b.battle_date_cst;
+        currentFriendly.battle_hour_cst = b.battle_hour_cst;
+
+        if (b.result === 'victory') currentFriendly.wins++;
+        else if (b.result === 'defeat') currentFriendly.losses++;
+        else currentFriendly.draws++;
+
+        if (currentFriendly.rounds.length >= 2) {
+          // 合并超过 1 小局即为 BO3 训练赛，显示总比分与「训练赛」标签
+          currentFriendly.is_bo3 = true;
+          currentFriendly.match_category = 'scrim';
+          currentFriendly.score_text = `${currentFriendly.wins} : ${currentFriendly.losses}`;
+          if (currentFriendly.wins >= 2) currentFriendly.outcome = 'victory';
+          else if (currentFriendly.losses >= 2) currentFriendly.outcome = 'defeat';
+          else if (currentFriendly.wins > currentFriendly.losses) currentFriendly.outcome = 'victory';
+          else if (currentFriendly.losses > currentFriendly.wins) currentFriendly.outcome = 'defeat';
+          else currentFriendly.outcome = 'draw';
+        } else {
+          currentFriendly.is_bo3 = false;
+          currentFriendly.match_category = 'friendly';
+          currentFriendly.score_text = '';
+          currentFriendly.outcome = b.result || 'draw';
+        }
+        continue;
+      }
+
+      // 普通杯赛 / 挑战赛（单局不合并，不显示 1:0 比分）
+      currentFriendly = null;
+      const sid = `${matchCategory}_${ts}_${i}`;
       seriesList.push({
         series_id: sid,
         is_ranked: false,
+        is_bo3: false,
+        battle_type: b.battle_type || '',
+        match_category: matchCategory,
         battle_time: b.battle_time,
         end_time: b.battle_time,
         battle_date_cst: b.battle_date_cst,
@@ -1080,10 +1184,10 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo, liv
         wins: b.result === 'victory' ? 1 : 0,
         losses: b.result === 'defeat' ? 1 : 0,
         draws: b.result === 'draw' ? 1 : 0,
-        score_text: b.result === 'victory' ? '1 : 0' : (b.result === 'defeat' ? '0 : 1' : '0 : 0'),
+        score_text: '',
         elo_change: null,
         trophy_change: b.trophy_change,
-        brawler_trophies: preMatchTrophyByIdx.get(i) || null,
+        brawler_trophies: matchCategory === 'ladder' ? (preMatchTrophyByIdx.get(i) || null) : null,
         duration: b.duration || 120,
         is_star_player: Boolean(b.is_star_player),
         brawler_id: b.brawler_id,
@@ -1095,14 +1199,16 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo, liv
       continue;
     }
 
-    const gapMinutes = current ? (ts - current._lastTs) / 60000 : Infinity;
-    const seriesFinished = current && (current.wins >= 2 || current.losses >= 2 || current.rounds.length >= 3);
-    const sameSeries = current && !seriesFinished && gapMinutes <= 22 && current.map === b.map;
+    currentFriendly = null;
+    const gapMinutes = currentRanked ? (ts - currentRanked._lastTs) / 60000 : Infinity;
+    const seriesFinished = currentRanked && (currentRanked.wins >= 2 || currentRanked.losses >= 2 || currentRanked.rounds.length >= 3);
+    const sameSeries = currentRanked && !seriesFinished && gapMinutes <= 22 && currentRanked.map === b.map;
 
     if (!sameSeries) {
-      current = {
+      currentRanked = {
         series_id: b.series_id || `bo3_${ts}_${i}`,
         is_ranked: true,
+        is_bo3: true,
         battle_time: b.battle_time,
         end_time: b.battle_time,
         battle_date_cst: b.battle_date_cst,
@@ -1126,38 +1232,38 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo, liv
         rounds: [],
         _lastTs: ts,
       };
-      seriesList.push(current);
+      seriesList.push(currentRanked);
     }
 
-    current.rounds.push(b);
-    current.end_time = b.battle_time;
-    current._lastTs = ts;
-    current.duration += b.duration || 125;
-    if (b.is_star_player) current.is_star_player = true;
-    if (b.brawler_id) current.brawler_id = b.brawler_id;
-    if (b.brawler_name) current.brawler_name = b.brawler_name;
-    if (cleanMates.length) current.teammates = cleanMates;
-    if (Array.isArray(b.opponents) && b.opponents.length) current.opponents = b.opponents;
-    if (typeof b.series_elo_change === 'number') current.elo_change = b.series_elo_change;
+    currentRanked.rounds.push(b);
+    currentRanked.end_time = b.battle_time;
+    currentRanked._lastTs = ts;
+    currentRanked.duration += b.duration || 125;
+    if (b.is_star_player) currentRanked.is_star_player = true;
+    if (b.brawler_id) currentRanked.brawler_id = b.brawler_id;
+    if (b.brawler_name) currentRanked.brawler_name = b.brawler_name;
+    if (cleanMates.length) currentRanked.teammates = cleanMates;
+    if (Array.isArray(b.opponents) && b.opponents.length) currentRanked.opponents = b.opponents;
+    if (typeof b.series_elo_change === 'number') currentRanked.elo_change = b.series_elo_change;
 
-    if (b.result === 'victory') current.wins++;
-    else if (b.result === 'defeat') current.losses++;
-    else current.draws++;
+    if (b.result === 'victory') currentRanked.wins++;
+    else if (b.result === 'defeat') currentRanked.losses++;
+    else currentRanked.draws++;
 
-    current.battle_date_cst = b.battle_date_cst;
-    current.battle_hour_cst = b.battle_hour_cst;
+    currentRanked.battle_date_cst = b.battle_date_cst;
+    currentRanked.battle_hour_cst = b.battle_hour_cst;
 
-    current.score_text = `${current.wins} : ${current.losses}`;
-    if (current.wins >= 2) {
-      current.outcome = 'victory';
-    } else if (current.losses >= 2) {
-      current.outcome = 'defeat';
-    } else if (current.rounds.length >= 3) {
-      if (current.wins > current.losses) current.outcome = 'victory';
-      else if (current.losses > current.wins) current.outcome = 'defeat';
-      else current.outcome = 'draw';
+    currentRanked.score_text = `${currentRanked.wins} : ${currentRanked.losses}`;
+    if (currentRanked.wins >= 2) {
+      currentRanked.outcome = 'victory';
+    } else if (currentRanked.losses >= 2) {
+      currentRanked.outcome = 'defeat';
+    } else if (currentRanked.rounds.length >= 3) {
+      if (currentRanked.wins > currentRanked.losses) currentRanked.outcome = 'victory';
+      else if (currentRanked.losses > currentRanked.wins) currentRanked.outcome = 'defeat';
+      else currentRanked.outcome = 'draw';
     } else {
-      current.outcome = current.wins > current.losses ? 'victory' : (current.losses > current.wins ? 'defeat' : 'in_progress');
+      currentRanked.outcome = currentRanked.wins > currentRanked.losses ? 'victory' : (currentRanked.losses > currentRanked.wins ? 'defeat' : 'in_progress');
     }
   }
 
