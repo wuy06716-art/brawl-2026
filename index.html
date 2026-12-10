@@ -171,16 +171,34 @@
       box-shadow: 0 0 0 2px #6b5ce7;
     }
     .sc-day {
-      font-size: 10px; font-weight: 800; line-height: 1.1; opacity: 0.88;
+      font-size: 11px; font-weight: 900; line-height: 1.15; opacity: 0.92;
       font-variant-numeric: tabular-nums;
     }
     .sc-wr {
-      font-size: 11px; font-weight: 900; line-height: 1.15;
+      font-size: 10.5px; font-weight: 900; line-height: 1.1;
       font-variant-numeric: tabular-nums;
     }
     .sc-rec {
-      font-size: 8.5px; font-weight: 700; line-height: 1; opacity: 0.82;
+      font-size: 8px; font-weight: 700; line-height: 1.05; opacity: 0.84;
       font-variant-numeric: tabular-nums;
+    }
+    .season-cal-grid:not(.show-wr-nums) .sc-wr,
+    .season-cal-grid:not(.show-wr-nums) .sc-rec {
+      display: none;
+    }
+    .season-cal-grid:not(.show-wr-nums) .sc-cell {
+      justify-content: center;
+      gap: 2px;
+    }
+    .cal-wr-toggle {
+      border: 1px solid #e2e8f0; background: #f8fafc; color: var(--text-sec);
+      font-size: 10.5px; font-weight: 800; border-radius: 999px;
+      padding: 4px 10px; cursor: pointer; white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .cal-wr-toggle.active {
+      background: var(--purple-light); color: var(--purple);
+      border-color: rgba(107, 92, 231, 0.35);
     }
     /* Multi-tier Win-Rate Gradients:
        > 50% Green (3 tiers: 50~60%, 60~75%, >=75%)
@@ -236,13 +254,54 @@
     }
     .hero-card.dev-mode {
       background:
-        radial-gradient(circle at 88% 16%, rgba(246, 196, 83, 0.22) 0%, rgba(246, 196, 83, 0) 48%),
-        linear-gradient(135deg, #090d16 0%, #161b26 52%, #1f1a24 100%);
-      border: 1px solid rgba(246, 196, 83, 0.34);
-      box-shadow: 0 12px 28px rgba(9, 13, 22, 0.34);
+        radial-gradient(circle at 18% 20%, rgba(246, 196, 83, 0.20) 0%, rgba(246, 196, 83, 0) 44%),
+        radial-gradient(circle at 86% 78%, rgba(217, 119, 6, 0.18) 0%, rgba(217, 119, 6, 0) 48%),
+        linear-gradient(125deg, #090c14 0%, #171b26 35%, #241d2b 68%, #0c101b 100%);
+      background-size: 160% 160%, 160% 160%, 220% 220%;
+      animation: devAuraShift 7s ease-in-out infinite;
+      border: 1px solid rgba(246, 196, 83, 0.42);
+      box-shadow: 0 12px 28px rgba(9, 13, 22, 0.36), 0 0 0 1px rgba(246, 196, 83, 0.08) inset;
+    }
+    .hero-card.dev-mode::before {
+      content: "";
+      position: absolute; inset: 0;
+      pointer-events: none; z-index: 1;
+      background: linear-gradient(
+        112deg,
+        transparent 18%,
+        rgba(255, 236, 179, 0.06) 36%,
+        rgba(246, 196, 83, 0.24) 48%,
+        rgba(255, 248, 220, 0.12) 53%,
+        transparent 72%
+      );
+      background-size: 240% 100%;
+      animation: devGoldSweep 4.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    .hero-card.dev-mode::after {
+      content: "";
+      position: absolute; left: 0; right: 0; top: 0; height: 1.5px;
+      pointer-events: none; z-index: 3;
+      background: linear-gradient(90deg, transparent, rgba(246, 196, 83, 0.9), rgba(254, 240, 138, 1), rgba(246, 196, 83, 0.9), transparent);
+      background-size: 200% 100%;
+      animation: devRimFlow 3.6s linear infinite;
+    }
+    @keyframes devGoldSweep {
+      0% { background-position: 140% 0; }
+      55%, 100% { background-position: -120% 0; }
+    }
+    @keyframes devAuraShift {
+      0%, 100% { background-position: 0% 20%, 90% 80%, 0% 50%; }
+      50% { background-position: 85% 30%, 15% 70%, 100% 50%; }
+    }
+    @keyframes devRimFlow {
+      0% { background-position: 100% 0; }
+      100% { background-position: -100% 0; }
     }
     .hero-card.dev-mode .hero-kicker {
       color: #f6c453;
+      white-space: nowrap;
+      letter-spacing: 1px;
+      font-size: 9.5px;
     }
     .dev-modal-sheet {
       background: linear-gradient(180deg, #0f172a 0%, #111827 100%);
@@ -2231,17 +2290,7 @@
             <div class="card-title">本季排位胜率日历</div>
             <div id="seasonCalSub" style="font-size:11px; color:var(--text-muted); margin-top:2px;">点击有对局的日期可直达当日详情</div>
           </div>
-          <div class="season-cal-legend" title="低胜率红 → 50%黄 → 高胜率绿">
-            <span>低</span>
-            <span class="cal-leg-dot" style="background:#be123c;"></span>
-            <span class="cal-leg-dot" style="background:#fb7185;"></span>
-            <span class="cal-leg-dot" style="background:#fecdd3;"></span>
-            <span class="cal-leg-dot" style="background:#facc15;"></span>
-            <span class="cal-leg-dot" style="background:#a7f3d0;"></span>
-            <span class="cal-leg-dot" style="background:#10b981;"></span>
-            <span class="cal-leg-dot" style="background:#047857;"></span>
-            <span>高</span>
-          </div>
+          <button id="btnToggleCalWinrate" type="button" class="cal-wr-toggle" onclick="toggleSeasonCalWinrate()">显示胜率</button>
         </div>
         <div class="season-cal-weekdays">
           <div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div><div>日</div>
@@ -4114,6 +4163,19 @@
     }
 
     
+    let showSeasonCalWinrate = false;
+
+    function toggleSeasonCalWinrate() {
+      showSeasonCalWinrate = !showSeasonCalWinrate;
+      const gridEl = document.getElementById('seasonWinrateCalGrid');
+      const btnEl = document.getElementById('btnToggleCalWinrate');
+      if (gridEl) gridEl.classList.toggle('show-wr-nums', showSeasonCalWinrate);
+      if (btnEl) {
+        btnEl.classList.toggle('active', showSeasonCalWinrate);
+        btnEl.textContent = showSeasonCalWinrate ? '隐藏胜率' : '显示胜率';
+      }
+    }
+
     function getWinrateTierClass(wins, losses, winRate) {
       const total = (Number(wins) || 0) + (Number(losses) || 0);
       if (total <= 0) return '';
@@ -4141,6 +4203,7 @@
       const gridEl = document.getElementById('seasonWinrateCalGrid');
       const subEl = document.getElementById('seasonCalSub');
       if (!gridEl || !cs) return;
+      gridEl.classList.toggle('show-wr-nums', showSeasonCalWinrate);
 
       const startStr = cs.startDate || '';
       const effEndIso = cs.customEndIso || cs.endIso || '';
@@ -4167,7 +4230,6 @@
       const startDt = parseUtcDay(startStr);
       const endDt = parseUtcDay(endStr);
 
-      // Align grid start to Monday (getUTCDay: 0=Sun..6=Sat -> Mon=0..Sun=6)
       const startDow = (startDt.getUTCDay() + 6) % 7;
       const gridStart = new Date(startDt.getTime() - startDow * 86400000);
       const endDow = (endDt.getUTCDay() + 6) % 7;
@@ -4186,7 +4248,7 @@
         const labelDay = curDt.getUTCDate() === 1 || dStr === startStr ? mmdd : dd;
 
         if (!inSeason) {
-          cells.push(`<div class="sc-cell out-season"><span class="sc-day">${dd}</span><span></span><span></span></div>`);
+          cells.push(`<div class="sc-cell out-season"><span class="sc-day">${dd}</span></div>`);
           continue;
         }
 
@@ -4214,8 +4276,6 @@
           cells.push(`
             <div class="sc-cell${todayCls}" title="${dStr} · 暂无排位对局">
               <span class="sc-day">${labelDay}</span>
-              <span class="sc-wr" style="opacity:0.35;">-</span>
-              <span class="sc-rec"></span>
             </div>`);
         }
       }
