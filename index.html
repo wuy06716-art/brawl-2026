@@ -128,6 +128,93 @@
     .refresh-btn:disabled { opacity: 0.6; }
 
     
+    
+    /* Season Daily Win-Rate Heatmap Calendar */
+    .season-cal-legend {
+      display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: var(--text-muted);
+    }
+    .cal-leg-dot {
+      width: 10px; height: 10px; border-radius: 3px; display: inline-block;
+    }
+    .season-cal-weekdays {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px;
+      text-align: center; font-size: 10.5px; font-weight: 800; color: #94a3b8;
+      margin-bottom: 6px;
+    }
+    .season-cal-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px;
+    }
+    .sc-cell {
+      aspect-ratio: 1 / 1.06;
+      border-radius: 9px;
+      padding: 4px 3px;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      border: 1px solid rgba(15, 23, 42, 0.06);
+      background: #f8fafc;
+      color: #64748b;
+      position: relative;
+      cursor: default;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .sc-cell.out-season {
+      opacity: 0.32;
+      background: #f1f5f9;
+      border-style: dashed;
+    }
+    .sc-cell.has-games {
+      cursor: pointer;
+    }
+    .sc-cell.has-games:active {
+      transform: scale(0.95);
+    }
+    .sc-cell.today-ring {
+      box-shadow: 0 0 0 2px #6b5ce7;
+    }
+    .sc-day {
+      font-size: 10px; font-weight: 800; line-height: 1.1; opacity: 0.88;
+      font-variant-numeric: tabular-nums;
+    }
+    .sc-wr {
+      font-size: 11px; font-weight: 900; line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+    }
+    .sc-rec {
+      font-size: 8.5px; font-weight: 700; line-height: 1; opacity: 0.82;
+      font-variant-numeric: tabular-nums;
+    }
+    /* Multi-tier Win-Rate Gradients:
+       > 50% Green (3 tiers: 50~60%, 60~75%, >=75%)
+       == 50% Yellow (amber gradient)
+       < 50% Red (3 tiers: 40~50%, 25~40%, <25%) */
+    .sc-win-hi {
+      background: linear-gradient(145deg, #059669 0%, #047857 100%);
+      color: #ffffff; border-color: rgba(4, 120, 87, 0.45);
+    }
+    .sc-win-mid {
+      background: linear-gradient(145deg, #34d399 0%, #10b981 100%);
+      color: #ffffff; border-color: rgba(16, 185, 129, 0.4);
+    }
+    .sc-win-lo {
+      background: linear-gradient(145deg, #d1fae5 0%, #a7f3d0 100%);
+      color: #065f46; border-color: rgba(16, 185, 129, 0.28);
+    }
+    .sc-even {
+      background: linear-gradient(145deg, #fef08a 0%, #facc15 100%);
+      color: #713f12; border-color: rgba(234, 179, 8, 0.45);
+    }
+    .sc-loss-lo {
+      background: linear-gradient(145deg, #ffe4e6 0%, #fecdd3 100%);
+      color: #9f1239; border-color: rgba(244, 63, 94, 0.28);
+    }
+    .sc-loss-mid {
+      background: linear-gradient(145deg, #fb7185 0%, #e11d48 100%);
+      color: #ffffff; border-color: rgba(225, 29, 72, 0.4);
+    }
+    .sc-loss-hi {
+      background: linear-gradient(145deg, #be123c 0%, #881337 100%);
+      color: #ffffff; border-color: rgba(136, 19, 55, 0.5);
+    }
+
     /* Developer Prestige Aesthetic */
     .dev-badge {
       display: inline-flex; align-items: center; gap: 4px;
@@ -2137,6 +2224,31 @@
         </div>
       </div>
 
+      <!-- 本季每日排位胜率日历视图 -->
+      <div class="w-card">
+        <div class="card-hd" style="margin-bottom:8px;">
+          <div>
+            <div class="card-title">本季排位胜率日历</div>
+            <div id="seasonCalSub" style="font-size:11px; color:var(--text-muted); margin-top:2px;">点击有对局的日期可直达当日详情</div>
+          </div>
+          <div class="season-cal-legend" title="低胜率红 → 50%黄 → 高胜率绿">
+            <span>低</span>
+            <span class="cal-leg-dot" style="background:#be123c;"></span>
+            <span class="cal-leg-dot" style="background:#fb7185;"></span>
+            <span class="cal-leg-dot" style="background:#fecdd3;"></span>
+            <span class="cal-leg-dot" style="background:#facc15;"></span>
+            <span class="cal-leg-dot" style="background:#a7f3d0;"></span>
+            <span class="cal-leg-dot" style="background:#10b981;"></span>
+            <span class="cal-leg-dot" style="background:#047857;"></span>
+            <span>高</span>
+          </div>
+        </div>
+        <div class="season-cal-weekdays">
+          <div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div><div>日</div>
+        </div>
+        <div id="seasonWinrateCalGrid" class="season-cal-grid"></div>
+      </div>
+
       <!-- 本季主力英雄（支持上下滑动 + 出场次数/胜率切换 + 单个英雄出场地图可展开/收起） -->
       <div class="w-card">
         <div class="card-hd">
@@ -2676,10 +2788,16 @@
       finally { btn.disabled = false; btn.textContent = old; }
     }
 
-    function showLoggedInState() {
-      document.getElementById('topRightArea').innerHTML = isDemo
+    function updateTopBarActions() {
+      const topEl = document.getElementById('topRightArea');
+      if (!topEl) return;
+      topEl.innerHTML = isDemo
         ? `<button class="nav-action" onclick="logout()">退出演示</button>`
         : `${dashData?.isDeveloper ? '<button class="nav-action dev-console-btn" onclick="openDevConsole()">⚡ 控制台</button>' : ''}<button class="nav-action accent" onclick="copyAutoLoginLink()" title="复制免登直达链接">免登直达</button><button class="nav-action" onclick="logout()">退出</button>`;
+    }
+
+    function showLoggedInState() {
+      updateTopBarActions();
       switchMainModule(currentTab);
     }
 
@@ -3995,6 +4113,121 @@
       }).join('');
     }
 
+    
+    function getWinrateTierClass(wins, losses, winRate) {
+      const total = (Number(wins) || 0) + (Number(losses) || 0);
+      if (total <= 0) return '';
+      const wr = Number(winRate);
+      if (wins === losses || Math.abs(wr - 50) < 0.05) return 'sc-even';
+      if (wr > 50) {
+        if (wr >= 75) return 'sc-win-hi';
+        if (wr >= 60) return 'sc-win-mid';
+        return 'sc-win-lo';
+      }
+      if (wr <= 25) return 'sc-loss-hi';
+      if (wr < 40) return 'sc-loss-mid';
+      return 'sc-loss-lo';
+    }
+
+    function jumpToDailyDateFromCal(dateStr) {
+      if (!dateStr) return;
+      const picker = document.getElementById('datePicker');
+      if (picker) picker.value = dateStr;
+      switchMainModule('daily');
+      if (typeof loadDashboard === 'function') loadDashboard(dateStr);
+    }
+
+    function renderSeasonWinrateCalendar(cs) {
+      const gridEl = document.getElementById('seasonWinrateCalGrid');
+      const subEl = document.getElementById('seasonCalSub');
+      if (!gridEl || !cs) return;
+
+      const startStr = cs.startDate || '';
+      const effEndIso = cs.customEndIso || cs.endIso || '';
+      const endStr = effEndIso && !isNaN(new Date(effEndIso).getTime())
+        ? new Date(new Date(effEndIso).getTime() + 8 * 3600 * 1000).toISOString().slice(0, 10)
+        : (cs.endDate || '');
+
+      if (!startStr || !endStr) {
+        gridEl.innerHTML = '<div style="grid-column:1/-1; text-align:center; font-size:12px; color:#94a3b8; padding:12px 0;">暂无赛季日期范围</div>';
+        return;
+      }
+
+      const dayMap = new Map();
+      for (const item of Array.isArray(cs.dailySummary) ? cs.dailySummary : []) {
+        if (item && item.date) dayMap.set(item.date, item);
+      }
+
+      const parseUtcDay = (s) => {
+        const [y, m, d] = s.split('-').map(Number);
+        return new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+      };
+      const fmtUtcDay = (dt) => dt.toISOString().slice(0, 10);
+
+      const startDt = parseUtcDay(startStr);
+      const endDt = parseUtcDay(endStr);
+
+      // Align grid start to Monday (getUTCDay: 0=Sun..6=Sat -> Mon=0..Sun=6)
+      const startDow = (startDt.getUTCDay() + 6) % 7;
+      const gridStart = new Date(startDt.getTime() - startDow * 86400000);
+      const endDow = (endDt.getUTCDay() + 6) % 7;
+      const gridEnd = new Date(endDt.getTime() + (6 - endDow) * 86400000);
+
+      const todayCst = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+      const cells = [];
+      let activeDays = 0, greenDays = 0, yellowDays = 0, redDays = 0;
+
+      for (let t = gridStart.getTime(); t <= gridEnd.getTime(); t += 86400000) {
+        const curDt = new Date(t);
+        const dStr = fmtUtcDay(curDt);
+        const inSeason = dStr >= startStr && dStr <= endStr;
+        const dd = String(curDt.getUTCDate());
+        const mmdd = `${curDt.getUTCMonth() + 1}/${curDt.getUTCDate()}`;
+        const labelDay = curDt.getUTCDate() === 1 || dStr === startStr ? mmdd : dd;
+
+        if (!inSeason) {
+          cells.push(`<div class="sc-cell out-season"><span class="sc-day">${dd}</span><span></span><span></span></div>`);
+          continue;
+        }
+
+        const stat = dayMap.get(dStr);
+        const wins = Number(stat?.wins || 0);
+        const losses = Number(stat?.losses || 0);
+        const decided = wins + losses;
+        const todayCls = dStr === todayCst ? ' today-ring' : '';
+
+        if (stat && decided > 0) {
+          const wr = typeof stat.winRate === 'number' ? stat.winRate : Number(((wins / decided) * 100).toFixed(1));
+          const tierCls = getWinrateTierClass(wins, losses, wr);
+          activeDays++;
+          if (tierCls.startsWith('sc-win')) greenDays++;
+          else if (tierCls === 'sc-even') yellowDays++;
+          else redDays++;
+
+          cells.push(`
+            <div class="sc-cell has-games ${tierCls}${todayCls}" onclick="jumpToDailyDateFromCal('${dStr}')" title="${dStr} · ${wins}胜${losses}负 (${wr}%)">
+              <span class="sc-day">${labelDay}</span>
+              <span class="sc-wr">${Math.round(wr)}%</span>
+              <span class="sc-rec">${wins}W${losses}L</span>
+            </div>`);
+        } else {
+          cells.push(`
+            <div class="sc-cell${todayCls}" title="${dStr} · 暂无排位对局">
+              <span class="sc-day">${labelDay}</span>
+              <span class="sc-wr" style="opacity:0.35;">-</span>
+              <span class="sc-rec"></span>
+            </div>`);
+        }
+      }
+
+      gridEl.innerHTML = cells.join('');
+      if (subEl) {
+        subEl.textContent = activeDays > 0
+          ? `共 ${activeDays} 个排位日：绿 ${greenDays} 天 · 黄 ${yellowDays} 天 · 红 ${redDays} 天（点击直达）`
+          : '本赛季暂无排位对局记录';
+      }
+    }
+
     function renderSeasonTab(cs, reports, p) {
       document.getElementById('sBannerNum').textContent = `官方第 ${cs.seasonNum || 51} 赛季`;
       document.getElementById('sBannerTitle').textContent = cs.shortTitle || cs.seasonKey;
@@ -4092,7 +4325,8 @@
       renderSeasonReportsPanel(reports, cs);
 
       if (currentTab === 'season') {
-        setTimeout(() => renderSeasonEloChart(cs), 50);
+        renderSeasonWinrateCalendar(cs);
+      setTimeout(() => renderSeasonEloChart(cs), 50);
       }
     }
 
