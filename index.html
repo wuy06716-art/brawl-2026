@@ -3930,9 +3930,7 @@
     function renderSeasonTab(cs, reports, p) {
       document.getElementById('sBannerNum').textContent = `官方第 ${cs.seasonNum || 51} 赛季`;
       document.getElementById('sBannerTitle').textContent = cs.shortTitle || cs.seasonKey;
-      let localCustomEnd = '';
-      try { localCustomEnd = localStorage.getItem('bs_custom_season_end_iso') || ''; } catch (_) {}
-      const effEndIso = cs.customEndIso || localCustomEnd || cs.endIso || '';
+      const effEndIso = cs.customEndIso || cs.endIso || '';
       const preview = effEndIso ? calcNextSeasonPreview(effEndIso) : null;
       const isRest = cs.isRestPeriod || Boolean(preview?.isRestNow);
       const effDaysLeft = preview ? preview.daysLeft : (cs.daysLeft ?? '--');
@@ -4591,9 +4589,7 @@
     function openSeasonEndModal() {
       const cs = dashData?.currentSeason;
       const inp = document.getElementById('seasonEndInput');
-      let localCustomEnd = '';
-      try { localCustomEnd = localStorage.getItem('bs_custom_season_end_iso') || ''; } catch (_) {}
-      const effIso = cs?.customEndIso || localCustomEnd || '';
+      const effIso = cs?.customEndIso || '';
       if (inp) {
         if (effIso && !isNaN(new Date(effIso).getTime())) {
           const cst = new Date(new Date(effIso).getTime() + 8 * 3600 * 1000);
@@ -4631,7 +4627,7 @@
         if (d.warning) {
           toast('已生效（建议在 Supabase 加 custom_season_end_iso 列实现永久保存）');
         } else {
-          toast(endIso ? '已更新本赛季结束时间' : '已恢复默认换季日历');
+          toast(endIso ? '已更新并全站同步本赛季结束时间' : '已恢复默认换季日历并全站同步');
         }
         await loadDashboard();
       } catch (e) {
