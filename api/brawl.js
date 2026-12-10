@@ -152,6 +152,62 @@ function getRankedSeasonByKey(seasonKey) {
 // ---------- 通用工具 ----------
 
 // 关注列表持久化：优先读写独立表 followed_players，若尚未建表则回退读写 tracked_players.followed_tags
+const GLOBAL_SEASON_CONFIG_TAG = '__GLOBAL_SEASON__';
+const GLOBAL_SEASON_CONFIG_DATE = '1970-01-02';
+
+async function getGlobalSeasonEndIso() {
+  if (!isDbConfigured()) return null;
+  try {
+    const rows = await sbRequest(
+      `daily_adjustments?select=note&player_tag=eq.${encodeURIComponent(GLOBAL_SEASON_CONFIG_TAG)}&date_cst=eq.${GLOBAL_SEASON_CONFIG_DATE}&limit=1`
+    );
+    const raw = rows?.[0]?.note || '';
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    const iso = typeof parsed === 'string' ? parsed : (parsed?.customSeasonEndIso || '');
+    return iso && !isNaN(new Date(iso).getTime()) ? new Date(iso).toISOString() : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function setGlobalSeasonEndIso(validIso, updatedByTag = '') {
+  if (!isDbConfigured()) return false;
+  const nowIso = new Date().toISOString();
+  const payloadNote = JSON.stringify({
+    customSeasonEndIso: validIso || null,
+    updatedBy: updatedByTag || '',
+    updatedAt: nowIso,
+  });
+  await sbRequest('daily_adjustments?on_conflict=player_tag,date_cst', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: {
+      player_tag: GLOBAL_SEASON_CONFIG_TAG,
+      date_cst: GLOBAL_SEASON_CONFIG_DATE,
+      elo_override: null,
+      note: payloadNote,
+      updated_at: nowIso,
+    },
+  });
+  return true;
+}
+
+async function resolveEffectiveSeasonEndIso(playerTag = '') {
+  const globalIso = await getGlobalSeasonEndIso();
+  if (globalIso) return globalIso;
+  if (!playerTag || !isDbConfigured()) return null;
+  try {
+    const rows = await sbRequest(
+      `tracked_players?select=custom_season_end_iso&player_tag=eq.${encodeURIComponent(playerTag)}&limit=1`
+    );
+    const pIso = rows?.[0]?.custom_season_end_iso || null;
+    return pIso && !isNaN(new Date(pIso).getTime()) ? new Date(pIso).toISOString() : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 function checkTargetEligibility(player) {
   if (!player || typeof player !== 'object') return false;
   const rm = extractRankedMeta(player);
@@ -1541,8 +1597,7 @@ async function syncPlayerToDb(tag) {
   }
 
   // 自动检测已结算赛季是否需要归档或锁定最终结算分（含进入休赛期的当前赛季 + 上一官方赛季）
-  const playerCustomRow = await sbRequest(`tracked_players?select=custom_season_end_iso&player_tag=eq.${encodeURIComponent(tag)}&limit=1`).catch(() => []);
-  const syncCustomEnd = playerCustomRow?.[0]?.custom_season_end_iso || null;
+  const syncCustomEnd = await resolveEffectiveSeasonEndIso(tag);
   const curSeason = getRankedSeasonByDate(now, syncCustomEnd);
   const prevSeason = getRankedSeasonByKey(`S${curSeason.seasonNum - 1}`);
   const seasonsToFinalize = [];
@@ -1859,10 +1914,7 @@ function normalizeSeasonReports(rawReports, currentSeason = null) {
 async function buildAndSaveSeasonReport(tag, seasonKey, customTitle, notes, customEndIso = null) {
   let effCustomEnd = customEndIso;
   if (effCustomEnd === null) {
-    try {
-      const pRow = await sbRequest(`tracked_players?select=custom_season_end_iso&player_tag=eq.${encodeURIComponent(tag)}&limit=1`);
-      effCustomEnd = pRow?.[0]?.custom_season_end_iso || null;
-    } catch (_) {}
+    effCustomEnd = await resolveEffectiveSeasonEndIso(tag);
   }
   const curSeasonNow = getRankedSeasonByDate(new Date(), effCustomEnd);
   const parsedKeyInfo = getRankedSeasonByKey(seasonKey);
@@ -2015,8 +2067,7 @@ async function handleDashboard(req, res) {
   const scope = req.query.scope === 'all' ? 'all' : 'ranked';
   const prevDayDate = new Date(new Date(`${targetDate}T12:00:00Z`).getTime() - 86400000).toISOString().slice(0, 10);
   const nextDayDate = new Date(new Date(`${targetDate}T12:00:00Z`).getTime() + 86400000).toISOString().slice(0, 10);
-  const playerPre = await sbRequest(`tracked_players?select=custom_season_end_iso&player_tag=eq.${encodeURIComponent(tag)}&limit=1`).catch(() => []);
-  const customEndIso = playerPre?.[0]?.custom_season_end_iso || null;
+  const customEndIso = await resolveEffectiveSeasonEndIso(tag);
   const curSeason = getRankedSeasonByDate(new Date(), customEndIso);
 
   const livePlayerPromise = fetchPlayerOnly(tag).catch(() => null);
@@ -2820,24 +2871,15 @@ module.exports = async function handler(req, res) {
       const body = await readJsonBody(req);
       const rawEnd = String(body.endIso || '').trim();
       const validIso = rawEnd && !isNaN(new Date(rawEnd).getTime()) ? new Date(rawEnd).toISOString() : null;
+      await setGlobalSeasonEndIso(validIso, tag);
       try {
         await sbRequest(`tracked_players?player_tag=eq.${encodeURIComponent(tag)}`, {
           method: 'PATCH',
           headers: { Prefer: 'return=minimal' },
           body: { custom_season_end_iso: validIso },
         });
-        return res.status(200).json({ ok: true, customSeasonEndIso: validIso, persisted: true });
-      } catch (e) {
-        if (String(e.message || '').includes('custom_season_end_iso')) {
-          return res.status(200).json({
-            ok: true,
-            customSeasonEndIso: validIso,
-            persisted: false,
-            warning: '数据表尚未添加 custom_season_end_iso 列，已在当前会话生效；如需跨设备持久保存，请在 Supabase 执行 ALTER TABLE tracked_players ADD COLUMN custom_season_end_iso text;',
-          });
-        }
-        throw e;
-      }
+      } catch (_) {}
+      return res.status(200).json({ ok: true, customSeasonEndIso: validIso, globalSynced: true, persisted: true });
     }
 
     if (action === 'archive_season' && req.method === 'POST') {
