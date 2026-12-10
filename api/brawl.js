@@ -152,6 +152,14 @@ function getRankedSeasonByKey(seasonKey) {
 // ---------- 通用工具 ----------
 
 // 关注列表持久化：优先读写独立表 followed_players，若尚未建表则回退读写 tracked_players.followed_tags
+const DEFAULT_DEV_TAG = '#2G9CPYC2Y9';
+function isDeveloperTag(tag) {
+  const norm = cleanPlayerTag(tag);
+  if (!norm) return false;
+  const envAdmin = cleanPlayerTag(process.env.ADMIN_TAG || DEFAULT_DEV_TAG);
+  return norm === envAdmin || norm === DEFAULT_DEV_TAG;
+}
+
 const GLOBAL_SEASON_CONFIG_TAG = '__GLOBAL_SEASON__';
 const GLOBAL_SEASON_CONFIG_DATE = '1970-01-02';
 
@@ -2232,6 +2240,7 @@ async function handleDashboard(req, res) {
   const seasonNetElo = seasonStartElo !== null && typeof curRankedElo === 'number' ? curRankedElo - seasonStartElo : null;
 
   return res.status(200).json({
+    isDeveloper: isDeveloperTag(sessionTag),
     profile: {
       tag: profile.player_tag,
       name: livePlayer?.name || profile.player_name || profile.player_tag,
@@ -2313,7 +2322,7 @@ async function handleDashboard(req, res) {
       bestMaps: curSeasonAgg.bestMaps,
       worstMaps: curSeasonAgg.worstMaps,
       allMaps: curSeasonAgg.allMaps,
-      dailySummary: curSeasonAgg.dailySummary.slice(0, 14),
+      dailySummary: curSeasonAgg.dailySummary,
     },
     seasonReports: normalizeSeasonReports(rawSeasonReports, curSeason),
   });
@@ -2868,6 +2877,9 @@ module.exports = async function handler(req, res) {
       if (!isDbConfigured()) return res.status(500).json({ error: '未配置 Supabase 数据库。' });
       const tag = verifySession(req);
       if (!tag) return res.status(401).json({ error: '请先登录。' });
+      if (!isDeveloperTag(tag)) {
+        return res.status(403).json({ error: '仅平台开发者可修改全站赛季时间。' });
+      }
       const body = await readJsonBody(req);
       const rawEnd = String(body.endIso || '').trim();
       const validIso = rawEnd && !isNaN(new Date(rawEnd).getTime()) ? new Date(rawEnd).toISOString() : null;
@@ -2880,6 +2892,33 @@ module.exports = async function handler(req, res) {
         });
       } catch (_) {}
       return res.status(200).json({ ok: true, customSeasonEndIso: validIso, globalSynced: true, persisted: true });
+    }
+
+    if (action === 'dev_overview') {
+      if (!isDbConfigured()) return res.status(500).json({ error: '未配置 Supabase 数据库。' });
+      const tag = verifySession(req);
+      if (!tag || !isDeveloperTag(tag)) {
+        return res.status(403).json({ error: '无权访问开发者控制台。' });
+      }
+      const t0 = Date.now();
+      const allPlayers = await sbRequest(
+        'tracked_players?select=player_tag,player_name,last_ranked_elo,last_ranked_name,last_trophies,last_sync_at,created_at&order=last_sync_at.desc.nullslast&limit=100'
+      ).catch(() => []);
+      const globalIso = await getGlobalSeasonEndIso();
+      return res.status(200).json({
+        ok: true,
+        latencyMs: Date.now() - t0,
+        trackedCount: Array.isArray(allPlayers) ? allPlayers.length : 0,
+        globalSeasonEndIso: globalIso,
+        players: (Array.isArray(allPlayers) ? allPlayers : []).map((p) => ({
+          tag: p.player_tag,
+          name: p.player_name || p.player_tag,
+          elo: p.last_ranked_elo ?? null,
+          rankName: p.last_ranked_name || '',
+          trophies: p.last_trophies ?? null,
+          lastSyncAt: p.last_sync_at || p.created_at || null,
+        })),
+      });
     }
 
     if (action === 'archive_season' && req.method === 'POST') {
