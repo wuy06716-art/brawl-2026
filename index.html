@@ -254,48 +254,10 @@
     }
     .hero-card.dev-mode {
       background:
-        radial-gradient(circle at 18% 20%, rgba(246, 196, 83, 0.20) 0%, rgba(246, 196, 83, 0) 44%),
-        radial-gradient(circle at 86% 78%, rgba(217, 119, 6, 0.18) 0%, rgba(217, 119, 6, 0) 48%),
-        linear-gradient(125deg, #090c14 0%, #171b26 35%, #241d2b 68%, #0c101b 100%);
-      background-size: 160% 160%, 160% 160%, 220% 220%;
-      animation: devAuraShift 7s ease-in-out infinite;
-      border: 1px solid rgba(246, 196, 83, 0.42);
-      box-shadow: 0 12px 28px rgba(9, 13, 22, 0.36), 0 0 0 1px rgba(246, 196, 83, 0.08) inset;
-    }
-    .hero-card.dev-mode::before {
-      content: "";
-      position: absolute; inset: 0;
-      pointer-events: none; z-index: 1;
-      background: linear-gradient(
-        112deg,
-        transparent 18%,
-        rgba(255, 236, 179, 0.06) 36%,
-        rgba(246, 196, 83, 0.24) 48%,
-        rgba(255, 248, 220, 0.12) 53%,
-        transparent 72%
-      );
-      background-size: 240% 100%;
-      animation: devGoldSweep 4.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    }
-    .hero-card.dev-mode::after {
-      content: "";
-      position: absolute; left: 0; right: 0; top: 0; height: 1.5px;
-      pointer-events: none; z-index: 3;
-      background: linear-gradient(90deg, transparent, rgba(246, 196, 83, 0.9), rgba(254, 240, 138, 1), rgba(246, 196, 83, 0.9), transparent);
-      background-size: 200% 100%;
-      animation: devRimFlow 3.6s linear infinite;
-    }
-    @keyframes devGoldSweep {
-      0% { background-position: 140% 0; }
-      55%, 100% { background-position: -120% 0; }
-    }
-    @keyframes devAuraShift {
-      0%, 100% { background-position: 0% 20%, 90% 80%, 0% 50%; }
-      50% { background-position: 85% 30%, 15% 70%, 100% 50%; }
-    }
-    @keyframes devRimFlow {
-      0% { background-position: 100% 0; }
-      100% { background-position: -100% 0; }
+        radial-gradient(circle at 88% 16%, rgba(246, 196, 83, 0.16) 0%, rgba(246, 196, 83, 0) 46%),
+        linear-gradient(135deg, #0b0f19 0%, #161b26 56%, #1d1a24 100%);
+      border: 1px solid rgba(246, 196, 83, 0.34);
+      box-shadow: 0 10px 24px rgba(9, 13, 22, 0.3);
     }
     .hero-card.dev-mode .hero-kicker {
       color: #f6c453;
@@ -2775,6 +2737,7 @@
       document.getElementById('modulePro').classList.toggle('hidden', mod !== 'pro');
 
       if (mod === 'season' && dashData) {
+        renderSeasonWinrateCalendar(dashData.currentSeason);
         setTimeout(() => renderSeasonEloChart(dashData.currentSeason), 50);
       }
       if (mod === 'wrapped') {
@@ -4384,9 +4347,10 @@
       // 官方赛季归档列表（含最高分、结算最终分、常用英雄前五与可展开搭子/地图）
       renderSeasonReportsPanel(reports, cs);
 
+      renderSeasonWinrateCalendar(cs);
+
       if (currentTab === 'season') {
-        renderSeasonWinrateCalendar(cs);
-      setTimeout(() => renderSeasonEloChart(cs), 50);
+        setTimeout(() => renderSeasonEloChart(cs), 50);
       }
     }
 
