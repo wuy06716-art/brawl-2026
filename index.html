@@ -233,24 +233,38 @@
       color: #ffffff; border-color: rgba(136, 19, 55, 0.5);
     }
 
-    /* Developer Prestige Aesthetic */
-    .dev-badge {
-      display: inline-flex; align-items: center; gap: 4px;
-      padding: 2px 8px; border-radius: 999px;
-      font-size: 10px; font-weight: 900; letter-spacing: 0.9px;
-      background: linear-gradient(135deg, #18181b 0%, #27272a 100%);
-      color: #f6c453; border: 1px solid rgba(246, 196, 83, 0.55);
-      box-shadow: 0 2px 8px rgba(246, 196, 83, 0.22);
-      vertical-align: middle; text-transform: uppercase;
-    }
-    .dev-badge-dot {
-      width: 5px; height: 5px; border-radius: 50%;
-      background: #f6c453; box-shadow: 0 0 6px #f6c453;
-    }
+    /* Developer Console (Clean Light Theme) */
     .nav-action.dev-console-btn {
-      background: linear-gradient(135deg, #111827 0%, #1f2937 100%);
-      color: #f6c453; border: 1px solid rgba(246, 196, 83, 0.5);
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+      background: #f1f5f9;
+      color: #0f172a;
+      border-color: #cbd5e1;
+    }
+    .dev-kpi-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;
+    }
+    .dev-kpi-item {
+      background: #f8fafc; border: 1px solid #e2e8f0;
+      border-radius: 10px; padding: 10px 8px; text-align: center;
+    }
+    .dev-kpi-lbl {
+      font-size: 11px; color: #64748b; margin-bottom: 4px; font-weight: 600;
+      white-space: nowrap;
+    }
+    .dev-kpi-val {
+      font-size: 14px; font-weight: 800; color: #0f172a;
+      font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .dev-kpi-val.is-override { color: var(--purple); }
+    .dev-panel-card {
+      background: #f8fafc; border: 1px solid #e2e8f0;
+      border-radius: 12px; padding: 13px 14px;
+    }
+    .dev-sync-tag {
+      display: inline-flex; align-items: center;
+      font-size: 10.5px; font-weight: 700;
+      padding: 2px 8px; border-radius: 999px;
+      background: var(--purple-light); color: var(--purple);
+      white-space: nowrap;
     }
     .hero-card.dev-mode {
       background:
@@ -265,31 +279,6 @@
       letter-spacing: 1px;
       font-size: 9.5px;
     }
-    .dev-modal-sheet {
-      background: linear-gradient(180deg, #0f172a 0%, #111827 100%);
-      color: #f8fafc;
-      border: 1px solid rgba(246, 196, 83, 0.32);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
-    }
-    .dev-kpi-grid {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;
-    }
-    .dev-kpi-item {
-      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.09);
-      border-radius: 10px; padding: 8px 10px;
-    }
-    .dev-kpi-lbl { font-size: 10px; color: #94a3b8; margin-bottom: 2px; }
-    .dev-kpi-val { font-size: 14px; font-weight: 900; color: #f6c453; font-variant-numeric: tabular-nums; }
-    .dev-panel-card {
-      background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.09);
-      border-radius: 12px; padding: 11px 12px; margin-bottom: 10px;
-    }
-    .dev-player-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 7px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-      font-size: 12px;
-    }
-    .dev-player-row:last-child { border-bottom: none; }
 
     /* Hero Card */
     .hero-card {
@@ -2109,7 +2098,6 @@
             <div class="hero-name">
               <span id="dashName">-</span>
               <span id="dashTag" class="hero-tag">#TAG</span>
-              <span id="devRoleBadge" class="dev-badge hidden"><span class="dev-badge-dot"></span>DEV</span>
             </div>
             <div id="dashSubline" class="hero-sub">战队：-</div>
 
@@ -2218,7 +2206,7 @@
       <div class="w-card">
         <div class="card-hd">
           <div class="card-title">本赛季实时战绩</div>
-          <div style="display:flex; gap:6px;"><button id="btnSeasonEndGlobal" class="btn-ghost hidden" style="padding:5px 9px; font-size:11px; background:#18181b; color:#f6c453; border-color:rgba(246,196,83,0.45);" onclick="openSeasonEndModal()">⏱ 全站换季时间</button><button class="refresh-btn" style="padding:5px 11px; font-size:11px;" onclick="openArchiveSeasonModal()">★ 归档本季报告</button></div>
+          <div style="display:flex; gap:6px;"><button id="btnSeasonEndGlobal" class="btn-ghost hidden" style="padding:5px 9px; font-size:11px;" onclick="openSeasonEndModal()">⏱ 设结束时间</button><button class="refresh-btn" style="padding:5px 11px; font-size:11px;" onclick="openArchiveSeasonModal()">★ 归档本季报告</button></div>
         </div>
         <div id="seasonKpiStrip" class="kpi-strip" style="padding-bottom:2px;"></div>
       </div>
@@ -2805,7 +2793,7 @@
       if (!topEl) return;
       topEl.innerHTML = isDemo
         ? `<button class="nav-action" onclick="logout()">退出演示</button>`
-        : `${dashData?.isDeveloper ? '<button class="nav-action dev-console-btn" onclick="openDevConsole()">⚡ 控制台</button>' : ''}<button class="nav-action accent" onclick="copyAutoLoginLink()" title="复制免登直达链接">免登直达</button><button class="nav-action" onclick="logout()">退出</button>`;
+        : `${dashData?.isDeveloper ? '<button class="nav-action dev-console-btn" onclick="openDevConsole()">控制台</button>' : ''}<button class="nav-action accent" onclick="copyAutoLoginLink()" title="复制免登直达链接">免登直达</button><button class="nav-action" onclick="logout()">退出</button>`;
     }
 
     function showLoggedInState() {
@@ -3467,11 +3455,9 @@
       const isViewingSelfDev = isDev && !data?.isViewingOther;
       const heroCardEl = document.getElementById('mainHeroCard');
       const kickerEl = document.getElementById('heroKicker');
-      const devBadgeEl = document.getElementById('devRoleBadge');
       const seasonBtnEl = document.getElementById('btnSeasonEndGlobal');
       if (heroCardEl) heroCardEl.classList.toggle('dev-mode', isViewingSelfDev);
       if (kickerEl) kickerEl.textContent = isViewingSelfDev ? 'SYSTEM ARCHITECT · DEVELOPER' : 'PLAYER OVERVIEW';
-      if (devBadgeEl) devBadgeEl.classList.toggle('hidden', !isViewingSelfDev);
       if (seasonBtnEl) seasonBtnEl.classList.toggle('hidden', !isDev);
       updateTopBarActions();
       updateProViewingBanner(data);
@@ -4920,15 +4906,17 @@
       const cs = dashData?.currentSeason;
       const descEl = document.getElementById('devGlobalSeasonDesc');
       const modeEl = document.getElementById('devKpiSeasonMode');
+      const resetBtn = document.getElementById('btnDevResetSeason');
       if (cs?.customEndIso) {
         const cstStr = new Date(new Date(cs.customEndIso).getTime() + 8 * 3600 * 1000).toISOString().replace('T', ' ').slice(0, 16);
-        if (modeEl) modeEl.textContent = '已全局覆写';
-        if (descEl) descEl.innerHTML = `当前全站统一截止：<strong style="color:#f6c453;">${cstStr}</strong>（北京时间），所有用户与职业选手已同步。`;
+        if (modeEl) { modeEl.textContent = '已覆写'; modeEl.classList.add('is-override'); }
+        if (descEl) descEl.innerHTML = `当前全站统一截止：<strong style="color:#0f172a;">${cstStr}</strong>（北京时间），所有用户与关注选手已自动同步。`;
+        if (resetBtn) resetBtn.classList.remove('hidden');
       } else {
-        if (modeEl) modeEl.textContent = '官方默认';
+        if (modeEl) { modeEl.textContent = '官方默认'; modeEl.classList.remove('is-override'); }
         if (descEl) descEl.textContent = `当前跟随官方默认日历（${cs?.endDate || '--'} ${cs?.endHm || '17:00'} 结束）。`;
+        if (resetBtn) resetBtn.classList.add('hidden');
       }
-      const listEl = document.getElementById('devPlayersList');
       if (!sessionToken || isDemo) return;
       try {
         const resp = await fetch('/api/brawl?action=dev_overview', {
@@ -4936,30 +4924,31 @@
         });
         const d = await resp.json();
         if (!resp.ok) throw new Error(d.error || '加载失败');
-        document.getElementById('devKpiTracked').textContent = `${d.trackedCount ?? 0} 人`;
-        document.getElementById('devKpiLatency').textContent = `${d.latencyMs ?? '--'} ms`;
-        const rows = Array.isArray(d.players) ? d.players : [];
-        if (!rows.length) {
-          listEl.innerHTML = '<div style="font-size:12px; color:#94a3b8; padding:8px 0;">暂无追踪记录</div>';
-          return;
-        }
-        listEl.innerHTML = rows.map((pl) => {
-          const isMe = pl.tag === sessionTag;
-          const eloStr = typeof pl.elo === 'number' ? `${fmtNum(pl.elo)}分` : '--';
-          return `
-            <div class="dev-player-row">
-              <div style="min-width:0;">
-                <div style="font-weight:800; color:#f8fafc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                  ${esc(pl.name)} <span style="font-size:11px; color:#94a3b8; font-weight:600;">${esc(pl.tag)}</span>
-                  ${isMe ? '<span style="font-size:10px; color:#f6c453; margin-left:4px;">(本机)</span>' : ''}
-                </div>
-                <div style="font-size:10.5px; color:#94a3b8;">${eloStr} · ${typeof pl.trophies === 'number' ? fmtNum(pl.trophies) + '杯' : '--'}</div>
-              </div>
-              <button class="nav-action" style="background:rgba(246,196,83,0.14); color:#f6c453; border-color:rgba(246,196,83,0.35);" onclick="closeModal('devConsoleModal'); viewFollowedPlayer('${esc(pl.tag)}');">切换查看</button>
-            </div>`;
-        }).join('');
+        const trackedEl = document.getElementById('devKpiTracked');
+        const latEl = document.getElementById('devKpiLatency');
+        if (trackedEl) trackedEl.textContent = `${d.trackedCount ?? 0} 人`;
+        if (latEl) latEl.textContent = `${d.latencyMs ?? '--'} ms`;
       } catch (e) {
-        if (listEl) listEl.innerHTML = `<div style="font-size:12px; color:#fda4af; padding:8px 0;">${esc(e.message)}</div>`;
+        toast(e.message);
+      }
+    }
+
+    async function resetGlobalSeasonEnd() {
+      if (isDemo || !sessionToken) return;
+      try {
+        const resp = await fetch('/api/brawl?action=save_season_end', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
+          body: JSON.stringify({ endIso: '' }),
+        });
+        const d = await resp.json();
+        if (!resp.ok) throw new Error(d.error || '重置失败');
+        try { localStorage.removeItem('bs_custom_season_end_iso'); } catch (_) {}
+        closeModal('devConsoleModal');
+        toast('已恢复官方默认换季日历并全站同步');
+        await loadDashboard();
+      } catch (e) {
+        toast(e.message);
       }
     }
 
@@ -6510,13 +6499,10 @@
   </script>
 
   <div id="devConsoleModal" class="modal-backdrop hidden">
-    <div class="modal dev-modal-sheet" style="max-height:84vh; overflow-y:auto;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span class="dev-badge"><span class="dev-badge-dot"></span>ARCHITECT</span>
-          <strong style="font-size:16px; color:#ffffff;">开发者控制台</strong>
-        </div>
-        <button class="nav-action" style="background:rgba(255,255,255,0.1); color:#e2e8f0; border-color:rgba(255,255,255,0.15);" onclick="closeModal('devConsoleModal')">关闭</button>
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <strong style="font-size:16px; color:#0f172a;">开发者控制台</strong>
+        <button class="nav-action" onclick="closeModal('devConsoleModal')">关闭</button>
       </div>
 
       <div class="dev-kpi-grid">
@@ -6529,31 +6515,22 @@
           <div id="devKpiLatency" class="dev-kpi-val">-- ms</div>
         </div>
         <div class="dev-kpi-item">
-          <div class="dev-kpi-lbl">全站赛季基准</div>
+          <div class="dev-kpi-lbl">赛季基准</div>
           <div id="devKpiSeasonMode" class="dev-kpi-val">官方默认</div>
         </div>
       </div>
 
       <div class="dev-panel-card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <strong style="font-size:13px; color:#f6c453;">⏱ 全站赛季结束时间主控</strong>
-          <span style="font-size:10.5px; color:#94a3b8;">全员自动同步</span>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+          <strong style="font-size:13.5px; color:#0f172a;">全站赛季结束时间</strong>
+          <span class="dev-sync-tag">全员同步</span>
         </div>
-        <div id="devGlobalSeasonDesc" style="font-size:11.5px; color:#cbd5e1; margin-bottom:9px; line-height:1.5;">
+        <div id="devGlobalSeasonDesc" style="font-size:12px; color:#475569; margin-bottom:12px; line-height:1.55;">
           当前跟随官方默认日历（每月第3个周四 17:00）
         </div>
         <div style="display:flex; gap:8px;">
-          <button class="btn-primary" style="padding:8px 12px; font-size:12px; background:linear-gradient(135deg,#f59e0b,#d97706); color:#111827;" onclick="closeModal('devConsoleModal'); openSeasonEndModal();">修改全站结束时间</button>
-        </div>
-      </div>
-
-      <div class="dev-panel-card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <strong style="font-size:13px; color:#e2e8f0;">🛰️ 全站活跃档案快速切换</strong>
-          <span style="font-size:10.5px; color:#94a3b8;">点击直达视角</span>
-        </div>
-        <div id="devPlayersList" style="max-height:230px; overflow-y:auto;">
-          <div style="font-size:12px; color:#94a3b8; padding:8px 0;">正在拉取云端档案...</div>
+          <button class="btn-primary" style="flex:1; padding:9px 12px; font-size:12.5px;" onclick="closeModal('devConsoleModal'); openSeasonEndModal();">修改结束时间</button>
+          <button id="btnDevResetSeason" class="btn-ghost hidden" style="padding:9px 12px; font-size:12px; white-space:nowrap;" onclick="resetGlobalSeasonEnd()">恢复默认</button>
         </div>
       </div>
     </div>
