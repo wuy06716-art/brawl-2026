@@ -2901,23 +2901,15 @@ module.exports = async function handler(req, res) {
         return res.status(403).json({ error: '无权访问开发者控制台。' });
       }
       const t0 = Date.now();
-      const allPlayers = await sbRequest(
-        'tracked_players?select=player_tag,player_name,last_ranked_elo,last_ranked_name,last_trophies,last_sync_at,created_at&order=last_sync_at.desc.nullslast&limit=100'
-      ).catch(() => []);
-      const globalIso = await getGlobalSeasonEndIso();
+      const [allPlayers, globalIso] = await Promise.all([
+        sbRequest('tracked_players?select=player_tag&limit=500').catch(() => []),
+        getGlobalSeasonEndIso(),
+      ]);
       return res.status(200).json({
         ok: true,
         latencyMs: Date.now() - t0,
         trackedCount: Array.isArray(allPlayers) ? allPlayers.length : 0,
         globalSeasonEndIso: globalIso,
-        players: (Array.isArray(allPlayers) ? allPlayers : []).map((p) => ({
-          tag: p.player_tag,
-          name: p.player_name || p.player_tag,
-          elo: p.last_ranked_elo ?? null,
-          rankName: p.last_ranked_name || '',
-          trophies: p.last_trophies ?? null,
-          lastSyncAt: p.last_sync_at || p.created_at || null,
-        })),
       });
     }
 
