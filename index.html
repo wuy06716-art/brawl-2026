@@ -847,15 +847,17 @@
       border-radius: 14px;
       padding: 12px 13px;
       backdrop-filter: blur(10px);
+      min-width: 0;
+      overflow: hidden;
     }
     .s-glass-grid-2 {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 9px;
     }
     .s-glass-grid-3 {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
     }
     .s-stat-num {
@@ -5585,13 +5587,15 @@
             ${rsHeroHtml}
 
             <div class="s-glass-grid-2">
-              <div class="s-glass" style="padding:7px 10px;">
+              <div class="s-glass" style="padding:8px 10px;">
                 <div style="font-size:9.5px; color:#6ee7b7; font-weight:800;">🌿 排位福地</div>
-                <div style="font-size:12px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px;">${rs.bestMap ? `${esc(rs.bestMap.map)} · ${rs.bestMap.winRate}%` : '待解锁'}</div>
+                <div style="font-size:12.5px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">${rs.bestMap ? esc(rs.bestMap.map) : '待解锁'}</div>
+                <div style="font-size:10.5px; color:rgba(255,255,255,0.75); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">${rs.bestMap ? `${esc(trM(rs.bestMap.mode))} · <span style="color:#6ee7b7; font-weight:800;">${rs.bestMap.winRate}%</span>` : '多打几局排位解锁'}</div>
               </div>
-              <div class="s-glass" style="padding:7px 10px;">
+              <div class="s-glass" style="padding:8px 10px;">
                 <div style="font-size:9.5px; color:#fda4af; font-weight:800;">🌋 排位克星</div>
-                <div style="font-size:12px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px;">${rs.worstMap ? `${esc(rs.worstMap.map)} · ${rs.worstMap.winRate}%` : '暂无克星图'}</div>
+                <div style="font-size:12.5px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">${rs.worstMap ? esc(rs.worstMap.map) : '暂无克星图'}</div>
+                <div style="font-size:10.5px; color:rgba(255,255,255,0.75); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">${rs.worstMap ? `${esc(trM(rs.worstMap.mode))} · <span style="color:#fda4af; font-weight:800;">${rs.worstMap.winRate}%</span>` : '全图制霸中'}</div>
               </div>
             </div>
 
