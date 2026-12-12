@@ -2627,17 +2627,75 @@ async function handleWrapped(req, res) {
     .filter((b) => !clutchBrawler || b.name !== clutchBrawler.name)
     .sort((a, b) => a.winRate - b.winRate || b.seriesCount - a.seriesCount)[0] || null;
 
-  // 4) 高光巅峰日 & 上头破防日（附加当日最常用英雄）
-  const dayHeroMap = {};
-  for (const s of yearSeries) {
+  // 4) 纯排位年度汇总（独立过滤 is_ranked === true，用于年度排位汇总页与纯排位高光/破防日）
+  const rankedYearSeries = yearSeries.filter((s) => Boolean(s.is_ranked));
+  const rankedAgg = aggregateBySeries(rankedYearSeries);
+  const rankedDraws = rankedYearSeries.filter((s) => s.outcome !== 'victory' && s.outcome !== 'defeat').length;
+  const rankedMvpCount = rankedYearSeries.filter((s) => Boolean(s.is_star_player)).length;
+  const rankedDurationSec = rankedYearSeries.reduce((acc, s) => acc + (s.duration || 0), 0);
+  const rankedHours = Number((rankedDurationSec / 3600).toFixed(1));
+  const rankedNetElo = rankedYearSeries.reduce((acc, s) => acc + (typeof s.elo_change === 'number' ? s.elo_change : 0), 0);
+
+  // 纯排位单排 vs 组排（与全模式一致的组排判定规则）
+  const rankedMateFreqMap = new Map();
+  for (const s of rankedYearSeries) {
+    const seenInSeries = new Set();
+    for (const t of Array.isArray(s.teammates) ? s.teammates : []) {
+      if (!t || t.is_me || !t.tag) continue;
+      const k = normMateTag(t.tag);
+      if (k && !seenInSeries.has(k)) {
+        seenInSeries.add(k);
+        rankedMateFreqMap.set(k, (rankedMateFreqMap.get(k) || 0) + 1);
+      }
+    }
+  }
+  const rankedTop5Mates = new Set(
+    Array.from(rankedMateFreqMap.entries())
+      .filter(([, cnt]) => cnt > 3)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([k]) => k)
+  );
+  let rSoloStats = { seriesCount: 0, wins: 0, losses: 0, mvp: 0 };
+  let rPartyStats = { seriesCount: 0, wins: 0, losses: 0, mvp: 0 };
+  let rPrevMates = new Set();
+  for (const s of rankedYearSeries) {
+    const curMateTags = new Set(
+      (Array.isArray(s.teammates) ? s.teammates : [])
+        .filter((t) => t && !t.is_me && t.tag)
+        .map((t) => normMateTag(t.tag))
+        .filter(Boolean)
+    );
+    let isParty = false;
+    for (const k of curMateTags) {
+      if (rPrevMates.has(k) || rankedTop5Mates.has(k)) {
+        isParty = true;
+        break;
+      }
+    }
+    rPrevMates = curMateTags;
+    const bucket = isParty ? rPartyStats : rSoloStats;
+    bucket.seriesCount++;
+    if (s.outcome === 'victory') bucket.wins++;
+    else if (s.outcome === 'defeat') bucket.losses++;
+    if (s.is_star_player) bucket.mvp++;
+  }
+  const rankedSoloVsParty = {
+    solo: finalizeSplit(rSoloStats),
+    party: finalizeSplit(rPartyStats),
+  };
+
+  // 纯排位单日主力英雄映射
+  const rankedDayHeroMap = {};
+  for (const s of rankedYearSeries) {
     const d = s.battle_date_cst;
     if (!d || !s.brawler_name) continue;
-    if (!dayHeroMap[d]) dayHeroMap[d] = {};
-    dayHeroMap[d][s.brawler_name] = (dayHeroMap[d][s.brawler_name] || 0) + 1;
+    if (!rankedDayHeroMap[d]) rankedDayHeroMap[d] = {};
+    rankedDayHeroMap[d][s.brawler_name] = (rankedDayHeroMap[d][s.brawler_name] || 0) + 1;
   }
-  const attachDayHero = (dayObj) => {
+  const attachRankedDayHero = (dayObj) => {
     if (!dayObj) return null;
-    const heroes = dayHeroMap[dayObj.date] || {};
+    const heroes = rankedDayHeroMap[dayObj.date] || {};
     const topH = Object.entries(heroes).sort((a, b) => b[1] - a[1])[0];
     return { ...dayObj, topBrawler: topH ? topH[0] : null };
   };
@@ -2654,9 +2712,9 @@ async function handleWrapped(req, res) {
     if (typeof sn.trophies === 'number' && sn.trophies > peakTrophiesInYear) peakTrophiesInYear = sn.trophies;
   }
 
-  // 6) 年度最长连胜 / 连败记录（基于云端已记录对局）
+  // 6) 纯排位最长连胜 / 连败记录（基于云端已记录排位对局）
   let maxRecordedWinStreak = 0, curWinStreak = 0, maxRecordedLossStreak = 0, curLossStreak = 0;
-  for (const s of yearSeries) {
+  for (const s of rankedYearSeries) {
     if (s.outcome === 'victory') {
       curWinStreak++;
       if (curWinStreak > maxRecordedWinStreak) maxRecordedWinStreak = curWinStreak;
@@ -2668,8 +2726,40 @@ async function handleWrapped(req, res) {
     }
   }
 
-  const bestDay = attachDayHero([...agg.dailySummary].sort((a, b) => (b.wins - b.losses) - (a.wins - a.losses) || b.wins - a.wins)[0] || null);
-  const worstDay = attachDayHero([...agg.dailySummary].sort((a, b) => (a.wins - a.losses) - (b.wins - b.losses) || b.losses - a.losses)[0] || null);
+  // 纯排位高光巅峰日 & 上头破防日（避免同一天同时当选）
+  const rankedDays = [...(rankedAgg.dailySummary || [])];
+  const bestDayRaw = rankedDays.length
+    ? [...rankedDays].sort((a, b) => (b.wins - b.losses) - (a.wins - a.losses) || (b.eloDelta || 0) - (a.eloDelta || 0) || b.wins - a.wins)[0]
+    : null;
+  const bestDay = attachRankedDayHero(bestDayRaw);
+  const worstPool = rankedDays.length >= 2 && bestDay
+    ? rankedDays.filter((d) => d.date !== bestDay.date)
+    : rankedDays.filter((d) => d.losses > d.wins);
+  const worstDayRaw = worstPool.length
+    ? [...worstPool].sort((a, b) => (a.wins - a.losses) - (b.wins - b.losses) || (a.eloDelta || 0) - (b.eloDelta || 0) || b.losses - a.losses)[0]
+    : null;
+  const worstDay = attachRankedDayHero(worstDayRaw);
+
+  const rankedSummary = {
+    totalMatches: rankedTotal,
+    wins: rankedWins,
+    losses: rankedLosses,
+    draws: rankedDraws,
+    winRate: rankedWins + rankedLosses > 0 ? Number(((rankedWins / (rankedWins + rankedLosses)) * 100).toFixed(1)) : 0,
+    mvpCount: rankedMvpCount,
+    activeDays: rankedDays.length,
+    hours: rankedHours,
+    netElo: rankedNetElo,
+    combatStats: rankedAgg.combatStats,
+    maxWinStreak: maxRecordedWinStreak,
+    maxLossStreak: maxRecordedLossStreak,
+    soloVsParty: rankedSoloVsParty,
+    topBrawlers: (rankedAgg.topBrawlers || []).slice(0, 3),
+    bestMap: (rankedAgg.bestMaps || [])[0] || null,
+    worstMap: (rankedAgg.worstMaps || [])[0] || null,
+    bestDay,
+    worstDay,
+  };
 
   let peakHour = 21, peakHourGames = 0;
   hourly.forEach((c, h) => { if (c > peakHourGames) { peakHourGames = c; peakHour = h; } });
@@ -2736,6 +2826,7 @@ async function handleWrapped(req, res) {
     modeBreakdown,
     clutchBrawler,
     funBrawler,
+    rankedSummary,
     seasons: seasonsList,
     topPlayedBrawlers: agg.topBrawlers.slice(0, 6),
     topTrophyBrawlers: topByTrophies,
