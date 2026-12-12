@@ -2327,7 +2327,7 @@
         <!-- 翻页控制栏 -->
         <div class="story-nav-bar">
           <button id="btnStoryPrev" class="story-nav-btn" onclick="stepStory(-1)">‹ 上一页</button>
-          <div id="storyPageIndicator" class="story-page-dots">1 / 10</div>
+          <div id="storyPageIndicator" class="story-page-dots">1 / 11</div>
           <button id="btnStoryNext" class="story-nav-btn primary" onclick="stepStory(1)">下一页 ›</button>
         </div>
       </div>
@@ -5140,8 +5140,8 @@
         fallbackBrawlers: [16000076, 16000039],
       },
       {
-        label: 'HALL OF FAME · 年度荣誉称号',
-        grad: 'linear-gradient(145deg, #2c163b 0%, #592651 50%, #3a2a12 100%)',
+        label: 'RANKED SUMMARY · 年度排位汇总',
+        grad: 'linear-gradient(145deg, #121c38 0%, #261b4d 50%, #3a1936 100%)',
         posterUrls: [
           'https://brawlstars.fandom.com/wiki/Special:FilePath/Loading_Screen_Enchanted_Woods.png',
           'https://brawlstars.fandom.com/wiki/Special:FilePath/Enchanted_Woods_Loading_Screen.png',
@@ -5160,7 +5160,7 @@
     ];
 
     let storyIndex = 0;
-    let storyTotal = 10;
+    let storyTotal = 11;
     let storyTouchStartX = 0;
     let storyTouchStartY = 0;
     let storySwipeBound = false;
@@ -5306,7 +5306,7 @@
       document.getElementById('wrappedBody').classList.remove('hidden');
       const p = data.player, m = data.metrics, a = data.accountStats || {};
 
-      document.getElementById('wrappedTrackHint').textContent = `${p.name} · ${data.year} 年度翻页画册（共 10 页）`;
+      document.getElementById('wrappedTrackHint').textContent = `${p.name} · ${data.year} 年度翻页画册（共 11 页）`;
 
       const fromPlayed = (data.topPlayedBrawlers || []).length >= 2;
       const favBrawlers = fromPlayed ? data.topPlayedBrawlers : (data.topTrophyBrawlers || []);
@@ -5444,7 +5444,7 @@
 
             <div class="story-footnote">
               <span>${estSmallNote}</span>
-              <span>2 / 10</span>
+              <span>2 / 11</span>
             </div>
           </div>
         </div>
@@ -5499,13 +5499,105 @@
             ` : ''}
 
             <div style="margin-top:2px;">
-              <div style="font-size:11px; font-weight:700; color:rgba(255,255,255,0.68); margin-bottom:7px;">已记录排位赛季（实测胜率 ${m.recordedMatches ? m.winRate + '%' : '--'}）</div>
+              <div style="font-size:11px; font-weight:700; color:rgba(255,255,255,0.68); margin-bottom:7px;">已记录排位赛季（实测排位胜率 ${m.rankedTotal ? m.rankedWinRate + '%' : '--'}）</div>
               ${seasonRowsHtml}
             </div>
 
             <div class="story-footnote">
               <span>官方排位日历 · 每月第三个周四换季</span>
-              <span>3 / 10</span>
+              <span>3 / 11</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // P4: 新增！年度排位汇总（100% 纯排位实录）
+      const rs = data.rankedSummary || {
+        totalMatches: m.rankedTotal || 0,
+        wins: m.rankedWins || 0,
+        losses: m.rankedLosses || 0,
+        winRate: m.rankedWinRate || 0,
+        mvpCount: 0,
+        activeDays: 0,
+        hours: 0,
+        netElo: 0,
+        combatStats: {},
+        maxWinStreak: m.maxRecordedWinStreak || 0,
+        maxLossStreak: m.maxRecordedLossStreak || 0,
+        soloVsParty: { solo: { seriesCount: 0, winRate: 0 }, party: { seriesCount: 0, winRate: 0 } },
+        topBrawlers: [],
+        bestMap: null,
+        worstMap: null,
+      };
+      const rsCb = rs.combatStats || {};
+      const rsSolo = rs.soloVsParty?.solo || { seriesCount: 0, wins: 0, losses: 0, winRate: 0 };
+      const rsParty = rs.soloVsParty?.party || { seriesCount: 0, wins: 0, losses: 0, winRate: 0 };
+      const rsTop3 = Array.isArray(rs.topBrawlers) ? rs.topBrawlers.slice(0, 3) : [];
+      const rsHeroHtml = rsTop3.length
+        ? `<div class="s-glass-grid-3" style="margin-bottom:9px;">${rsTop3.map((b, idx) => `
+            <div class="s-glass" style="padding:8px 6px; text-align:center;">
+              <div style="font-size:9.5px; font-weight:800; color:${idx === 0 ? '#f6c453' : 'rgba(255,255,255,0.58)'}; margin-bottom:2px;">TOP ${idx + 1}</div>
+              <img src="https://cdn.brawlify.com/brawlers/borderless/${b.id || 16000000}.png" crossorigin="anonymous" alt="" style="width:36px; height:36px; object-fit:contain; margin:0 auto 3px; display:block;" onerror="this.style.visibility='hidden';" />
+              <div style="font-size:12px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(trB(b.name))}</div>
+              <div style="font-size:10px; color:rgba(255,255,255,0.72); margin-top:1px;">${b.seriesCount}局 · <span style="color:${b.winRate >= 50 ? '#6ee7b7' : '#fda4af'}; font-weight:800;">${b.winRate}%</span></div>
+            </div>`).join('')}</div>`
+        : `<div class="s-glass" style="text-align:center; font-size:11.5px; color:rgba(255,255,255,0.68); margin-bottom:9px;">同步排位对局后自动生成年度排位主力英雄榜</div>`;
+
+      const slideRanked = `
+        <div class="story-slide" id="storySlide-3">
+          ${buildStoryBackdrop(9, rsTop3[0]?.id || top1B?.id, rsTop3[1]?.id || top2B?.id)}
+          <div class="story-content">
+            <div class="story-season-chip">🏆 ${SEASON_POSTER_THEMES[9].label}</div>
+            <div class="story-h1">年度排位全景汇总</div>
+            <div class="story-desc">${rs.totalMatches > 0 ? `${data.year} 纯排位实录 · ${rs.activeDays} 个排位日 · 累计 ${rs.hours} 小时` : '开启云端同步后自动沉淀你的年度纯排位档案'}</div>
+
+            <div class="s-glass-grid-2" style="margin-bottom:9px;">
+              <div class="s-glass" style="padding:10px 11px;">
+                <div class="s-stat-num s-gold" style="font-size:19px;">${fmtNum(rs.totalMatches)} <span style="font-size:11px;">场</span></div>
+                <div class="s-stat-lbl">${rs.wins} 胜 ${rs.losses} 负${rs.netElo ? ` · ${rs.netElo >= 0 ? '+' : ''}${rs.netElo}分` : ''}</div>
+              </div>
+              <div class="s-glass" style="padding:10px 11px;">
+                <div class="s-stat-num ${rs.winRate >= 50 ? 's-mint' : 's-pink'}" style="font-size:19px;">${rs.totalMatches ? rs.winRate + '%' : '--'}</div>
+                <div class="s-stat-lbl">排位胜率 · MVP ${rs.mvpCount || 0}次 (${rsCb.mvpRate ?? 0}%)</div>
+              </div>
+              <div class="s-glass" style="padding:9px 11px;">
+                <div class="s-stat-num s-sky" style="font-size:16px;">KD ${typeof rsCb.kd === 'number' ? rsCb.kd : '--'} <span style="font-size:11px; color:rgba(255,255,255,0.72);">/ DPS ${typeof rsCb.avgDps === 'number' ? fmtNum(rsCb.avgDps) : '--'}</span></div>
+                <div class="s-stat-lbl">排位硬核战场效率</div>
+              </div>
+              <div class="s-glass" style="padding:9px 11px;">
+                <div class="s-stat-num" style="font-size:16px;"><span class="s-mint">${rs.maxWinStreak || 0}连胜</span> <span style="font-size:11px; opacity:0.55;">/</span> <span class="s-pink">${rs.maxLossStreak || 0}连败</span></div>
+                <div class="s-stat-lbl">排位连胜与连败极值</div>
+              </div>
+            </div>
+
+            <div class="s-glass-grid-2" style="margin-bottom:9px;">
+              <div class="s-glass" style="padding:8px 11px;">
+                <div style="font-size:10px; color:rgba(255,255,255,0.62); font-weight:700;">🐺 排位单排</div>
+                <div style="font-size:13.5px; font-weight:900; margin-top:2px;">${rsSolo.seriesCount} 局 · <span style="color:${rsSolo.winRate >= 50 ? '#6ee7b7' : '#fda4af'};">${rsSolo.seriesCount ? rsSolo.winRate + '%' : '--'}</span></div>
+              </div>
+              <div class="s-glass" style="padding:8px 11px;">
+                <div style="font-size:10px; color:rgba(255,255,255,0.62); font-weight:700;">🤝 排位组排</div>
+                <div style="font-size:13.5px; font-weight:900; margin-top:2px;">${rsParty.seriesCount} 局 · <span style="color:${rsParty.winRate >= 50 ? '#6ee7b7' : '#fda4af'};">${rsParty.seriesCount ? rsParty.winRate + '%' : '--'}</span></div>
+              </div>
+            </div>
+
+            <div style="font-size:10.5px; font-weight:700; color:rgba(255,255,255,0.68); margin-bottom:5px;">排位主力英雄 TOP 3</div>
+            ${rsHeroHtml}
+
+            <div class="s-glass-grid-2">
+              <div class="s-glass" style="padding:7px 10px;">
+                <div style="font-size:9.5px; color:#6ee7b7; font-weight:800;">🌿 排位福地</div>
+                <div style="font-size:12px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px;">${rs.bestMap ? `${esc(rs.bestMap.map)} · ${rs.bestMap.winRate}%` : '待解锁'}</div>
+              </div>
+              <div class="s-glass" style="padding:7px 10px;">
+                <div style="font-size:9.5px; color:#fda4af; font-weight:800;">🌋 排位克星</div>
+                <div style="font-size:12px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px;">${rs.worstMap ? `${esc(rs.worstMap.map)} · ${rs.worstMap.winRate}%` : '暂无克星图'}</div>
+              </div>
+            </div>
+
+            <div class="story-footnote">
+              <span>100% 纯排位实录统计</span>
+              <span>4 / 11</span>
             </div>
           </div>
         </div>
@@ -5513,7 +5605,7 @@
 
       // P4: 硬核账号资产 & 连胜之王
       const slide4 = `
-        <div class="story-slide" id="storySlide-3">
+        <div class="story-slide" id="storySlide-4">
           ${buildStoryBackdrop(3, streakB?.id)}
           <div class="story-content">
             <div class="story-season-chip">🏛️ ${SEASON_POSTER_THEMES[3].label}</div>
@@ -5567,7 +5659,7 @@
 
             <div class="story-footnote">
               <span>全量账号资产实时解析</span>
-              <span>4 / 10</span>
+              <span>5 / 11</span>
             </div>
           </div>
         </div>
@@ -5587,7 +5679,7 @@
       `).join('');
 
       const slide5 = `
-        <div class="story-slide" id="storySlide-4">
+        <div class="story-slide" id="storySlide-5">
           ${buildStoryBackdrop(4, top1B?.id, top2B?.id)}
           <div class="story-content">
             <div class="story-season-chip">👑 ${SEASON_POSTER_THEMES[4].label}</div>
@@ -5615,7 +5707,7 @@
 
             <div class="story-footnote">
               <span>${fromPlayed ? '按全年出战场次排序' : '按英雄历史最高奖杯排序'}</span>
-              <span>5 / 10</span>
+              <span>6 / 11</span>
             </div>
           </div>
         </div>
@@ -5635,7 +5727,7 @@
         : `<div class="story-row-item" style="justify-content:center; color:rgba(255,255,255,0.68);">同步近期对战后自动解锁模式偏好</div>`;
 
       const slide6 = `
-        <div class="story-slide" id="storySlide-5">
+        <div class="story-slide" id="storySlide-6">
           ${buildStoryBackdrop(5, top1B?.id)}
           <div class="story-content">
             <div class="story-season-chip">🗺️ ${SEASON_POSTER_THEMES[5].label}</div>
@@ -5668,65 +5760,67 @@
 
             <div class="story-footnote">
               <span>基于年度对战地图与模式分布</span>
-              <span>6 / 10</span>
+              <span>7 / 11</span>
             </div>
           </div>
         </div>
       `;
 
       // P7: 新增！高光日 vs 破防日
+      const rBestDay = rs.bestDay || bestDay;
+      const rWorstDay = rs.worstDay || worstDay;
       const slide7 = `
-        <div class="story-slide" id="storySlide-6">
+        <div class="story-slide" id="storySlide-7">
           ${buildStoryBackdrop(6, streakB?.id)}
           <div class="story-content">
             <div class="story-season-chip">🎢 ${SEASON_POSTER_THEMES[6].label}</div>
-            <div class="story-h1">高光巅峰日 vs 上头破防日</div>
-            <div class="story-desc">有连胜起飞的爽局，也有越输越想赢一把的深夜</div>
+            <div class="story-h1">排位高光日 vs 上头破防日</div>
+            <div class="story-desc">纯排位单日实录：有连胜起飞的爽局，也有越输越想赢一把的深夜</div>
 
             <div class="story-pole-card peak">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                <span style="font-size:11px; font-weight:900; color:#6ee7b7;">🚀 年度最高光日</span>
-                <span style="font-size:11px; font-weight:800; color:rgba(255,255,255,0.8);">${bestDay ? esc(bestDay.date) : '--'}</span>
+                <span style="font-size:11px; font-weight:900; color:#6ee7b7;">🚀 排位最高光日</span>
+                <span style="font-size:11px; font-weight:800; color:rgba(255,255,255,0.8);">${rBestDay ? esc(rBestDay.date) : '--'}</span>
               </div>
               <div style="font-size:19px; font-weight:900; color:#ffffff;">
-                ${bestDay ? `${bestDay.wins} 胜 ${bestDay.losses} 负 · 胜率 ${bestDay.winRate}%` : '暂无单日战绩记录'}
+                ${rBestDay ? `${rBestDay.wins} 胜 ${rBestDay.losses} 负 · 胜率 ${rBestDay.winRate}%` : '暂无排位单日记录'}
               </div>
               <div style="font-size:11.5px; color:rgba(255,255,255,0.82); margin-top:4px;">
-                ${bestDay
-                  ? `净胜 <strong>+${Math.max(0, bestDay.wins - bestDay.losses)}</strong> 局${bestDay.eloDelta ? ` · 净分 ${bestDay.eloDelta >= 0 ? '+' : ''}${bestDay.eloDelta}` : ''}${bestDay.topBrawler ? ` · 主力 ${esc(trB(bestDay.topBrawler))}` : ''}`
-                  : '保持每日同步即可记录你的高光名场面'}
+                ${rBestDay
+                  ? `净胜 <strong>+${Math.max(0, rBestDay.wins - rBestDay.losses)}</strong> 局${rBestDay.eloDelta ? ` · 净分 ${rBestDay.eloDelta >= 0 ? '+' : ''}${rBestDay.eloDelta}` : ''}${rBestDay.topBrawler ? ` · 主力 ${esc(trB(rBestDay.topBrawler))}` : ''}`
+                  : '保持每日同步即可记录你的排位高光名场面'}
               </div>
             </div>
 
             <div class="story-pole-card tilt">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                <span style="font-size:11px; font-weight:900; color:#fda4af;">💥 年度最上头日</span>
-                <span style="font-size:11px; font-weight:800; color:rgba(255,255,255,0.8);">${worstDay ? esc(worstDay.date) : '--'}</span>
+                <span style="font-size:11px; font-weight:900; color:#fda4af;">💥 排位最上头日</span>
+                <span style="font-size:11px; font-weight:800; color:rgba(255,255,255,0.8);">${rWorstDay ? esc(rWorstDay.date) : '--'}</span>
               </div>
               <div style="font-size:19px; font-weight:900; color:#ffffff;">
-                ${worstDay ? `${worstDay.wins} 胜 ${worstDay.losses} 负 · 胜率 ${worstDay.winRate}%` : '稳如泰山，暂无破防记录'}
+                ${rWorstDay ? `${rWorstDay.wins} 胜 ${rWorstDay.losses} 负 · 胜率 ${rWorstDay.winRate}%` : '稳如泰山，暂无排位破防记录'}
               </div>
               <div style="font-size:11.5px; color:rgba(255,255,255,0.82); margin-top:4px;">
-                ${worstDay
-                  ? `当天一共打了 ${worstDay.seriesCount} 局${worstDay.eloDelta ? ` · 波动 ${worstDay.eloDelta >= 0 ? '+' : ''}${worstDay.eloDelta}分` : ''}${worstDay.topBrawler ? ` · 执着于 ${esc(trB(worstDay.topBrawler))}` : ''}`
+                ${rWorstDay
+                  ? `当天排位共打 ${rWorstDay.seriesCount} 局${rWorstDay.eloDelta ? ` · 波动 ${rWorstDay.eloDelta >= 0 ? '+' : ''}${rWorstDay.eloDelta}分` : ''}${rWorstDay.topBrawler ? ` · 执着于 ${esc(trB(rWorstDay.topBrawler))}` : ''}`
                   : '每次连败前都能及时收手！'}
               </div>
             </div>
 
             <div class="s-glass-grid-2">
               <div class="s-glass" style="text-align:center;">
-                <div class="s-stat-num s-mint">${m.maxRecordedWinStreak || streakB?.streak || 0} <span style="font-size:11px;">连胜</span></div>
-                <div class="s-stat-lbl">实录最长连胜</div>
+                <div class="s-stat-num s-mint">${rs.maxWinStreak ?? m.maxRecordedWinStreak ?? 0} <span style="font-size:11px;">连胜</span></div>
+                <div class="s-stat-lbl">排位最长连胜</div>
               </div>
               <div class="s-glass" style="text-align:center;">
-                <div class="s-stat-num s-pink">${m.maxRecordedLossStreak || 0} <span style="font-size:11px;">连败</span></div>
-                <div class="s-stat-lbl">最考验心态连败</div>
+                <div class="s-stat-num s-pink">${rs.maxLossStreak ?? m.maxRecordedLossStreak ?? 0} <span style="font-size:11px;">连败</span></div>
+                <div class="s-stat-lbl">排位最长连败</div>
               </div>
             </div>
 
             <div class="story-footnote">
-              <span>赢了继续冲，输了就当攒人品</span>
-              <span>7 / 10</span>
+              <span>仅统计排位对局 · 赢了继续冲，输了就当攒人品</span>
+              <span>8 / 11</span>
             </div>
           </div>
         </div>
@@ -5746,7 +5840,7 @@
                 : '单排与组队胜率几乎持平，无论独行还是开黑都稳如老狗！'))));
 
       const slide8 = `
-        <div class="story-slide" id="storySlide-7">
+        <div class="story-slide" id="storySlide-8">
           ${buildStoryBackdrop(7, top1B?.id, top2B?.id)}
           <div class="story-content">
             <div class="story-season-chip">⚖️ ${SEASON_POSTER_THEMES[7].label}</div>
@@ -5787,7 +5881,7 @@
 
             <div class="story-footnote">
               <span>统计范围：已记录的 3v3 排位与杯赛对局</span>
-              <span>8 / 10</span>
+              <span>9 / 11</span>
             </div>
           </div>
         </div>
@@ -5807,7 +5901,7 @@
         : `<div class="story-row-item" style="justify-content:center; color:rgba(255,255,255,0.72);">以单排上分为主，一人也能带飞全场</div>`;
 
       const slide9 = `
-        <div class="story-slide" id="storySlide-8">
+        <div class="story-slide" id="storySlide-9">
           ${buildStoryBackdrop(8)}
           <div class="story-content">
             <div class="story-season-chip">🎬 ${SEASON_POSTER_THEMES[8].label}</div>
@@ -5838,7 +5932,7 @@
 
             <div class="story-footnote">
               <span>北京时间 00:00 – 24:00 活跃分布</span>
-              <span>9 / 10</span>
+              <span>10 / 11</span>
             </div>
           </div>
         </div>
@@ -5850,13 +5944,26 @@
         return `<span class="story-pill-badge ${cls}">${esc(b)}</span>`;
       }).join('');
 
-      const slide11 = `
-        <div class="story-slide" id="storySlide-9">
-          ${buildStoryBackdrop(9, top1B?.id, streakB?.id)}
-          <div class="story-content">
-            <div class="story-season-chip">🎁 ${SEASON_POSTER_THEMES[10].label}</div>
+      const top1BSub = top1B
+        ? (typeof top1B.seriesCount === 'number'
+            ? `${top1B.seriesCount}局 · 胜率 ${top1B.winRate}%`
+            : `${fmtNum(top1B.highestTrophies || top1B.trophies || 0)} 最高杯`)
+        : '同步对局后解锁';
+      const top1MSub = top1M
+        ? `并肩 ${top1M.seriesCount}局 · 胜率 ${top1M.winRate}%`
+        : '孤胆独狼上分';
+      const fameLabelText = trFame(a.fameTierName);
 
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
+      const slide11 = `
+        <div class="story-slide" id="storySlide-10">
+          ${buildStoryBackdrop(10, top1B?.id, streakB?.id)}
+          <div class="story-content">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <div class="story-season-chip">🎁 ${SEASON_POSTER_THEMES[10].label}</div>
+              ${fameLabelText && fameLabelText !== '未解锁声望' ? `<span style="font-size:10.5px; font-weight:800; color:#7ee2d1; background:rgba(126,226,209,0.12); border:1px solid rgba(126,226,209,0.28); padding:3px 9px; border-radius:999px; white-space:nowrap;">${esc(fameLabelText)}</span>` : ''}
+            </div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:13px;">
               <div style="display:flex; align-items:center; gap:11px; min-width:0;">
                 <img id="wrappedFinalAvatar" src="https://cdn.brawlify.com/profile-icons/regular/${p.iconId || 28000000}.png" crossorigin="anonymous" alt="" style="width:52px; height:52px; border-radius:14px; border:2px solid #f6c453; object-fit:cover; flex-shrink:0;" />
                 <div style="min-width:0;">
@@ -5894,17 +6001,23 @@
               </div>
             </div>
 
-            <div class="s-glass" style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 13px;">
-              <div style="display:flex; align-items:center; gap:9px; min-width:0;">
-                ${top1B ? `<img src="https://cdn.brawlify.com/brawlers/borderless/${top1B.id || 16000000}.png" crossorigin="anonymous" alt="" style="width:40px; height:40px; object-fit:contain;" onerror="this.style.visibility='hidden';" />` : ''}
+            <div class="s-glass-grid-2">
+              <div class="s-glass" style="display:flex; align-items:center; gap:9px; padding:10px 11px;">
+                ${top1B ? `<img src="https://cdn.brawlify.com/brawlers/borderless/${top1B.id || 16000000}.png" crossorigin="anonymous" alt="" style="width:36px; height:36px; object-fit:contain; flex-shrink:0;" onerror="this.style.visibility='hidden';" />` : ''}
                 <div style="min-width:0;">
-                  <div style="font-size:10px; color:rgba(255,255,255,0.62);">年度本命 · 最佳拍档</div>
-                  <div style="font-size:13px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                    ${top1B ? esc(trB(top1B.name)) : '-'} · ${top1M ? esc(top1M.name) : '单排战神'}
-                  </div>
+                  <div style="font-size:10px; color:#f6c453; font-weight:800;">年度本命</div>
+                  <div style="font-size:13.5px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px;">${top1B ? esc(trB(top1B.name)) : '-'}</div>
+                  <div style="font-size:10px; color:rgba(255,255,255,0.68); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px;">${esc(top1BSub)}</div>
                 </div>
               </div>
-              <span style="font-size:11px; font-weight:800; color:#7ee2d1; white-space:nowrap;">${esc(trFame(a.fameTierName))}</span>
+              <div class="s-glass" style="display:flex; align-items:center; gap:9px; padding:10px 11px;">
+                <div style="width:32px; height:32px; border-radius:10px; background:rgba(126,226,209,0.14); border:1px solid rgba(126,226,209,0.28); display:flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0;">🤝</div>
+                <div style="min-width:0;">
+                  <div style="font-size:10px; color:#7ee2d1; font-weight:800;">最佳拍档</div>
+                  <div style="font-size:13.5px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px;">${top1M ? esc(top1M.name) : '单排战神'}</div>
+                  <div style="font-size:10px; color:rgba(255,255,255,0.68); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px;">${esc(top1MSub)}</div>
+                </div>
+              </div>
             </div>
 
             <div class="story-footnote">
@@ -5915,7 +6028,7 @@
         </div>
       `;
 
-      const slides = [slide1, slide2, slide3, slide4, slide5, slide6, slide7, slide8, slide9, slide11];
+      const slides = [slide1, slide2, slide3, slideRanked, slide4, slide5, slide6, slide7, slide8, slide9, slide11];
       storyTotal = slides.length;
       document.getElementById('storyTrack').innerHTML = slides.join('');
       document.getElementById('storyProgress').innerHTML = slides.map((_, i) =>
@@ -6184,7 +6297,7 @@
           maxWinStreakBrawler: { id: 16000014, name: 'BO', streak: 19 }, estCareerMatches: 10310, estCareerHours: 428.5, estYearMatches: 4220, estYearHours: 175.4, estYearSharePct: 41,
         },
         metrics: {
-          recordedMatches: 10, displayMatches: 4220, isEstimatedYear: true, isEstimatedGain: true, wins: 6, losses: 4, winRate: 60.0, totalYearHours: 175.4, trophyGain: 12920,
+          recordedMatches: 10, displayMatches: 4220, isEstimatedYear: true, isEstimatedGain: true, wins: 6, losses: 4, winRate: 60.0, rankedTotal: 10, rankedWins: 6, rankedLosses: 4, rankedWinRate: 60.0, totalYearHours: 175.4, trophyGain: 12920,
           peakHour: 23, hourly: Array.from({ length: 24 }, (_, i) => (i <= 3 || i >= 21 ? 18 : 2)),
           combatStats: { mvpRate: 24.0, kd: 2.15, avgDps: 268 },
           maxRecordedWinStreak: 7, maxRecordedLossStreak: 3,
@@ -6204,6 +6317,21 @@
         funBrawler: { id: 16000097, name: 'MINA', seriesCount: 3, winRate: 33.3 },
         bestMaps: [{ mode: 'hotZone', map: 'Ring of Fire', winRate: 100 }],
         worstMaps: [{ mode: 'bounty', map: 'Shooting Star', winRate: 25.0 }],
+        rankedSummary: {
+          totalMatches: 62, wins: 37, losses: 25, draws: 0, winRate: 59.7, mvpCount: 15, activeDays: 12, hours: 6.4, netElo: 342,
+          combatStats: { mvpRate: 24.2, kd: 1.85, avgDps: 274 },
+          maxWinStreak: 7, maxLossStreak: 3,
+          soloVsParty: { solo: { seriesCount: 38, wins: 21, losses: 17, winRate: 55.3 }, party: { seriesCount: 24, wins: 16, losses: 8, winRate: 66.7 } },
+          topBrawlers: [
+            { id: 16000014, name: 'BO', seriesCount: 18, winRate: 66.7 },
+            { id: 16000027, name: 'EMZ', seriesCount: 14, winRate: 64.3 },
+            { id: 16000003, name: 'BROCK', seriesCount: 11, winRate: 54.5 },
+          ],
+          bestMap: { mode: 'hotZone', map: 'Ring of Fire', winRate: 78.6 },
+          worstMap: { mode: 'bounty', map: 'Shooting Star', winRate: 33.3 },
+          bestDay: { date: '2026-12-02', wins: 8, losses: 2, winRate: 80.0, eloDelta: 245, topBrawler: 'BO' },
+          worstDay: { date: '2026-12-05', seriesCount: 9, wins: 2, losses: 7, winRate: 22.2, eloDelta: -188, topBrawler: 'MINA' },
+        },
         seasons: [{ season_key: 'S50', peak_rank_name: 'LEGENDARY I', peak_elo: 6450, total_matches: 52, win_rate: 59.6 }, { season_key: 'S51', peak_rank_name: 'LEGENDARY I', peak_elo: 6208, total_matches: 10, win_rate: 60.0 }],
         topPlayedBrawlers: [],
         topTrophyBrawlers: [{ id: 16000014, name: 'BO', highestTrophies: 1040, power: 11, maxWinStreak: 19 }, { id: 16000027, name: 'EMZ', highestTrophies: 1012, power: 11, maxWinStreak: 14 }],
