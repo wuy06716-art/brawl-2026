@@ -2013,6 +2013,256 @@ async function buildAndSaveSeasonReport(tag, seasonKey, customTitle, notes, cust
   return Array.isArray(saved) ? saved[0] : reportRow;
 }
 
+
+// ---------- AI 教练（Gemini API，默认 gemini-4-hydrogen，仅限开发者账号调用） ----------
+
+const DEFAULT_GEMINI_MODEL = 'gemini-4-hydrogen';
+
+function getConfiguredGeminiModel() {
+  const envM = String(process.env.GEMINI_MODEL || '').trim();
+  return envM || DEFAULT_GEMINI_MODEL;
+}
+
+async function fetchAvailableGeminiModels(apiKey) {
+  const defaultM = getConfiguredGeminiModel();
+  const baseList = [
+    { id: defaultM, label: defaultM === 'gemini-4-hydrogen' ? 'Gemini 4 Hydrogen (默认极速)' : `${defaultM} (默认)` },
+    { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (高速推荐)' },
+    { id: 'gemini-4-neon', label: 'Gemini 4 Neon' },
+    { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
+    { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
+  ];
+  const seen = new Set();
+  const dedupedBase = [];
+  for (const item of baseList) {
+    if (!item.id || seen.has(item.id)) continue;
+    seen.add(item.id);
+    dedupedBase.push(item);
+  }
+
+  if (!apiKey) return dedupedBase;
+  try {
+    const resp = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}&pageSize=60`,
+      { headers: { Accept: 'application/json' } }
+    );
+    if (!resp.ok) return dedupedBase;
+    const data = await resp.json();
+    const apiModels = Array.isArray(data.models) ? data.models : [];
+    const merged = [...dedupedBase];
+    for (const m of apiModels) {
+      const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+      if (!methods.includes('generateContent')) continue;
+      const rawName = String(m.name || '').replace(/^models\//, '').trim();
+      if (!rawName || seen.has(rawName)) continue;
+      if (!/gemini/i.test(rawName) || /embedding|imagen|veo|aqa|tts|audio/i.test(rawName)) continue;
+      seen.add(rawName);
+      merged.push({
+        id: rawName,
+        label: m.displayName ? `${m.displayName} (${rawName})` : rawName,
+      });
+    }
+    return merged.slice(0, 24);
+  } catch (_) {
+    return dedupedBase;
+  }
+}
+
+async function buildAiCoachContext(tag, targetDate, scope = 'ranked') {
+  const customEndIso = await resolveEffectiveSeasonEndIso(tag);
+  const curSeason = getRankedSeasonByDate(new Date(), customEndIso);
+  const selDate = /^\d{4}-\d{2}-\d{2}$/.test(targetDate || '') ? targetDate : getTodayCst();
+  const prevDayDate = new Date(new Date(`${selDate}T12:00:00Z`).getTime() - 86400000).toISOString().slice(0, 10);
+
+  const [livePlayer, players, seasonBattles, dayBattles, dayAdj] = await Promise.all([
+    fetchPlayerOnly(tag).catch(() => null),
+    sbRequest(`tracked_players?player_tag=eq.${encodeURIComponent(tag)}&limit=1`).catch(() => []),
+    sbSelectAll(
+      'battles',
+      `player_tag=eq.${encodeURIComponent(tag)}&battle_time=gte.${encodeURIComponent(curSeason.startIso)}&battle_time=lt.${encodeURIComponent(curSeason.endIso)}&is_ranked=eq.true&order=battle_time.asc`
+    ).catch(() => []),
+    sbSelectAll(
+      'battles',
+      `player_tag=eq.${encodeURIComponent(tag)}&battle_date_cst=gte.${prevDayDate}&battle_date_cst=lte.${selDate}&order=battle_time.asc`
+    ).catch(() => []),
+    sbRequest(`daily_adjustments?player_tag=eq.${encodeURIComponent(tag)}&date_cst=eq.${selDate}&limit=1`).catch(() => []),
+  ]);
+
+  const profile = players?.[0] || {};
+  const liveMeta = extractRankedMeta(livePlayer);
+  const brawlers = Array.isArray(livePlayer?.brawlers) ? livePlayer.brawlers : [];
+
+  // 英雄池分组汇总
+  const p11WithHyper = [];
+  const p11NoHyper = [];
+  const p9to10 = [];
+  const under9 = [];
+
+  const sortedBrawlers = [...brawlers].sort(
+    (a, b) => (b.power || 0) - (a.power || 0) || (b.trophies || 0) - (a.trophies || 0)
+  );
+  for (const b of sortedBrawlers) {
+    const pw = b.power || 1;
+    const hasHc = Array.isArray(b.hyperCharges) && b.hyperCharges.length > 0;
+    const spCount = Array.isArray(b.starPowers) ? b.starPowers.length : 0;
+    const gdCount = Array.isArray(b.gadgets) ? b.gadgets.length : 0;
+    const itemStr = `${b.name}(${b.trophies || 0}杯/最高${b.highestTrophies || 0}杯,星徽${spCount},妙具${gdCount})`;
+    if (pw >= 11 && hasHc) p11WithHyper.push(itemStr);
+    else if (pw >= 11) p11NoHyper.push(itemStr);
+    else if (pw >= 9) p9to10.push(`${b.name}[Lv.${pw}${hasHc ? '+充能' : ''},${b.trophies || 0}杯]`);
+    else under9.push(`${b.name}[Lv.${pw}]`);
+  }
+
+  // 本季排位聚合
+  const seasonSeries = groupBattlesIntoSeries(seasonBattles, null, null);
+  const seasonAgg = aggregateBySeries(seasonSeries);
+  let sWins = 0, sLosses = 0;
+  for (const s of seasonSeries) {
+    if (s.outcome === 'victory') sWins++;
+    else if (s.outcome === 'defeat') sLosses++;
+  }
+  const sWinRate = sWins + sLosses > 0 ? Number(((sWins / (sWins + sLosses)) * 100).toFixed(1)) : 0;
+
+  // 选中日期对局摘要
+  const daySeries = groupBattlesIntoSeries(dayBattles, null, null, brawlers)
+    .filter((s) => s.battle_date_cst === selDate && (scope === 'all' || s.is_ranked || s.match_category === 'scrim'))
+    .sort((a, b) => new Date(b.end_time || b.battle_time).getTime() - new Date(a.end_time || a.battle_time).getTime());
+
+  let dWins = 0, dLosses = 0, dAutoElo = 0;
+  for (const s of daySeries) {
+    if (s.outcome === 'victory') dWins++;
+    else if (s.outcome === 'defeat') dLosses++;
+    if (typeof s.elo_change === 'number') dAutoElo += s.elo_change;
+  }
+  const adjRow = dayAdj?.[0] || null;
+  const dFinalElo = adjRow && typeof adjRow.elo_override === 'number' ? adjRow.elo_override : dAutoElo;
+
+  const recentMatchesLines = daySeries.slice(0, 15).map((s, idx) => {
+    const resTxt = s.outcome === 'victory' ? '胜' : (s.outcome === 'defeat' ? '负' : '平');
+    const scoreTxt = s.score_text ? `(${s.score_text})` : '';
+    const eloTxt = typeof s.elo_change === 'number' ? ` ${s.elo_change >= 0 ? '+' : ''}${s.elo_change}分` : '';
+    const mvpTxt = s.is_star_player ? ' [MVP]' : '';
+    const st = s.my_overall_stats;
+    const kdaTxt = st && typeof st.kills === 'number' ? ` K/D:${st.kills}/${st.deaths}` : '';
+    const allies = (s.teammates || []).map((m) => m.brawler).filter(Boolean).join('+');
+    const enemies = (s.opponents || []).map((o) => o.brawler).filter(Boolean).join('+');
+    return `${idx + 1}. [${s.is_ranked ? '排位' : '非排位'}] ${s.mode}/${s.map} | 我方:${s.brawler_name}${allies ? '+' + allies : ''} vs 敌方:${enemies || '未知'} | ${resTxt}${scoreTxt}${eloTxt}${mvpTxt}${kdaTxt}`;
+  });
+
+  const seasonHeroLines = (seasonAgg.allBrawlers || []).slice(0, 14).map(
+    (b) => `${b.name}: ${b.seriesCount}局 (${b.wins}胜${b.losses}负, 胜率${b.winRate}%, MVP率${b.mvpRate}%${b.kd !== null ? ', KD ' + b.kd : ''})`
+  );
+  const bestMapLines = (seasonAgg.bestMaps || []).slice(0, 5).map(
+    (m) => `${m.mode}/${m.map}(${m.wins}胜${m.losses}负, 胜率${m.winRate}%, 常用:${(m.topBrawlers || []).slice(0, 2).map((x) => x.name).join('/')})`
+  );
+  const worstMapLines = (seasonAgg.worstMaps || []).slice(0, 5).map(
+    (m) => `${m.mode}/${m.map}(${m.wins}胜${m.losses}负, 胜率${m.winRate}%, 常见克星:${(m.topCounters || []).slice(0, 2).map((x) => x.name).join('/') || '无'})`
+  );
+
+  return [
+    `【账号档案】玩家: ${livePlayer?.name || profile.player_name || tag} (${tag}) | 总杯数: ${livePlayer?.trophies ?? profile.last_trophies ?? 0} | 当前排位: ${liveMeta.rankedRankName || profile.last_ranked_name || '-'} (${liveMeta.rankedElo ?? profile.last_ranked_elo ?? '-'}分) | 本季巅峰: ${liveMeta.highestSeasonRankedRankName || '-'} (${liveMeta.highestSeasonRankedElo ?? '-'}分) | 历史巅峰: ${liveMeta.highestAllTimeRankedRankName || '-'} (${liveMeta.highestAllTimeRankedElo ?? '-'}分)`,
+    `【英雄池总览】共解锁 ${brawlers.length} 名英雄 | 11级满级共 ${p11WithHyper.length + p11NoHyper.length} 名（其中带极限充能 ${p11WithHyper.length} 名，无极限充能 ${p11NoHyper.length} 名）| 9~10级 ${p9to10.length} 名 | 9级以下 ${under9.length} 名`,
+    `• 11级+极限充能 (${p11WithHyper.length}名): ${p11WithHyper.join('、') || '暂无'}`,
+    `• 11级未购极限充能 (${p11NoHyper.length}名): ${p11NoHyper.join('、') || '暂无'}`,
+    `• 9~10级待升满 (${p9to10.length}名): ${p9to10.join('、') || '暂无'}`,
+    `【当前赛季 (${curSeason.shortTitle}) 排位数据】共 ${seasonSeries.length} 场 (${sWins}胜 ${sLosses}负, 胜率 ${sWinRate}%, MVP率 ${seasonAgg.combatStats?.mvpRate ?? 0}%, 综合KD ${seasonAgg.combatStats?.kd ?? '-'}, 场均DPS ${seasonAgg.combatStats?.avgDps ?? '-'})`,
+    `• 本季排位英雄出场表现: ${seasonHeroLines.join('；') || '暂无本季排位记录'}`,
+    `• 本季排位优势图: ${bestMapLines.join('；') || '暂无'}`,
+    `• 本季排位劣势/克星图: ${worstMapLines.join('；') || '暂无'}`,
+    `【${selDate} 当日战绩 (${scope === 'all' ? '全模式' : '纯排位'})】共 ${daySeries.length} 场 (${dWins}胜 ${dLosses}负, 净分 ${dFinalElo >= 0 ? '+' : ''}${dFinalElo}分)${adjRow?.note ? ' | 玩家备注: ' + adjRow.note : ''}`,
+    recentMatchesLines.length ? `• 当日对局明细:\n${recentMatchesLines.join('\n')}` : '• 当日暂无已同步对局记录',
+  ].join('\n');
+}
+
+async function handleAiChat(req, res) {
+  const sessionTag = verifySession(req);
+  if (!sessionTag) return res.status(401).json({ error: '登录已过期，请重新登录。' });
+  if (!isDeveloperTag(sessionTag)) {
+    return res.status(403).json({ error: 'AI 教练仅限开发者账号调用。' });
+  }
+
+  const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
+  if (!apiKey) {
+    return res.status(500).json({ error: '服务端尚未读取到 GEMINI_API_KEY，请在 Vercel 环境变量保存后重新部署。' });
+  }
+
+  const body = await readJsonBody(req);
+  const prompt = String(body.prompt || '').trim();
+  if (!prompt) return res.status(400).json({ error: '请输入你想问卢尼教练的问题。' });
+
+  const requestedModel = String(body.model || '').trim().replace(/^models\//, '');
+  const modelId = requestedModel || getConfiguredGeminiModel();
+  const targetDate = String(body.date || '').trim();
+  const scope = body.scope === 'all' ? 'all' : 'ranked';
+  const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
+
+  const contextText = await buildAiCoachContext(sessionTag, targetDate, scope);
+
+  const systemInstruction = [
+    '你是《荒野乱斗（Brawl Stars）》战绩追踪站里的专属 AI 战术教练「卢尼（Loony）」，形象是格斯（Gus）身旁那只古灵精怪、嘴硬心软的幽灵小气球。',
+    '说话风格：略带一点俏皮吐槽和气球伙伴的活泼感，但分析排位 BP、英雄池短板和复盘必须专业、犀利、给干货，用简体中文回答，多用分点与加粗重点，不要长篇大论废话。',
+    '核心原则：',
+    '1. 严格基于下方提供的【玩家实时战绩与英雄池数据】作答，绝不编造不存在的英雄等级、极限充能或战绩。',
+    '2. 推荐排位选人（BP）或对策英雄时，必须优先从玩家账号里实际拥有的「11级（尤其是带极限充能）」英雄中挑选；如果某张图玩家缺乏对应定位的11级英雄，要明确指出短板并给出下一步升级/购买极限充能的优先级建议。',
+    '3. 引用数据时直接给出具体数字（如胜率、局数、净分、KD），英雄名使用玩家熟悉的中文译名（如 布洛克、艾魅、瑞科、瑟奇、科莱特 等，必要时可附英文原名）。',
+    '',
+    '=== 玩家实时战绩与完整英雄池数据 ===',
+    contextText,
+  ].join('\n');
+
+  const contents = [];
+  for (const h of history) {
+    if (!h || !h.text) continue;
+    const role = h.role === 'model' ? 'model' : 'user';
+    contents.push({ role, parts: [{ text: String(h.text).slice(0, 3000) }] });
+  }
+  contents.push({ role: 'user', parts: [{ text: prompt.slice(0, 3000) }] });
+
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const gResp = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemInstruction }] },
+      contents,
+      generationConfig: {
+        temperature: 0.7,
+        maxOutputTokens: 2048,
+      },
+    }),
+  });
+
+  const gJson = await gResp.json().catch(() => ({}));
+  if (!gResp.ok) {
+    const rawMsg = gJson?.error?.message || `Gemini 接口调用失败 (${gResp.status})`;
+    const hint = gResp.status === 404
+      ? `模型 "${modelId}" 当前不可用或未开放，请在右上角切换其他模型重试。`
+      : (gResp.status === 429 ? '当前模型触发了免费额度频率限制，请稍等几秒或切换其他模型。' : rawMsg);
+    return res.status(gResp.status >= 400 && gResp.status < 600 ? gResp.status : 502).json({
+      error: hint,
+      rawError: rawMsg,
+      modelUsed: modelId,
+    });
+  }
+
+  const parts = gJson?.candidates?.[0]?.content?.parts || [];
+  const replyText = parts
+    .filter((p) => typeof p.text === 'string' && !p.thought)
+    .map((p) => p.text)
+    .join('\n')
+    .trim();
+
+  if (!replyText) {
+    return res.status(502).json({ error: '模型返回内容为空，请重试或切换模型。', modelUsed: modelId });
+  }
+
+  return res.status(200).json({
+    ok: true,
+    reply: replyText,
+    modelUsed: modelId,
+  });
+}
+
 // ---------- 路由处理 ----------
 
 async function handleAuth(req, res) {
@@ -2860,6 +3110,22 @@ module.exports = async function handler(req, res) {
       const data = await fetchBrawlApi(tag);
       return res.status(200).json({ ...data, fetchedAt: new Date().toISOString() });
     }
+
+    if (action === 'ai_models') {
+      const sessionTag = verifySession(req);
+      if (!sessionTag || !isDeveloperTag(sessionTag)) {
+        return res.status(403).json({ error: '仅限开发者账号访问。' });
+      }
+      const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
+      const models = await fetchAvailableGeminiModels(apiKey);
+      return res.status(200).json({
+        hasApiKey: Boolean(apiKey),
+        defaultModel: getConfiguredGeminiModel(),
+        models,
+      });
+    }
+
+    if (action === 'ai_chat' && req.method === 'POST') return await handleAiChat(req, res);
 
     if (action === 'health') {
       return res.status(200).json({
