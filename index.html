@@ -2153,20 +2153,32 @@
       }
     }
     .loony-hd {
-      padding: 12px 15px 10px;
+      padding: 11px 14px 9px;
       border-bottom: 1px solid #eef1f6;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: linear-gradient(135deg, #f8f7ff 0%, #ffffff 100%);
+      flex-shrink: 0;
+    }
+    .loony-hd-row1 {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      background: linear-gradient(135deg, #f8f7ff 0%, #ffffff 100%);
-      flex-shrink: 0;
+    }
+    .loony-hd-row2 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
     .loony-hd-left {
       display: flex;
       align-items: center;
       gap: 9px;
       min-width: 0;
+      flex: 1;
     }
     .loony-hd-title {
       font-size: 14.5px;
@@ -2175,6 +2187,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      white-space: nowrap;
     }
     .loony-hd-sub {
       font-size: 10.5px;
@@ -2182,22 +2195,25 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      min-width: 0;
+      flex: 1;
     }
     .loony-model-sel {
       appearance: none;
       background: #f3f5f8;
       border: 1px solid #dbe1eb;
       border-radius: 999px;
-      padding: 4px 22px 4px 9px;
+      padding: 4px 24px 4px 10px;
       font-size: 10.5px;
       font-weight: 700;
       color: var(--purple);
-      max-width: 142px;
+      max-width: 185px;
+      flex-shrink: 0;
       outline: none;
       cursor: pointer;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%236b5ce7' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
       background-repeat: no-repeat;
-      background-position: right 7px center;
+      background-position: right 8px center;
     }
     .loony-presets {
       padding: 8px 13px;
@@ -2271,22 +2287,21 @@
       border-top: 1px solid #e8ecf2;
       background: #ffffff;
       display: flex;
-      align-items: flex-end;
+      align-items: center;
       gap: 8px;
       flex-shrink: 0;
     }
     .loony-input {
       flex: 1;
+      min-width: 0;
+      height: 38px;
       border: 1px solid #dbe1eb;
       background: #f8fafc;
       border-radius: 12px;
-      padding: 8px 11px;
+      padding: 0 12px;
       font-size: 13px;
       font-family: inherit;
       color: var(--text-main);
-      resize: none;
-      max-height: 92px;
-      line-height: 1.4;
       outline: none;
     }
     .loony-input:focus {
@@ -6975,13 +6990,25 @@
       applyLoonyDockState();
     }
 
+    function updateLoonyBadge(overrideModelId = '') {
+      const badge = document.getElementById('loonyModelBadge');
+      const mId = overrideModelId || document.getElementById('loonyModelSelect')?.value || 'gemini-4-hydrogen';
+      if (!badge) return;
+      if (mId === 'gemini-4-hydrogen') badge.textContent = '4hy';
+      else if (mId.includes('2.5-flash')) badge.textContent = '2.5 Flash';
+      else if (mId.includes('2.5-pro')) badge.textContent = '2.5 Pro';
+      else badge.textContent = mId.replace(/^gemini-/i, '').slice(0, 12);
+    }
+
     async function loadLoonyModels() {
       if (loonyModelsLoaded || !sessionToken) return;
       try {
         const resp = await fetch('/api/brawl?action=ai_models', {
           headers: { Authorization: `Bearer ${sessionToken}` },
         });
-        const data = await resp.json();
+        const rawText = await resp.text();
+        let data = {};
+        try { data = JSON.parse(rawText); } catch (_) { return; }
         if (!resp.ok) return;
         loonyModelsLoaded = true;
         const sel = document.getElementById('loonyModelSelect');
@@ -6990,6 +7017,7 @@
           sel.innerHTML = data.models
             .map((m) => `<option value="${esc(m.id)}" ${m.id === defM ? 'selected' : ''}>${esc(m.label || m.id)}</option>`)
             .join('');
+          updateLoonyBadge(defM);
         }
         if (!data.hasApiKey) {
           appendLoonyMsg('ai', '⚠️ 检测到服务端暂未读取到 `GEMINI_API_KEY`，如果刚填进 Vercel 环境变量，记得在 Vercel 点一次 **Redeploy** 让变量生效哦！');
@@ -7103,17 +7131,30 @@
             history: loonyChatHistory,
           }),
         });
-        const data = await resp.json();
+        const rawText = await resp.text();
+        let data = null;
+        try { data = JSON.parse(rawText); } catch (_) {}
         if (loadingEl.parentNode) loadingEl.remove();
 
-        if (!resp.ok) {
+        if (!data) {
+          const snippet = String(rawText || '').slice(0, 80).trim();
+          appendLoonyMsg(
+            'ai',
+            `⚠️ 服务端返回异常（HTTP ${resp.status}，大概率触发函数超时或接口未覆盖更新）。建议确认已上传最新 \`api/brawl.js\`，或在上方切换 \`Gemini 2.5 Flash\` 重试。${snippet ? '\n> 原始响应：' + snippet : ''}`
+          );
+        } else if (!resp.ok) {
           appendLoonyMsg('ai', `⚠️ ${data?.error || '请求失败，请稍后重试'}`);
         } else {
           const reply = data.reply || '';
           loonyChatHistory.push({ role: 'user', text });
           loonyChatHistory.push({ role: 'model', text: reply });
           if (loonyChatHistory.length > 12) loonyChatHistory = loonyChatHistory.slice(-12);
-          appendLoonyMsg('ai', reply, `模型: ${data.modelUsed || modelId}`);
+          const usedM = data.modelUsed || modelId;
+          updateLoonyBadge(usedM);
+          const metaLabel = data.fellBackFrom
+            ? `模型: ${usedM}（${data.fellBackFrom} 暂未开放，已自动切换）`
+            : `模型: ${usedM}`;
+          appendLoonyMsg('ai', reply, metaLabel);
         }
       } catch (e) {
         if (loadingEl.parentNode) loadingEl.remove();
@@ -7249,19 +7290,22 @@
   <div id="loonyCoachModal" class="loony-drawer-backdrop hidden" onclick="if(event.target===this) closeLoonyCoach()">
     <div class="loony-drawer">
       <div class="loony-hd">
-        <div class="loony-hd-left">
-          <div style="width:34px; height:34px; border-radius:11px; background:#efedfd; border:1px solid rgba(107,92,231,0.22); display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0;">👻</div>
-          <div style="min-width:0;">
-            <div class="loony-hd-title">卢尼 AI 教练 <span class="card-badge">4hy</span></div>
-            <div class="loony-hd-sub" id="loonyContextSub">已绑定全量英雄池与实时排位战绩</div>
+        <div class="loony-hd-row1">
+          <div class="loony-hd-left">
+            <div style="width:32px; height:32px; border-radius:10px; background:#efedfd; border:1px solid rgba(107,92,231,0.22); display:flex; align-items:center; justify-content:center; font-size:17px; flex-shrink:0;">👻</div>
+            <div class="loony-hd-title">卢尼 AI 教练 <span id="loonyModelBadge" class="card-badge">4hy</span></div>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+            <button type="button" class="btn-ghost" style="padding:4px 9px; font-size:11px; white-space:nowrap;" onclick="clearLoonyChat()" title="清空对话">清空</button>
+            <button type="button" class="btn-ghost" style="padding:4px 9px; font-size:11px; white-space:nowrap;" onclick="dockLoonyCoach()">收起</button>
           </div>
         </div>
-        <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-          <select id="loonyModelSelect" class="loony-model-sel" title="切换 Gemini 模型">
-            <option value="gemini-4-hydrogen" selected>gemini-4-hydrogen</option>
+        <div class="loony-hd-row2">
+          <div class="loony-hd-sub" id="loonyContextSub">已绑定全量英雄池与实时排位战绩</div>
+          <select id="loonyModelSelect" class="loony-model-sel" title="切换 Gemini 模型" onchange="updateLoonyBadge()">
+            <option value="gemini-4-hydrogen" selected>Gemini 4 Hydrogen (默认)</option>
+            <option value="gemini-2.5-flash">Gemini 2.5 Flash (极速稳定)</option>
           </select>
-          <button type="button" class="btn-ghost" style="padding:4px 8px; font-size:11px;" onclick="clearLoonyChat()" title="清空对话">清空</button>
-          <button type="button" class="btn-ghost" style="padding:4px 9px; font-size:11px;" onclick="dockLoonyCoach()">收起</button>
         </div>
       </div>
 
@@ -7275,7 +7319,7 @@
       <div id="loonyMsgList" class="loony-msgs"></div>
 
       <div class="loony-input-bar">
-        <textarea id="loonyPromptInput" class="loony-input" rows="1" placeholder="问问卢尼：比如「热区 Ring of Fire 对面一选瑟奇我选谁？」" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendLoonyMessage();}"></textarea>
+        <input id="loonyPromptInput" type="text" class="loony-input" placeholder="问卢尼：如「热区对面选瑟奇我选谁？」" onkeydown="if(event.key==='Enter'){event.preventDefault();sendLoonyMessage();}" />
         <button type="button" id="loonySendBtn" class="loony-send-btn" onclick="sendLoonyMessage()">发送</button>
       </div>
     </div>
