@@ -2014,22 +2014,32 @@ async function buildAndSaveSeasonReport(tag, seasonKey, customTitle, notes, cust
 }
 
 
-// ---------- AI 教练（Gemini API，默认 gemini-4-hydrogen，仅限开发者账号调用） ----------
+// ---------- AI 教练（Gemini API，默认 gemini-4-hydrogen，自动回退 + 超时保护，仅限开发者账号） ----------
 
 const DEFAULT_GEMINI_MODEL = 'gemini-4-hydrogen';
+const FALLBACK_GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
 
 function getConfiguredGeminiModel() {
   const envM = String(process.env.GEMINI_MODEL || '').trim();
   return envM || DEFAULT_GEMINI_MODEL;
 }
 
+async function fetchWithTimeout(url, options = {}, timeoutMs = 20000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function fetchAvailableGeminiModels(apiKey) {
   const defaultM = getConfiguredGeminiModel();
   const baseList = [
-    { id: defaultM, label: defaultM === 'gemini-4-hydrogen' ? 'Gemini 4 Hydrogen (默认极速)' : `${defaultM} (默认)` },
-    { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (高速推荐)' },
-    { id: 'gemini-4-neon', label: 'Gemini 4 Neon' },
-    { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
+    { id: defaultM, label: defaultM === 'gemini-4-hydrogen' ? 'Gemini 4 Hydrogen (默认)' : `${defaultM} (默认)` },
+    { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (4hy)' },
+    { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (极速稳定)' },
     { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
   ];
   const seen = new Set();
@@ -2042,9 +2052,10 @@ async function fetchAvailableGeminiModels(apiKey) {
 
   if (!apiKey) return dedupedBase;
   try {
-    const resp = await fetch(
+    const resp = await fetchWithTimeout(
       `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}&pageSize=60`,
-      { headers: { Accept: 'application/json' } }
+      { headers: { Accept: 'application/json' } },
+      6000
     );
     if (!resp.ok) return dedupedBase;
     const data = await resp.json();
@@ -2074,16 +2085,23 @@ async function buildAiCoachContext(tag, targetDate, scope = 'ranked') {
   const selDate = /^\d{4}-\d{2}-\d{2}$/.test(targetDate || '') ? targetDate : getTodayCst();
   const prevDayDate = new Date(new Date(`${selDate}T12:00:00Z`).getTime() - 86400000).toISOString().slice(0, 10);
 
-  const [livePlayer, players, seasonBattles, dayBattles, dayAdj] = await Promise.all([
+  const livePlayerFast = Promise.race([
     fetchPlayerOnly(tag).catch(() => null),
+    new Promise((resolve) => setTimeout(() => resolve(null), 4500)),
+  ]);
+
+  const [livePlayer, players, seasonBattles, dayBattles, dayAdj] = await Promise.all([
+    livePlayerFast,
     sbRequest(`tracked_players?player_tag=eq.${encodeURIComponent(tag)}&limit=1`).catch(() => []),
     sbSelectAll(
       'battles',
-      `player_tag=eq.${encodeURIComponent(tag)}&battle_time=gte.${encodeURIComponent(curSeason.startIso)}&battle_time=lt.${encodeURIComponent(curSeason.endIso)}&is_ranked=eq.true&order=battle_time.asc`
+      `player_tag=eq.${encodeURIComponent(tag)}&battle_time=gte.${encodeURIComponent(curSeason.startIso)}&battle_time=lt.${encodeURIComponent(curSeason.endIso)}&is_ranked=eq.true&order=battle_time.asc`,
+      2500
     ).catch(() => []),
     sbSelectAll(
       'battles',
-      `player_tag=eq.${encodeURIComponent(tag)}&battle_date_cst=gte.${prevDayDate}&battle_date_cst=lte.${selDate}&order=battle_time.asc`
+      `player_tag=eq.${encodeURIComponent(tag)}&battle_date_cst=gte.${prevDayDate}&battle_date_cst=lte.${selDate}&order=battle_time.asc`,
+      500
     ).catch(() => []),
     sbRequest(`daily_adjustments?player_tag=eq.${encodeURIComponent(tag)}&date_cst=eq.${selDate}&limit=1`).catch(() => []),
   ]);
@@ -2137,7 +2155,7 @@ async function buildAiCoachContext(tag, targetDate, scope = 'ranked') {
   const adjRow = dayAdj?.[0] || null;
   const dFinalElo = adjRow && typeof adjRow.elo_override === 'number' ? adjRow.elo_override : dAutoElo;
 
-  const recentMatchesLines = daySeries.slice(0, 15).map((s, idx) => {
+  const recentMatchesLines = daySeries.slice(0, 12).map((s, idx) => {
     const resTxt = s.outcome === 'victory' ? '胜' : (s.outcome === 'defeat' ? '负' : '平');
     const scoreTxt = s.score_text ? `(${s.score_text})` : '';
     const eloTxt = typeof s.elo_change === 'number' ? ` ${s.elo_change >= 0 ? '+' : ''}${s.elo_change}分` : '';
@@ -2161,7 +2179,9 @@ async function buildAiCoachContext(tag, targetDate, scope = 'ranked') {
 
   return [
     `【账号档案】玩家: ${livePlayer?.name || profile.player_name || tag} (${tag}) | 总杯数: ${livePlayer?.trophies ?? profile.last_trophies ?? 0} | 当前排位: ${liveMeta.rankedRankName || profile.last_ranked_name || '-'} (${liveMeta.rankedElo ?? profile.last_ranked_elo ?? '-'}分) | 本季巅峰: ${liveMeta.highestSeasonRankedRankName || '-'} (${liveMeta.highestSeasonRankedElo ?? '-'}分) | 历史巅峰: ${liveMeta.highestAllTimeRankedRankName || '-'} (${liveMeta.highestAllTimeRankedElo ?? '-'}分)`,
-    `【英雄池总览】共解锁 ${brawlers.length} 名英雄 | 11级满级共 ${p11WithHyper.length + p11NoHyper.length} 名（其中带极限充能 ${p11WithHyper.length} 名，无极限充能 ${p11NoHyper.length} 名）| 9~10级 ${p9to10.length} 名 | 9级以下 ${under9.length} 名`,
+    brawlers.length
+      ? `【英雄池总览】共解锁 ${brawlers.length} 名英雄 | 11级满级共 ${p11WithHyper.length + p11NoHyper.length} 名（其中带极限充能 ${p11WithHyper.length} 名，无极限充能 ${p11NoHyper.length} 名）| 9~10级 ${p9to10.length} 名 | 9级以下 ${under9.length} 名`
+      : '【英雄池总览】本次官方实时接口响应较慢，暂仅基于云端已记录战绩分析',
     `• 11级+极限充能 (${p11WithHyper.length}名): ${p11WithHyper.join('、') || '暂无'}`,
     `• 11级未购极限充能 (${p11NoHyper.length}名): ${p11NoHyper.join('、') || '暂无'}`,
     `• 9~10级待升满 (${p9to10.length}名): ${p9to10.join('、') || '暂无'}`,
@@ -2172,6 +2192,30 @@ async function buildAiCoachContext(tag, targetDate, scope = 'ranked') {
     `【${selDate} 当日战绩 (${scope === 'all' ? '全模式' : '纯排位'})】共 ${daySeries.length} 场 (${dWins}胜 ${dLosses}负, 净分 ${dFinalElo >= 0 ? '+' : ''}${dFinalElo}分)${adjRow?.note ? ' | 玩家备注: ' + adjRow.note : ''}`,
     recentMatchesLines.length ? `• 当日对局明细:\n${recentMatchesLines.join('\n')}` : '• 当日暂无已同步对局记录',
   ].join('\n');
+}
+
+async function callGeminiGenerate(apiKey, modelId, systemInstruction, contents, timeoutMs = 22000) {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const gResp = await fetchWithTimeout(
+    endpoint,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        contents,
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: 2048,
+        },
+      }),
+    },
+    timeoutMs
+  );
+  const rawText = await gResp.text();
+  let gJson = {};
+  try { gJson = JSON.parse(rawText); } catch (_) {}
+  return { ok: gResp.ok, status: gResp.status, json: gJson, rawText };
 }
 
 async function handleAiChat(req, res) {
@@ -2190,8 +2234,7 @@ async function handleAiChat(req, res) {
   const prompt = String(body.prompt || '').trim();
   if (!prompt) return res.status(400).json({ error: '请输入你想问卢尼教练的问题。' });
 
-  const requestedModel = String(body.model || '').trim().replace(/^models\//, '');
-  const modelId = requestedModel || getConfiguredGeminiModel();
+  const requestedModel = String(body.model || '').trim().replace(/^models\//, '') || getConfiguredGeminiModel();
   const targetDate = String(body.date || '').trim();
   const scope = body.scope === 'all' ? 'all' : 'ranked';
   const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
@@ -2218,34 +2261,56 @@ async function handleAiChat(req, res) {
   }
   contents.push({ role: 'user', parts: [{ text: prompt.slice(0, 3000) }] });
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const gResp = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemInstruction }] },
-      contents,
-      generationConfig: {
-        temperature: 0.7,
-        maxOutputTokens: 2048,
-      },
-    }),
-  });
+  const candidates = [requestedModel];
+  for (const fb of FALLBACK_GEMINI_MODELS) {
+    if (!candidates.includes(fb)) candidates.push(fb);
+  }
 
-  const gJson = await gResp.json().catch(() => ({}));
-  if (!gResp.ok) {
-    const rawMsg = gJson?.error?.message || `Gemini 接口调用失败 (${gResp.status})`;
-    const hint = gResp.status === 404
-      ? `模型 "${modelId}" 当前不可用或未开放，请在右上角切换其他模型重试。`
-      : (gResp.status === 429 ? '当前模型触发了免费额度频率限制，请稍等几秒或切换其他模型。' : rawMsg);
-    return res.status(gResp.status >= 400 && gResp.status < 600 ? gResp.status : 502).json({
+  let activeModel = requestedModel;
+  let lastResult = null;
+  let fellBackFrom = null;
+
+  for (let i = 0; i < candidates.length; i++) {
+    const mId = candidates[i];
+    try {
+      const result = await callGeminiGenerate(apiKey, mId, systemInstruction, contents, i === 0 ? 22000 : 18000);
+      lastResult = result;
+      activeModel = mId;
+      if (result.ok) {
+        if (i > 0) fellBackFrom = requestedModel;
+        break;
+      }
+      // 仅在模型不存在 / 不支持（404/400）或限流（429）时自动尝试下一个稳定回退模型
+      if (result.status !== 404 && result.status !== 400 && result.status !== 429) {
+        break;
+      }
+    } catch (err) {
+      const isAbort = err && err.name === 'AbortError';
+      if (i === candidates.length - 1) {
+        return res.status(504).json({
+          error: isAbort ? '模型响应超过 22 秒超时，建议在顶部切换更轻量的 Flash 模型重试。' : `模型请求异常：${err.message || '未知错误'}`,
+          modelUsed: mId,
+        });
+      }
+    }
+  }
+
+  if (!lastResult || !lastResult.ok) {
+    const st = lastResult?.status || 502;
+    const rawMsg = lastResult?.json?.error?.message || `Gemini 接口调用失败 (${st})`;
+    const hint = st === 404
+      ? `所选模型 "${requestedModel}" 在当前 API Key 下未开通，且自动回退失败（${rawMsg}）。请检查 AI Studio 密钥权限或切换其他模型。`
+      : (st === 429
+        ? '当前密钥触发了免费额度频率限制，请稍等几秒再试，或切换其他模型。'
+        : rawMsg);
+    return res.status(st >= 400 && st < 600 ? st : 502).json({
       error: hint,
       rawError: rawMsg,
-      modelUsed: modelId,
+      modelUsed: activeModel,
     });
   }
 
-  const parts = gJson?.candidates?.[0]?.content?.parts || [];
+  const parts = lastResult.json?.candidates?.[0]?.content?.parts || [];
   const replyText = parts
     .filter((p) => typeof p.text === 'string' && !p.thought)
     .map((p) => p.text)
@@ -2253,13 +2318,14 @@ async function handleAiChat(req, res) {
     .trim();
 
   if (!replyText) {
-    return res.status(502).json({ error: '模型返回内容为空，请重试或切换模型。', modelUsed: modelId });
+    return res.status(502).json({ error: '模型返回内容为空，请重试或切换模型。', modelUsed: activeModel });
   }
 
   return res.status(200).json({
     ok: true,
     reply: replyText,
-    modelUsed: modelId,
+    modelUsed: activeModel,
+    fellBackFrom,
   });
 }
 
@@ -3395,3 +3461,5 @@ module.exports = async function handler(req, res) {
     return res.status(err.status || 500).json({ error: err.message || '服务端内部错误' });
   }
 };
+
+module.exports.config = { maxDuration: 60 };
