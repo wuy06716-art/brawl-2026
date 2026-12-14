@@ -2026,6 +2026,290 @@
       font-weight: 800;
       margin-bottom: 10px;
     }
+
+    /* ========== v60 COLLAPSIBLE FLOATING LOONY (卢尼) AI COACH ========== */
+    @keyframes loonyFloat {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50% { transform: translateY(-6px) rotate(2deg); }
+    }
+    .loony-fab-wrap {
+      position: fixed;
+      right: 14px;
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+      z-index: 55;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      transition: right 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    .loony-fab-wrap.docked {
+      right: -22px;
+      opacity: 0.78;
+    }
+    .loony-fab-wrap.docked:hover,
+    .loony-fab-wrap.docked:active {
+      right: -10px;
+      opacity: 1;
+    }
+    .loony-bubble-btn {
+      position: relative;
+      width: 56px;
+      height: 64px;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: loonyFloat 3.2s ease-in-out infinite;
+      filter: drop-shadow(0 8px 16px rgba(107, 92, 231, 0.28));
+    }
+    .loony-fab-wrap.docked .loony-bubble-btn {
+      animation: none;
+      transform: rotate(-10deg);
+    }
+    .loony-bubble-btn:active {
+      transform: scale(0.93);
+    }
+    .loony-min-btn {
+      position: absolute;
+      top: -2px;
+      left: -3px;
+      width: 19px;
+      height: 19px;
+      border-radius: 999px;
+      border: 1.5px solid #e2e8f0;
+      background: rgba(255, 255, 255, 0.95);
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+      z-index: 2;
+    }
+    .loony-fab-wrap.docked .loony-min-btn {
+      display: none;
+    }
+    .loony-tip-pill {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(107, 92, 231, 0.24);
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 999px;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.10);
+      white-space: nowrap;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .loony-fab-wrap.docked .loony-tip-pill {
+      display: none;
+    }
+
+    /* Loony AI Drawer Modal */
+    .loony-drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.42);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 80;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .loony-drawer {
+      width: 100%;
+      max-width: 560px;
+      height: 82vh;
+      max-height: 700px;
+      background: #ffffff;
+      border-radius: 22px 22px 0 0;
+      box-shadow: 0 -12px 36px rgba(15, 23, 42, 0.18);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    @media (min-width: 600px) {
+      .loony-drawer-backdrop {
+        align-items: center;
+        padding: 16px;
+      }
+      .loony-drawer {
+        border-radius: 20px;
+        height: 78vh;
+      }
+    }
+    .loony-hd {
+      padding: 12px 15px 10px;
+      border-bottom: 1px solid #eef1f6;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: linear-gradient(135deg, #f8f7ff 0%, #ffffff 100%);
+      flex-shrink: 0;
+    }
+    .loony-hd-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .loony-hd-title {
+      font-size: 14.5px;
+      font-weight: 900;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .loony-hd-sub {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .loony-model-sel {
+      appearance: none;
+      background: #f3f5f8;
+      border: 1px solid #dbe1eb;
+      border-radius: 999px;
+      padding: 4px 22px 4px 9px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--purple);
+      max-width: 142px;
+      outline: none;
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%236b5ce7' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 7px center;
+    }
+    .loony-presets {
+      padding: 8px 13px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      border-bottom: 1px solid #f1f5f9;
+      background: #fafbfe;
+      flex-shrink: 0;
+    }
+    .loony-presets::-webkit-scrollbar { display: none; }
+    .loony-chip {
+      flex-shrink: 0;
+      border: 1px solid rgba(107, 92, 231, 0.24);
+      background: #ffffff;
+      color: var(--purple);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .loony-chip:active {
+      background: var(--purple-light);
+      transform: scale(0.96);
+    }
+    .loony-msgs {
+      flex: 1;
+      overflow-y: auto;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #f6f8fb;
+    }
+    .loony-msg {
+      max-width: 88%;
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      word-break: break-word;
+    }
+    .loony-msg.ai {
+      align-self: flex-start;
+      background: #ffffff;
+      color: var(--text-main);
+      border: 1px solid #e6ebf4;
+      border-bottom-left-radius: 4px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.035);
+    }
+    .loony-msg.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #6b5ce7, #8474f0);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+    .loony-msg-meta {
+      font-size: 9.5px;
+      color: var(--text-muted);
+      margin-top: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .loony-input-bar {
+      padding: 9px 12px;
+      border-top: 1px solid #e8ecf2;
+      background: #ffffff;
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .loony-input {
+      flex: 1;
+      border: 1px solid #dbe1eb;
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 8px 11px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text-main);
+      resize: none;
+      max-height: 92px;
+      line-height: 1.4;
+      outline: none;
+    }
+    .loony-input:focus {
+      border-color: var(--purple);
+      background: #ffffff;
+    }
+    .loony-send-btn {
+      border: none;
+      background: linear-gradient(135deg, #6b5ce7, #8474f0);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 9px 14px;
+      border-radius: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .loony-send-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
   </style>
 </head>
 <body>
@@ -2817,6 +3101,7 @@
     function logout() {
       isDemo = false; sessionToken = ''; sessionTag = ''; dashData = null; wrappedData = null;
       saveSessionPersist('', '', '');
+      syncLoonyVisibility(false);
       document.getElementById('topRightArea').innerHTML = `<button class="nav-action" onclick="enterDemoMode()">演示</button>`;
       switchMainModule('daily'); toast('已退出');
     }
@@ -3461,6 +3746,7 @@
       if (heroCardEl) heroCardEl.classList.toggle('dev-mode', isViewingSelfDev);
       if (kickerEl) kickerEl.textContent = isViewingSelfDev ? 'SYSTEM ARCHITECT · DEVELOPER' : 'PLAYER OVERVIEW';
       if (seasonBtnEl) seasonBtnEl.classList.toggle('hidden', !isDev);
+      syncLoonyVisibility(isDev);
       updateTopBarActions();
       updateProViewingBanner(data);
       const p = data.profile, ds = data.daySummary, cs = data.currentSeason;
@@ -6628,6 +6914,243 @@
         }
       }
     });
+
+    // ========== 卢尼 (Loony) 悬浮球 AI 教练逻辑 ==========
+    let loonyDocked = false;
+    let loonyModelsLoaded = false;
+    let loonyChatHistory = [];
+    let loonyBusy = false;
+    let loonyDragged = false;
+
+    function syncLoonyVisibility(isDev) {
+      const wrap = document.getElementById('loonyFabWrap');
+      if (!wrap) return;
+      if (!isDev || isDemo) {
+        wrap.classList.add('hidden');
+        closeLoonyCoach();
+        return;
+      }
+      wrap.classList.remove('hidden');
+      try {
+        loonyDocked = localStorage.getItem('bs_loony_docked') === '1';
+      } catch (_) {}
+      applyLoonyDockState();
+    }
+
+    function applyLoonyDockState() {
+      const wrap = document.getElementById('loonyFabWrap');
+      const svgN = document.getElementById('loonySvgNormal');
+      const svgD = document.getElementById('loonySvgDocked');
+      if (!wrap) return;
+      wrap.classList.toggle('docked', loonyDocked);
+      if (svgN) svgN.classList.toggle('hidden', loonyDocked);
+      if (svgD) svgD.classList.toggle('hidden', !loonyDocked);
+    }
+
+    function toggleLoonyDock(ev) {
+      if (ev) ev.stopPropagation();
+      loonyDocked = !loonyDocked;
+      try { localStorage.setItem('bs_loony_docked', loonyDocked ? '1' : '0'); } catch (_) {}
+      applyLoonyDockState();
+      if (loonyDocked) toast('卢尼已贴胶带贴边收起，点气球随时唤醒');
+    }
+
+    function handleLoonyFabClick() {
+      if (loonyDragged) {
+        loonyDragged = false;
+        return;
+      }
+      if (loonyDocked) {
+        loonyDocked = false;
+        try { localStorage.setItem('bs_loony_docked', '0'); } catch (_) {}
+        applyLoonyDockState();
+      }
+      openLoonyCoach();
+    }
+
+    function dockLoonyCoach() {
+      closeLoonyCoach();
+      loonyDocked = true;
+      try { localStorage.setItem('bs_loony_docked', '1'); } catch (_) {}
+      applyLoonyDockState();
+    }
+
+    async function loadLoonyModels() {
+      if (loonyModelsLoaded || !sessionToken) return;
+      try {
+        const resp = await fetch('/api/brawl?action=ai_models', {
+          headers: { Authorization: `Bearer ${sessionToken}` },
+        });
+        const data = await resp.json();
+        if (!resp.ok) return;
+        loonyModelsLoaded = true;
+        const sel = document.getElementById('loonyModelSelect');
+        if (sel && Array.isArray(data.models) && data.models.length) {
+          const defM = data.defaultModel || 'gemini-4-hydrogen';
+          sel.innerHTML = data.models
+            .map((m) => `<option value="${esc(m.id)}" ${m.id === defM ? 'selected' : ''}>${esc(m.label || m.id)}</option>`)
+            .join('');
+        }
+        if (!data.hasApiKey) {
+          appendLoonyMsg('ai', '⚠️ 检测到服务端暂未读取到 `GEMINI_API_KEY`，如果刚填进 Vercel 环境变量，记得在 Vercel 点一次 **Redeploy** 让变量生效哦！');
+        }
+      } catch (_) {}
+    }
+
+    function formatLoonyMarkdown(raw) {
+      let s = esc(String(raw || ''));
+      s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      s = s.replace(/`([^`]+)`/g, '<code style="background:#f1f5f9;padding:1px 5px;border-radius:5px;font-size:11.5px;color:#4f46e5;">$1</code>');
+      s = s.replace(/\n/g, '<br>');
+      return s;
+    }
+
+    function appendLoonyMsg(role, text, metaText = '') {
+      const list = document.getElementById('loonyMsgList');
+      if (!list) return;
+      const div = document.createElement('div');
+      div.className = `loony-msg ${role === 'user' ? 'user' : 'ai'}`;
+      div.innerHTML = `${role === 'user' ? esc(text).replace(/\n/g, '<br>') : formatLoonyMarkdown(text)}${
+        metaText ? `<div class="loony-msg-meta"><span>${esc(metaText)}</span></div>` : ''
+      }`;
+      list.appendChild(div);
+      list.scrollTop = list.scrollHeight;
+    }
+
+    function renderLoonyWelcome() {
+      const list = document.getElementById('loonyMsgList');
+      if (!list) return;
+      list.innerHTML = '';
+      const pName = dashData?.profile?.name || 'cola';
+      const curRank = dashData?.profile?.lastRankedName ? trRank(dashData.profile.lastRankedName, dashData.profile.lastRankedRank) : '排位战士';
+      appendLoonyMsg(
+        'ai',
+        `嘿 **${pName}**！我是飘在你主界面上的幽灵气球教练 **卢尼（Loony）** 👻\n我已经连上你的全量英雄池（11级与极限充能明细）、**${curRank}** 赛季数据以及当日对局实录啦。点上方快捷按钮，或者直接问我 BP 选人与冲分复盘！`
+      );
+    }
+
+    function openLoonyCoach() {
+      const modal = document.getElementById('loonyCoachModal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      const selDate = document.getElementById('datePicker')?.value || dashData?.selectedDate || '';
+      const sub = document.getElementById('loonyContextSub');
+      if (sub) {
+        sub.textContent = `已同步 ${dashData?.profile?.name || ''} 全量英雄池${selDate ? ' · ' + selDate + ' 战绩' : ''}`;
+      }
+      const list = document.getElementById('loonyMsgList');
+      if (list && !list.children.length) renderLoonyWelcome();
+      loadLoonyModels();
+    }
+
+    function closeLoonyCoach() {
+      const modal = document.getElementById('loonyCoachModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function clearLoonyChat() {
+      loonyChatHistory = [];
+      renderLoonyWelcome();
+    }
+
+    function sendLoonyPreset(text) {
+      const inp = document.getElementById('loonyPromptInput');
+      if (inp) inp.value = text;
+      sendLoonyMessage();
+    }
+
+    async function sendLoonyMessage() {
+      if (loonyBusy) return;
+      const inp = document.getElementById('loonyPromptInput');
+      const btn = document.getElementById('loonySendBtn');
+      const text = String(inp?.value || '').trim();
+      if (!text) return;
+      if (!sessionToken) {
+        toast('请先登录后再调用卢尼教练');
+        return;
+      }
+
+      loonyBusy = true;
+      if (inp) inp.value = '';
+      if (btn) { btn.disabled = true; btn.textContent = '思考中...'; }
+
+      appendLoonyMsg('user', text);
+      const list = document.getElementById('loonyMsgList');
+      const loadingEl = document.createElement('div');
+      loadingEl.className = 'loony-msg ai';
+      loadingEl.innerHTML = '<span style="color:#6b5ce7;font-weight:700;">👻 卢尼正在翻看你的英雄池与排位战绩...</span>';
+      if (list) {
+        list.appendChild(loadingEl);
+        list.scrollTop = list.scrollHeight;
+      }
+
+      const modelId = document.getElementById('loonyModelSelect')?.value || 'gemini-4-hydrogen';
+      const selDate = document.getElementById('datePicker')?.value || dashData?.selectedDate || '';
+      const scope = document.getElementById('scopeSelect')?.value || 'ranked';
+
+      try {
+        const resp = await fetch('/api/brawl?action=ai_chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${sessionToken}`,
+          },
+          body: JSON.stringify({
+            prompt: text,
+            model: modelId,
+            date: selDate,
+            scope,
+            history: loonyChatHistory,
+          }),
+        });
+        const data = await resp.json();
+        if (loadingEl.parentNode) loadingEl.remove();
+
+        if (!resp.ok) {
+          appendLoonyMsg('ai', `⚠️ ${data?.error || '请求失败，请稍后重试'}`);
+        } else {
+          const reply = data.reply || '';
+          loonyChatHistory.push({ role: 'user', text });
+          loonyChatHistory.push({ role: 'model', text: reply });
+          if (loonyChatHistory.length > 12) loonyChatHistory = loonyChatHistory.slice(-12);
+          appendLoonyMsg('ai', reply, `模型: ${data.modelUsed || modelId}`);
+        }
+      } catch (e) {
+        if (loadingEl.parentNode) loadingEl.remove();
+        appendLoonyMsg('ai', `⚠️ 网络错误：${e.message}`);
+      } finally {
+        loonyBusy = false;
+        if (btn) { btn.disabled = false; btn.textContent = '发送'; }
+      }
+    }
+
+    // 支持上下拖动悬浮球位置，不遮挡页面关键信息
+    (function initLoonyDrag() {
+      const wrap = document.getElementById('loonyFabWrap');
+      if (!wrap) return;
+      let startY = 0, startBottom = 20, dragging = false;
+      wrap.addEventListener('pointerdown', (e) => {
+        if (e.target && e.target.classList.contains('loony-min-btn')) return;
+        startY = e.clientY;
+        const rect = wrap.getBoundingClientRect();
+        startBottom = Math.max(16, window.innerHeight - rect.bottom);
+        dragging = true;
+        loonyDragged = false;
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dy = e.clientY - startY;
+        if (Math.abs(dy) > 6) {
+          loonyDragged = true;
+          const nextBottom = Math.min(window.innerHeight - 120, Math.max(16, startBottom - dy));
+          wrap.style.bottom = `${nextBottom}px`;
+        }
+      });
+      window.addEventListener('pointerup', () => {
+        dragging = false;
+      });
+    })();
+
   </script>
 
   <div id="devConsoleModal" class="modal-backdrop hidden">
@@ -6664,6 +7187,96 @@
           <button class="btn-primary" style="flex:1; padding:9px 12px; font-size:12.5px;" onclick="closeModal('devConsoleModal'); openSeasonEndModal();">修改结束时间</button>
           <button id="btnDevResetSeason" class="btn-ghost hidden" style="padding:9px 12px; font-size:12px; white-space:nowrap;" onclick="resetGlobalSeasonEnd()">恢复默认</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 卢尼 (Loony) 可收起悬浮球 AI 教练（仅开发者账号可见） -->
+  <div id="loonyFabWrap" class="loony-fab-wrap hidden" title="点击打开卢尼 AI 教练，或上下拖动调整位置">
+    <div id="loonyTipPill" class="loony-tip-pill" onclick="openLoonyCoach()">👻 问问卢尼</div>
+    <div style="position:relative;">
+      <button type="button" class="loony-min-btn" onclick="toggleLoonyDock(event)" title="贴边收起">–</button>
+      <button type="button" id="loonyMainBtn" class="loony-bubble-btn" onclick="handleLoonyFabClick()" aria-label="卢尼 AI 教练">
+        <!-- 卢尼 (Loony) 幽灵气球 SVG -->
+        <svg id="loonySvgNormal" width="52" height="62" viewBox="0 0 64 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="loonyBodyGrad" cx="35%" cy="28%" r="70%">
+              <stop offset="0%" stop-color="#FFFFFF"/>
+              <stop offset="58%" stop-color="#EEF2FF"/>
+              <stop offset="100%" stop-color="#C7D2FE"/>
+            </radialGradient>
+          </defs>
+          <!-- 气球漂浮尾线 -->
+          <path d="M32 58 C30 63, 35 67, 31 73" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+          <!-- 气球底部打结 -->
+          <path d="M28 53 L36 53 L34 58 L30 58 Z" fill="#A5B4FC" stroke="#4F46E5" stroke-width="1.6" stroke-linejoin="round"/>
+          <!-- 圆滚滚幽灵气球本体 -->
+          <ellipse cx="32" cy="30" rx="23" ry="24" fill="url(#loonyBodyGrad)" stroke="#4F46E5" stroke-width="2"/>
+          <!-- 高光反光 -->
+          <ellipse cx="22" cy="18" rx="5.5" ry="3.2" transform="rotate(-28 22 18)" fill="#FFFFFF" opacity="0.92"/>
+          <!-- 腮红 -->
+          <ellipse cx="18" cy="34" rx="3.4" ry="2" fill="#FDA4AF" opacity="0.75"/>
+          <ellipse cx="46" cy="34" rx="3.4" ry="2" fill="#FDA4AF" opacity="0.75"/>
+          <!-- 坏笑挑眉眼 -->
+          <path d="M18 24 L26 27" stroke="#1E1B4B" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M46 24 L38 27" stroke="#1E1B4B" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="22.5" cy="29.5" r="2.7" fill="#1E1B4B"/>
+          <circle cx="41.5" cy="29.5" r="2.7" fill="#1E1B4B"/>
+          <circle cx="23.4" cy="28.6" r="0.9" fill="#FFFFFF"/>
+          <circle cx="42.4" cy="28.6" r="0.9" fill="#FFFFFF"/>
+          <!-- 经典露齿鬼脸笑 -->
+          <path d="M22 36 Q32 45 42 36 Q39 44 32 44 Q25 44 22 36 Z" fill="#FFFFFF" stroke="#1E1B4B" stroke-width="1.8" stroke-linejoin="round"/>
+          <line x1="28" y1="38.5" x2="28" y2="43.5" stroke="#1E1B4B" stroke-width="1.3"/>
+          <line x1="32" y1="39.2" x2="32" y2="44" stroke="#1E1B4B" stroke-width="1.3"/>
+          <line x1="36" y1="38.5" x2="36" y2="43.5" stroke="#1E1B4B" stroke-width="1.3"/>
+        </svg>
+        <!-- 收起状态：贴胶带静音彩蛋 -->
+        <svg id="loonySvgDocked" class="hidden" width="50" height="60" viewBox="0 0 64 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M28 53 L36 53 L34 58 L30 58 Z" fill="#A5B4FC" stroke="#4F46E5" stroke-width="1.6"/>
+          <ellipse cx="32" cy="30" rx="23" ry="24" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+          <circle cx="23" cy="28" r="2.5" fill="#1E1B4B"/>
+          <circle cx="41" cy="28" r="2.5" fill="#1E1B4B"/>
+          <!-- 嘴巴贴交叉创可贴/胶带 -->
+          <rect x="22" y="36" width="20" height="5" rx="1.5" transform="rotate(-12 32 38.5)" fill="#FDE68A" stroke="#B45309" stroke-width="1.2"/>
+          <rect x="22" y="36" width="20" height="5" rx="1.5" transform="rotate(12 32 38.5)" fill="#FDE68A" stroke="#B45309" stroke-width="1.2"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- 卢尼 AI 教练对话抽屉 -->
+  <div id="loonyCoachModal" class="loony-drawer-backdrop hidden" onclick="if(event.target===this) closeLoonyCoach()">
+    <div class="loony-drawer">
+      <div class="loony-hd">
+        <div class="loony-hd-left">
+          <div style="width:34px; height:34px; border-radius:11px; background:#efedfd; border:1px solid rgba(107,92,231,0.22); display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0;">👻</div>
+          <div style="min-width:0;">
+            <div class="loony-hd-title">卢尼 AI 教练 <span class="card-badge">4hy</span></div>
+            <div class="loony-hd-sub" id="loonyContextSub">已绑定全量英雄池与实时排位战绩</div>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+          <select id="loonyModelSelect" class="loony-model-sel" title="切换 Gemini 模型">
+            <option value="gemini-4-hydrogen" selected>gemini-4-hydrogen</option>
+          </select>
+          <button type="button" class="btn-ghost" style="padding:4px 8px; font-size:11px;" onclick="clearLoonyChat()" title="清空对话">清空</button>
+          <button type="button" class="btn-ghost" style="padding:4px 9px; font-size:11px;" onclick="dockLoonyCoach()">收起</button>
+        </div>
+      </div>
+
+      <div class="loony-presets">
+        <button type="button" class="loony-chip" onclick="sendLoonyPreset('请对我的完整英雄池做一次深度体检：分析我11级和极限充能阵容的定位短板，告诉我下一批最值得升11级或买极限充能的优先级建议。')">🧬 英雄池体检</button>
+        <button type="button" class="loony-chip" onclick="sendLoonyPreset('复盘我当前赛季的排位表现：结合各英雄胜率、KD、DPS以及优势图/劣势图，指出我的主要掉分点和上分突破口。')">📊 本季排位复盘</button>
+        <button type="button" class="loony-chip" onclick="sendLoonyPreset('帮我复盘今天（或当前选中日期）的排位对局，分析选人阵容优劣、掉分节点和下一把的调整建议。')">⚔️ 今日对局复盘</button>
+        <button type="button" class="loony-chip" onclick="sendLoonyPreset('根据我现有的11级主力英雄池，推荐几套当前排位最稳的万金油一选和常见强势英雄反制位。')">🎯 排位 BP 指南</button>
+      </div>
+
+      <div id="loonyMsgList" class="loony-msgs"></div>
+
+      <div class="loony-input-bar">
+        <textarea id="loonyPromptInput" class="loony-input" rows="1" placeholder="问问卢尼：比如「热区 Ring of Fire 对面一选瑟奇我选谁？」" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendLoonyMessage();}"></textarea>
+        <button type="button" id="loonySendBtn" class="loony-send-btn" onclick="sendLoonyMessage()">发送</button>
       </div>
     </div>
   </div>
