@@ -4172,7 +4172,7 @@
               </div>
               <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex-shrink:0;">
                 <span class="sa-status-pill ${isSettled ? 'settled' : 'pending'}">${isSettled ? '已结算' : '进行中 · 待结算'}</span>
-                ${!isSettled && isCurrent ? `<button type="button" class="link-btn" style="font-size:11px; padding:0;" data-key="${esc(r.season_key)}" data-title="${esc(r.season_title)}" onclick="quickRefreshSeasonArchive(this.getAttribute('data-key'), this.getAttribute('data-title'))">↻ 更新归档</button>` : ''}
+                ${(!isSettled && isCurrent) || (isSettled && finalElo === null) ? `<button type="button" class="link-btn" style="font-size:11px; padding:0;" data-key="${esc(r.season_key)}" data-title="${esc(r.season_title)}" onclick="quickRefreshSeasonArchive(this.getAttribute('data-key'), this.getAttribute('data-title'))">${isSettled ? '↻ 补全结算分' : '↻ 更新归档'}</button>` : ''}
                 ${r.is_legacy_key ? `<button type="button" class="link-btn" style="font-size:11px; color:var(--loss-num); padding:0;" onclick="deleteSeasonReport('${esc(r.raw_season_key)}')">清理旧格式</button>` : ''}
               </div>
             </div>
@@ -5461,7 +5461,7 @@
       const gainStr = m.trophyGain !== null && m.trophyGain !== undefined
         ? `${m.trophyGain >= 0 ? '+' : ''}${fmtNum(m.trophyGain)}`
         : '--';
-      const estSmallNote = (m.isEstimatedYear || m.isEstimatedGain) ? '* 含账号胜场模型推算' : '基于全年云端追踪数据';
+      const estSmallNote = data.isMaintenanceFallback ? '官方维护中 · 已切换云端快照兜底' : ((m.isEstimatedYear || m.isEstimatedGain) ? '* 含账号胜场模型推算' : '基于全年云端追踪数据');
 
       // 自动生成年度趣味词条与主称号
       const badges = [];
