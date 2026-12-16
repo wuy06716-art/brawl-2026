@@ -160,6 +160,97 @@ function isDeveloperTag(tag) {
   return norm === envAdmin || norm === DEFAULT_DEV_TAG;
 }
 
+const LIVE_PROFILE_CACHE_DATE = '1970-01-03';
+
+async function getLiveProfileCache(tag) {
+  if (!tag || !isDbConfigured()) return null;
+  try {
+    const rows = await sbRequest(
+      `daily_adjustments?select=note&player_tag=eq.${encodeURIComponent(tag)}&date_cst=eq.${LIVE_PROFILE_CACHE_DATE}&limit=1`
+    );
+    const raw = rows?.[0]?.note || '';
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function saveLiveProfileCache(tag, livePlayer) {
+  if (!tag || !livePlayer || !isDbConfigured()) return false;
+  try {
+    const rawBrawlers = Array.isArray(livePlayer.brawlers) ? livePlayer.brawlers : [];
+    const payload = {
+      name: livePlayer.name || tag,
+      iconId: livePlayer.icon?.id || 28000000,
+      clubName: livePlayer.club?.name || '',
+      trophies: livePlayer.trophies || 0,
+      highestTrophies: livePlayer.highestTrophies || 0,
+      rankedMeta: extractRankedMeta(livePlayer),
+      accountStats: extractAccountRichStats(livePlayer),
+      topByTrophies: [...rawBrawlers]
+        .sort((a, b) => (b.highestTrophies - a.highestTrophies) || (b.trophies - a.trophies))
+        .slice(0, 6)
+        .map((b) => ({
+          id: b.id, name: b.name, trophies: b.trophies, highestTrophies: b.highestTrophies,
+          power: b.power, maxWinStreak: b.maxWinStreak || 0, prestigeLevel: b.prestigeLevel || 0,
+          hasHyper: Array.isArray(b.hyperCharges) && b.hyperCharges.length > 0,
+        })),
+      brawlersMini: rawBrawlers.map((b) => ({
+        id: b.id, name: b.name, trophies: b.trophies || 0, highestTrophies: b.highestTrophies || 0, power: b.power || 1,
+      })),
+      cachedAt: new Date().toISOString(),
+    };
+    await sbRequest('daily_adjustments?on_conflict=player_tag,date_cst', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: {
+        player_tag: tag,
+        date_cst: LIVE_PROFILE_CACHE_DATE,
+        elo_override: null,
+        note: JSON.stringify(payload),
+        updated_at: payload.cachedAt,
+      },
+    });
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function buildFallbackAccountStatsFromSnapshot(latestSnap) {
+  if (!latestSnap) return null;
+  const v3Wins = Number(latestSnap.v3_wins) || 0;
+  const soloWins = Number(latestSnap.solo_wins) || 0;
+  const duoWins = Number(latestSnap.duo_wins) || 0;
+  const totalWins = v3Wins + soloWins + duoWins;
+  const estCareer3v3Matches = Math.round(v3Wins / 0.52);
+  const estCareerShowdownMatches = Math.round((soloWins + duoWins) / 0.46);
+  const estCareerMatches = estCareer3v3Matches + estCareerShowdownMatches;
+  const estCareerHours = Number(((estCareer3v3Matches * 2.35 + estCareerShowdownMatches * 2.75) / 60).toFixed(1));
+  const estExpLv = totalWins > 0 ? Math.max(60, Math.min(350, Math.round(Math.sqrt(totalWins) * 2.3))) : 100;
+  const estAccountYears = Math.max(1.0, Math.min(4.8, estExpLv / 75));
+  const estYearShare = Math.min(0.85, Math.max(0.22, 1 / estAccountYears));
+  return {
+    brawlerCount: Number(latestSnap.brawler_count) || 0,
+    maxPowerCount: Number(latestSnap.max_power_count) || 0,
+    hyperChargeCount: Number(latestSnap.hypercharge_count) || 0,
+    starPowerCount: 0, gadgetCount: 0, gearCount: 0, tier1kCount: 0, buffieCount: 0,
+    prestigeBrawlerCount: 0, totalPrestigeLevel: 0, fame: null, fameTierName: null,
+    expLevel: 0, expPoints: 0, v3Wins, soloWins, duoWins, totalWins,
+    maxWinStreakBrawler: null, activeWinStreakBrawler: null,
+    estCareerMatches, estCareerHours,
+    estYearMatches: Math.round(estCareerMatches * estYearShare),
+    estYearHours: Number((estCareerHours * estYearShare).toFixed(1)),
+    estYear3v3Wins: Math.round(v3Wins * estYearShare),
+    estYearShowdownWins: Math.round((soloWins + duoWins) * estYearShare),
+    estYearSharePct: Math.round(estYearShare * 100),
+    isSnapshotFallback: true,
+    snapshotCapturedAt: latestSnap.captured_at || null,
+  };
+}
+
 const GLOBAL_SEASON_CONFIG_TAG = '__GLOBAL_SEASON__';
 const GLOBAL_SEASON_CONFIG_DATE = '1970-01-02';
 
@@ -1974,7 +2065,15 @@ async function buildAndSaveSeasonReport(tag, seasonKey, customTitle, notes, cust
 
   const startElo = eloSnaps.length ? eloSnaps[0].ranked_elo : null;
   // 最终分数仅在赛季正式结算后锁定，进行中暂不写入最终结算分
-  const endElo = isSettled && eloSnaps.length ? eloSnaps[eloSnaps.length - 1].ranked_elo : null;
+  let endElo = isSettled && eloSnaps.length ? eloSnaps[eloSnaps.length - 1].ranked_elo : null;
+  if (isSettled && endElo === null) {
+    try {
+      const fbSnap = await sbRequest(
+        `snapshots?select=ranked_elo&player_tag=eq.${encodeURIComponent(tag)}&captured_at=lt.${encodeURIComponent(sInfo.endIso)}&ranked_elo=not.is.null&order=captured_at.desc&limit=1`
+      );
+      if (typeof fbSnap?.[0]?.ranked_elo === 'number') endElo = fbSnap[0].ranked_elo;
+    } catch (_) {}
+  }
   let peakElo = null;
   let peakRankName = null;
   for (const sn of eloSnaps) {
@@ -2109,7 +2208,7 @@ async function handleDashboard(req, res) {
 
   const livePlayerPromise = fetchPlayerOnly(tag).catch(() => null);
 
-  const [players, windowBattles, recentDaysRaw, daySnaps, prevSnapRaw, adjRaw, rawSeasonReports, currentSeasonBattles, currentSeasonSnaps, livePlayer] = await Promise.all([
+  const [players, windowBattles, recentDaysRaw, daySnaps, prevSnapRaw, adjRaw, rawSeasonReports, currentSeasonBattles, currentSeasonSnaps, livePlayer, cachedLive] = await Promise.all([
     sbRequest(`tracked_players?player_tag=eq.${encodeURIComponent(tag)}&limit=1`),
     sbSelectAll(
       'battles',
@@ -2139,10 +2238,14 @@ async function handleDashboard(req, res) {
       `player_tag=eq.${encodeURIComponent(tag)}&captured_at=gte.${encodeURIComponent(curSeason.startIso)}&captured_at=lt.${encodeURIComponent(curSeason.endIso)}&order=captured_at.asc`
     ),
     livePlayerPromise,
+    getLiveProfileCache(tag),
   ]);
 
+  if (livePlayer) {
+    saveLiveProfileCache(tag, livePlayer).catch(() => null);
+  }
   const profile = players?.[0] || { player_tag: tag };
-  const liveMeta = extractRankedMeta(livePlayer);
+  const liveMeta = livePlayer ? extractRankedMeta(livePlayer) : (cachedLive?.rankedMeta || {});
   const latestSnap = (currentSeasonSnaps && currentSeasonSnaps.length)
     ? currentSeasonSnaps[currentSeasonSnaps.length - 1]
     : (daySnaps && daySnaps.length ? daySnaps[daySnaps.length - 1] : null);
@@ -2159,7 +2262,8 @@ async function handleDashboard(req, res) {
   const allTimePeakRank = liveMeta.highestAllTimeRankedRank ?? seasonPeakRank;
   const allTimePeakName = liveMeta.highestAllTimeRankedRankName || seasonPeakName;
 
-  const allWindowSeries = groupBattlesIntoSeries(windowBattles, null, null, livePlayer?.brawlers || []);
+  const effectiveLiveBrawlers = (livePlayer?.brawlers && livePlayer.brawlers.length) ? livePlayer.brawlers : (cachedLive?.brawlersMini || []);
+  const allWindowSeries = groupBattlesIntoSeries(windowBattles, null, null, effectiveLiveBrawlers);
   const daySeries = allWindowSeries
     .filter((s) => {
       if (s.battle_date_cst !== targetDate) return false;
@@ -2268,6 +2372,25 @@ async function handleDashboard(req, res) {
   const seasonStartElo = eloTrend.length ? eloTrend[0].elo : null;
   const seasonNetElo = seasonStartElo !== null && typeof curRankedElo === 'number' ? curRankedElo - seasonStartElo : null;
 
+  let effectiveRawReports = Array.isArray(rawSeasonReports) ? [...rawSeasonReports] : [];
+  if (curSeason.isRestPeriod && (currentSeasonSeries.length > 0 || seasonEloSnaps.length > 0)) {
+    const existingCur = effectiveRawReports.find((r) => getRankedSeasonByKey(r.season_key).key === curSeason.key);
+    if (!existingCur || existingCur.end_elo === null) {
+      try {
+        const finalized = await buildAndSaveSeasonReport(
+          tag,
+          curSeason.key,
+          existingCur?.season_title || curSeason.title,
+          existingCur?.notes ?? null,
+          customEndIso
+        );
+        if (finalized) {
+          effectiveRawReports = [finalized, ...effectiveRawReports.filter((r) => r.season_key !== finalized.season_key)];
+        }
+      } catch (_) {}
+    }
+  }
+
   return res.status(200).json({
     isDeveloper: isDeveloperTag(sessionTag),
     profile: {
@@ -2353,7 +2476,7 @@ async function handleDashboard(req, res) {
       allMaps: curSeasonAgg.allMaps,
       dailySummary: curSeasonAgg.dailySummary,
     },
-    seasonReports: normalizeSeasonReports(rawSeasonReports, curSeason),
+    seasonReports: normalizeSeasonReports(effectiveRawReports, curSeason),
   });
 }
 
@@ -2368,18 +2491,21 @@ async function handleWrapped(req, res) {
   }
 
   const livePlayer = await fetchPlayerOnly(tag).catch(() => null);
-  const liveMeta = extractRankedMeta(livePlayer);
-  const accountStats = extractAccountRichStats(livePlayer);
+  const cachedLive = isDbConfigured() ? await getLiveProfileCache(tag) : null;
+  if (livePlayer) {
+    saveLiveProfileCache(tag, livePlayer).catch(() => null);
+  }
 
   let profile = null;
   let yearBattles = [];
   let yearSnaps = [];
   let archivedSeasons = [];
+  let latestFallbackSnap = null;
 
   if (isDbConfigured()) {
     const startDate = `${year}-01-01`;
     const endDate = `${year}-12-31`;
-    const [pRows, bRows, sRows, srRows] = await Promise.all([
+    const [pRows, bRows, sRows, srRows, fbSnapRows] = await Promise.all([
       sbRequest(`tracked_players?player_tag=eq.${encodeURIComponent(tag)}&limit=1`),
       sbSelectAll(
         'battles',
@@ -2392,6 +2518,9 @@ async function handleWrapped(req, res) {
       sbRequest(
         `season_reports?player_tag=eq.${encodeURIComponent(tag)}&order=season_key.asc`
       ),
+      sbRequest(
+        `snapshots?player_tag=eq.${encodeURIComponent(tag)}&order=captured_at.desc&limit=1`
+      ).catch(() => []),
     ]);
     profile = pRows?.[0] || null;
     yearBattles = bRows || [];
@@ -2399,7 +2528,16 @@ async function handleWrapped(req, res) {
     archivedSeasons = normalizeSeasonReports(srRows || []).filter((r) =>
       String(r.start_date || '').startsWith(String(year))
     );
+    latestFallbackSnap = (yearSnaps && yearSnaps.length)
+      ? yearSnaps[yearSnaps.length - 1]
+      : (fbSnapRows?.[0] || null);
   }
+
+  const liveMeta = livePlayer ? extractRankedMeta(livePlayer) : (cachedLive?.rankedMeta || {});
+  const accountStats = livePlayer
+    ? extractAccountRichStats(livePlayer)
+    : (cachedLive?.accountStats || buildFallbackAccountStatsFromSnapshot(latestFallbackSnap));
+  const isMaintenanceFallback = Boolean(!livePlayer && (cachedLive || latestFallbackSnap));
 
   if (!profile && !livePlayer) {
     return res.status(404).json({ error: `未找到玩家 ${tag} 的档案或云端追踪记录。` });
@@ -2800,22 +2938,25 @@ async function handleWrapped(req, res) {
     .map((sn) => ({ date: sn.snap_date_cst, trophies: sn.trophies, rankedElo: sn.ranked_elo }));
 
   const liveBrawlers = livePlayer?.brawlers || [];
-  const topByTrophies = [...liveBrawlers]
-    .sort((a, b) => (b.highestTrophies - a.highestTrophies) || (b.trophies - a.trophies))
-    .slice(0, 6)
-    .map((b) => ({
-      id: b.id,
-      name: b.name,
-      trophies: b.trophies,
-      highestTrophies: b.highestTrophies,
-      power: b.power,
-      maxWinStreak: b.maxWinStreak || 0,
-      prestigeLevel: b.prestigeLevel || 0,
-      hasHyper: Array.isArray(b.hyperCharges) && b.hyperCharges.length > 0,
-    }));
+  const topByTrophies = liveBrawlers.length
+    ? [...liveBrawlers]
+        .sort((a, b) => (b.highestTrophies - a.highestTrophies) || (b.trophies - a.trophies))
+        .slice(0, 6)
+        .map((b) => ({
+          id: b.id,
+          name: b.name,
+          trophies: b.trophies,
+          highestTrophies: b.highestTrophies,
+          power: b.power,
+          maxWinStreak: b.maxWinStreak || 0,
+          prestigeLevel: b.prestigeLevel || 0,
+          hasHyper: Array.isArray(b.hyperCharges) && b.hyperCharges.length > 0,
+        }))
+    : (Array.isArray(cachedLive?.topByTrophies) ? cachedLive.topByTrophies : []);
 
   return res.status(200).json({
     year,
+    isMaintenanceFallback,
     isTracked: Boolean(profile),
     trackingSince: profile?.created_at || null,
     player: {
