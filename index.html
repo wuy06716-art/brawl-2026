@@ -10,8 +10,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="荒野战绩" />
-  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=67" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=67" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js" defer></script>
@@ -606,6 +606,76 @@
     }
     .sa-mini-chip.good { background: rgba(16, 150, 94, 0.08); border-color: rgba(16, 150, 94, 0.22); color: var(--win-text); }
     .sa-mini-chip.bad { background: rgba(225, 29, 72, 0.07); border-color: rgba(225, 29, 72, 0.20); color: var(--loss-text); }
+    .sa-b-meta {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .season-carousel-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .season-carousel-tabs::-webkit-scrollbar { display: none; }
+    .season-tab-chip {
+      flex-shrink: 0;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: var(--text-sec);
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .season-tab-chip.active {
+      background: #2a1a35;
+      color: #f6c453;
+      border-color: #2a1a35;
+    }
+    .season-carousel-track {
+      position: relative;
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+      gap: 10px;
+    }
+    .season-carousel-track::-webkit-scrollbar { display: none; }
+    .season-carousel-slide {
+      flex: 0 0 100%;
+      width: 100%;
+      min-width: 0;
+      scroll-snap-align: center;
+      scroll-snap-stop: always;
+    }
+    .season-carousel-slide .season-arch-card { margin-bottom: 0; }
+    .season-carousel-dots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .season-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      transition: all 0.18s ease;
+      cursor: pointer;
+    }
+    .season-dot.active {
+      width: 18px;
+      background: var(--purple);
+    }
 
     /* Wrapped Extra Cards (Account Deep Stats from Official API) */
     .deep-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -2348,7 +2418,7 @@
       <div class="w-card">
         <div class="card-hd">
           <div class="card-title">官方排位赛季归档</div>
-          <span style="font-size:11px; color:var(--text-muted);">结算自动锁定最终分</span>
+          <span style="font-size:11px; color:var(--text-muted);">左右滑动切换 · 结算自动锁定</span>
         </div>
         <div id="seasonReportsList"></div>
       </div>
@@ -2474,6 +2544,11 @@
       </div>
       <div class="field"><label>官方赛季编号（如 S51）</label><input id="arcSeasonKey" class="input" type="text" /></div>
       <div class="field"><label>赛季标题</label><input id="arcSeasonTitle" class="input" type="text" /></div>
+      <div class="field"><label>结算截止时间（北京时间，修正已结算赛季时填写）</label><input id="arcSeasonEndInput" class="input" type="datetime-local" /></div>
+      <div class="field" style="display:flex; align-items:center; gap:8px;">
+        <input id="arcSeasonForce" type="checkbox" style="width:16px; height:16px;" />
+        <label for="arcSeasonForce" style="margin:0;">强制按此截止时间重算并永久锁定</label>
+      </div>
       <div class="field"><label>赛季复盘寄语</label><textarea id="arcSeasonNotes" class="textarea" placeholder="本赛季顺利上分..."></textarea></div>
       <button class="btn-primary" onclick="confirmArchiveSeason()">永久保存到赛季日志</button>
     </div>
@@ -2609,7 +2684,7 @@
       let roman = '', tierNum = 1;
       if (/\bIII\b|3/.test(raw)) { roman = 'III'; tierNum = 3; }
       else if (/\bII\b|2/.test(raw)) { roman = 'II'; tierNum = 2; }
-      else if (/I|1/.test(raw)) { roman = 'I'; tierNum = 1; }
+      else if (/\bI\b|1/.test(raw)) { roman = 'I'; tierNum = 1; }
       else if (typeof rankId === 'number' && rankId >= 1 && rankId <= 21) {
         tierNum = ((rankId - 1) % 3) + 1;
         roman = ['I', 'II', 'III'][tierNum - 1];
@@ -3058,9 +3133,9 @@
         `;
       };
 
-      const btInfo = (!series.is_ranked && series.match_category !== 'friendly' && series.match_category !== 'scrim' && series.match_category !== 'challenge' && series.brawler_trophies && typeof series.brawler_trophies.current === 'number')
+      const btInfo = (!series.is_ranked && series.match_category !== 'friendly' && series.match_category !== 'scrim' && series.match_category !== 'challenge' && series.brawler_trophies && (typeof series.brawler_trophies.before === 'number' || typeof series.brawler_trophies.current === 'number'))
         ? `<div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--text-sec); margin-bottom:8px; padding:6px 10px; background:#f8fafc; border-radius:8px; border:1px solid #e2e8f0;">
-             <span>${esc(trB(myName))} 当前奖杯：<strong>${fmtNum(series.brawler_trophies.current)}</strong> 杯${typeof series.brawler_trophies.estimatedBefore === 'number' ? `（本局前约 ${fmtNum(series.brawler_trophies.estimatedBefore)} 杯）` : ''}</span>
+             <span>${esc(trB(myName))} ${typeof series.brawler_trophies.before === 'number' ? `本局前 <strong>${fmtNum(series.brawler_trophies.before)}</strong> → 赛后 <strong>${fmtNum(series.brawler_trophies.after ?? series.brawler_trophies.before)}</strong> 杯` : `当前 <strong>${fmtNum(series.brawler_trophies.current)}</strong> 杯`}</span>
              ${typeof series.brawler_trophies.delta === 'number' ? `<strong style="color:${series.brawler_trophies.delta >= 0 ? 'var(--win-num)' : 'var(--loss-num)'};">${series.brawler_trophies.delta >= 0 ? '+' : ''}${series.brawler_trophies.delta} 杯</strong>` : ''}
            </div>`
         : '';
@@ -3722,20 +3797,9 @@
     function calcNextSeasonPreview(endIsoStr) {
       const endDt = new Date(endIsoStr);
       if (isNaN(endDt.getTime())) return null;
+      // 严格按「本季结束 -> 休赛 1 天 -> 新赛季持续 30 天」计算
       const restEndDt = new Date(endDt.getTime() + 86400000);
-      const anchorCst = new Date(endDt.getTime() + 8 * 3600 * 1000);
-      let ny = anchorCst.getUTCFullYear();
-      let nm = anchorCst.getUTCMonth() + 2;
-      if (nm > 12) { nm = 1; ny += 1; }
-      const firstDay = new Date(Date.UTC(ny, nm - 1, 1, 9, 0, 0));
-      const offsetThu = (4 - firstDay.getUTCDay() + 7) % 7;
-      const thirdThuDate = 1 + offsetThu + 14;
-      const baseCst = new Date(Date.UTC(ny, nm - 1, thirdThuDate, 17, 0, 0));
-      let diffDays = anchorCst.getUTCDay() - baseCst.getUTCDay();
-      if (diffDays > 3) diffDays -= 7;
-      if (diffDays < -3) diffDays += 7;
-      const nextEndCstMs = Date.UTC(ny, nm - 1, baseCst.getUTCDate() + diffDays, anchorCst.getUTCHours(), anchorCst.getUTCMinutes(), 0);
-      const nextEndDt = new Date(nextEndCstMs - 8 * 3600 * 1000);
+      const nextEndDt = new Date(restEndDt.getTime() + 30 * 86400000);
       return {
         restStartCst: formatCstFull(endDt.toISOString()),
         restEndCst: formatCstFull(restEndDt.toISOString()),
@@ -3744,6 +3808,465 @@
         restHoursLeft: Math.max(1, Math.ceil((restEndDt.getTime() - Date.now()) / 3600000)),
         daysLeft: Math.max(0, Math.ceil((endDt.getTime() - Date.now()) / 86400000)),
       };
+    }
+
+    function getEloSegmentColor(elo) {
+      const v = Number(elo);
+      if (!Number.isFinite(v) || v <= 0) return '#6b5ce7';
+      if (v >= 11250) return '#0284c7'; // 职业 Pro
+      if (v >= 8250) return '#ca8a04';  // 大师 Masters
+      if (v >= 6000) return '#e11d48';  // 传奇 Legendary
+      if (v >= 4500) return '#c026d3';  // 神话 Mythic
+      if (v >= 3000) return '#0ea5e9';  // 钻石 Diamond
+      if (v >= 2000) return '#d97706';  // 黄金 Gold
+      if (v >= 1000) return '#64748b';  // 白银 Silver
+      return '#c2410c';                 // 青铜 Bronze
+    }
+
+    function openAdjustModal() {
+      if (!dashData) return;
+      const ds = dashData.daySummary || {};
+      const dateEl = document.getElementById('adjDateDisplay');
+      const eloEl = document.getElementById('adjEloInput');
+      const noteEl = document.getElementById('adjNoteInput');
+      if (dateEl) dateEl.value = dashData.selectedDate || dashData.todayCst || '';
+      if (eloEl) eloEl.value = ds.isEloOverridden && typeof ds.eloDelta === 'number' ? ds.eloDelta : '';
+      if (noteEl) noteEl.value = ds.note || '';
+      document.getElementById('adjustModal')?.classList.remove('hidden');
+    }
+
+    async function saveDailyAdjustment() {
+      const date = document.getElementById('adjDateDisplay')?.value || dashData?.selectedDate || '';
+      const eloRaw = document.getElementById('adjEloInput')?.value.trim() ?? '';
+      const note = document.getElementById('adjNoteInput')?.value.trim() ?? '';
+      if (isDemo) {
+        if (dashData?.daySummary) {
+          dashData.daySummary.eloDelta = eloRaw === '' ? dashData.daySummary.autoEloDelta : Number(eloRaw);
+          dashData.daySummary.isEloOverridden = eloRaw !== '';
+          dashData.daySummary.note = note;
+          renderDashboard(dashData);
+        }
+        closeModal('adjustModal');
+        toast('演示模式已保存复盘');
+        return;
+      }
+      try {
+        const resp = await fetch('/api/brawl?action=adjust', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
+          body: JSON.stringify({ date, eloOverride: eloRaw, note }),
+        });
+        const d = await resp.json();
+        if (!resp.ok) throw new Error(d.error || '保存失败');
+        closeModal('adjustModal');
+        toast('已保存当日校准与复盘');
+        await loadDashboard(date);
+      } catch (e) {
+        toast(e.message);
+      }
+    }
+
+    function openSeasonEndModal() {
+      const cs = dashData?.currentSeason;
+      const initIso = cs?.customEndIso || cs?.endIso || '';
+      const inputEl = document.getElementById('seasonEndInput');
+      if (inputEl) inputEl.value = isoToCstDatetimeLocal(initIso);
+      updateSeasonEndPreview();
+      document.getElementById('seasonEndModal')?.classList.remove('hidden');
+    }
+
+    function updateSeasonEndPreview() {
+      const box = document.getElementById('seasonEndPreviewBox');
+      const val = document.getElementById('seasonEndInput')?.value || '';
+      if (!box) return;
+      if (!val) {
+        box.innerHTML = '留空保存将恢复默认赛季日历（每月第 3 个周四 17:00 开季，持续 30 天 + 休赛 1 天）。';
+        return;
+      }
+      const iso = cstDatetimeLocalToIso(val);
+      const pv = calcNextSeasonPreview(iso);
+      if (!pv) {
+        box.innerHTML = '时间格式无效，请重新选择。';
+        return;
+      }
+      box.innerHTML = `
+        <div><strong>本季结算截断并锁定：</strong>${esc(pv.restStartCst)}</div>
+        <div><strong>休赛 1 天：</strong>${esc(pv.restStartCst)} ～ ${esc(pv.restEndCst)}</div>
+        <div><strong>下赛季周期（持续 30 天）：</strong>${esc(pv.restEndCst)} ～ ${esc(pv.nextEndCst)}</div>
+      `;
+    }
+
+    async function saveCustomSeasonEnd() {
+      const val = document.getElementById('seasonEndInput')?.value || '';
+      const endIso = val ? cstDatetimeLocalToIso(val) : '';
+      if (val && !endIso) { toast('时间格式无效，请重新选择'); return; }
+      if (isDemo) {
+        closeModal('seasonEndModal');
+        toast('演示模式已更新赛季结束时间');
+        return;
+      }
+      try {
+        toast('正在保存并自动结算/推算赛季...');
+        const resp = await fetch('/api/brawl?action=save_season_end', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
+          body: JSON.stringify({ endIso }),
+        });
+        const d = await resp.json();
+        if (!resp.ok) throw new Error(d.error || '保存失败');
+        closeModal('seasonEndModal');
+        const extra = d.settledSeasonKey ? `，已自动结算锁定 ${d.settledSeasonKey}` : '';
+        toast(endIso ? `已保存并自动推算新赛季周期${extra}` : '已恢复默认赛季日历');
+        await loadDashboard();
+      } catch (e) {
+        toast(e.message);
+      }
+    }
+
+    async function resetGlobalSeasonEnd() {
+      const inputEl = document.getElementById('seasonEndInput');
+      if (inputEl) inputEl.value = '';
+      closeModal('devConsoleModal');
+      await saveCustomSeasonEnd();
+    }
+
+    async function openDevConsole() {
+      document.getElementById('devConsoleModal')?.classList.remove('hidden');
+      const cs = dashData?.currentSeason;
+      const descEl = document.getElementById('devGlobalSeasonDesc');
+      const modeEl = document.getElementById('devKpiSeasonMode');
+      const resetBtn = document.getElementById('btnDevResetSeason');
+      if (cs?.customEndIso) {
+        const pv = calcNextSeasonPreview(cs.customEndIso);
+        if (modeEl) { modeEl.textContent = '自定义周期'; modeEl.classList.add('is-override'); }
+        if (descEl) {
+          descEl.innerHTML = `已设结束锚点：<strong>${esc(formatCstFull(cs.customEndIso))}</strong><br/>自动按「休赛 1 天 + 持续 30 天」推算（当前 ${esc(cs.seasonKey)}：${esc(cs.startDate)} ${esc(cs.startHm || '16:00')} ～ ${esc(cs.endDate)} ${esc(cs.endHm || '16:00')}）${pv ? `<br/>下季起止：${esc(pv.restEndCst)} ～ ${esc(pv.nextEndCst)}` : ''}`;
+        }
+        if (resetBtn) resetBtn.classList.remove('hidden');
+      } else {
+        if (modeEl) { modeEl.textContent = '官方默认'; modeEl.classList.remove('is-override'); }
+        if (descEl) descEl.textContent = '当前跟随官方默认日历（每月第 3 个周四 17:00，持续 30 天 + 休赛 1 天）';
+        if (resetBtn) resetBtn.classList.add('hidden');
+      }
+      if (isDemo || !sessionToken) return;
+      try {
+        const resp = await fetch('/api/brawl?action=dev_overview', {
+          headers: { Authorization: `Bearer ${sessionToken}` },
+        });
+        const d = await resp.json();
+        if (resp.ok) {
+          const tEl = document.getElementById('devKpiTracked');
+          const lEl = document.getElementById('devKpiLatency');
+          if (tEl) tEl.textContent = `${d.trackedCount ?? '--'} 人`;
+          if (lEl) lEl.textContent = `${d.latencyMs ?? '--'} ms`;
+        }
+      } catch (_) {}
+    }
+
+    let seasonCalShowWinrate = false;
+    let eloChartInspectBound = false;
+    let currentEloTrendPts = [];
+
+    function toggleSeasonCalWinrate() {
+      seasonCalShowWinrate = !seasonCalShowWinrate;
+      const btn = document.getElementById('btnToggleCalWinrate');
+      const grid = document.getElementById('seasonWinrateCalGrid');
+      if (btn) {
+        btn.classList.toggle('active', seasonCalShowWinrate);
+        btn.textContent = seasonCalShowWinrate ? '隐藏胜率' : '显示胜率';
+      }
+      if (grid) grid.classList.toggle('show-wr-nums', seasonCalShowWinrate);
+    }
+
+    function renderSeasonWinrateCalendar(cs) {
+      const grid = document.getElementById('seasonWinrateCalGrid');
+      const subEl = document.getElementById('seasonCalSub');
+      if (!grid || !cs || !cs.startDate || !cs.endDate) return;
+
+      const byDate = {};
+      for (const d of (cs.dailySummary || [])) {
+        if (d && d.date) byDate[d.date] = d;
+      }
+
+      const startDt = new Date(`${cs.startDate}T12:00:00Z`);
+      const endDt = new Date(`${cs.endDate}T12:00:00Z`);
+      if (isNaN(startDt.getTime()) || isNaN(endDt.getTime())) return;
+
+      // 对齐到周一开头、周日结尾
+      const startDow = (startDt.getUTCDay() + 6) % 7; // 0=Mon..6=Sun
+      const gridStart = new Date(startDt.getTime() - startDow * 86400000);
+      const endDow = (endDt.getUTCDay() + 6) % 7;
+      const gridEnd = new Date(endDt.getTime() + (6 - endDow) * 86400000);
+      const todayStr = dashData?.todayCst || '';
+
+      let activeDayCnt = 0;
+      const cells = [];
+      for (let t = gridStart.getTime(); t <= gridEnd.getTime(); t += 86400000) {
+        const dObj = new Date(t);
+        const dateStr = dObj.toISOString().slice(0, 10);
+        const dayNum = dObj.getUTCDate();
+        const inSeason = dateStr >= cs.startDate && dateStr <= cs.endDate;
+        const rec = byDate[dateStr];
+        const hasGames = Boolean(rec && rec.seriesCount > 0);
+        if (hasGames && inSeason) activeDayCnt++;
+
+        let colorCls = '';
+        if (hasGames) {
+          const wr = Number(rec.winRate || 0);
+          if (wr > 50) colorCls = wr >= 75 ? 'sc-win-hi' : (wr >= 60 ? 'sc-win-mid' : 'sc-win-lo');
+          else if (wr === 50) colorCls = 'sc-even';
+          else colorCls = wr < 25 ? 'sc-loss-hi' : (wr < 40 ? 'sc-loss-mid' : 'sc-loss-lo');
+        }
+        const clsList = ['sc-cell'];
+        if (!inSeason) clsList.push('out-season');
+        if (hasGames) clsList.push('has-games', colorCls);
+        if (dateStr === todayStr) clsList.push('today-ring');
+
+        const dayLabel = dayNum === 1 ? `${dObj.getUTCMonth() + 1}/1` : String(dayNum);
+        const clickAttr = hasGames ? `onclick="switchMainModule('daily'); loadDashboard('${dateStr}');"` : '';
+        cells.push(`
+          <div class="${clsList.join(' ')}" ${clickAttr} title="${dateStr}${hasGames ? ` · ${rec.wins}胜${rec.losses}负 (${rec.winRate}%)` : ''}">
+            <span class="sc-day">${dayLabel}</span>
+            ${hasGames ? `<span class="sc-wr">${Math.round(rec.winRate)}%</span><span class="sc-rec">${rec.wins}W-${rec.losses}L</span>` : ''}
+          </div>
+        `);
+      }
+
+      grid.classList.toggle('show-wr-nums', seasonCalShowWinrate);
+      grid.innerHTML = cells.join('');
+      if (subEl) {
+        subEl.textContent = activeDayCnt > 0
+          ? `本季已出战 ${activeDayCnt} 天 · 点击有对局日期直达当日详情`
+          : '点击有对局的日期可直达当日详情';
+      }
+    }
+
+    function updateEloTrendHeader(pt, firstPt, rangeLabel) {
+      const bigEl = document.getElementById('sTrendBigElo');
+      const rankEl = document.getElementById('sTrendRankTag');
+      const metaEl = document.getElementById('sTrendSubMeta');
+      if (!bigEl || !rankEl || !metaEl) return;
+      if (!pt || typeof pt.elo !== 'number') {
+        bigEl.textContent = '--';
+        bigEl.style.color = 'var(--text-main)';
+        rankEl.textContent = '--';
+        metaEl.innerHTML = '等待排位分变动数据';
+        return;
+      }
+      const segColor = getEloSegmentColor(pt.elo);
+      bigEl.textContent = `${fmtNum(pt.elo)} 分`;
+      bigEl.style.color = segColor;
+      rankEl.textContent = trRank(pt.rankName, null, pt.elo);
+      rankEl.style.background = `${segColor}18`;
+      rankEl.style.color = segColor;
+      const delta = firstPt && typeof firstPt.elo === 'number' ? pt.elo - firstPt.elo : null;
+      const deltaHtml = delta === null
+        ? ''
+        : `<span class="${delta > 0 ? 'delta-pos' : (delta < 0 ? 'delta-neg' : 'delta-flat')}">${delta > 0 ? '+' : ''}${delta} 分</span>`;
+      metaEl.innerHTML = `<span>${esc(pt.label || '')}</span>${deltaHtml ? ` · ${rangeLabel || '区间'} ${deltaHtml}` : ''}`;
+    }
+
+    function onEloRangeChange() {
+      if (dashData?.currentSeason) renderSeasonEloChart(dashData.currentSeason);
+    }
+
+    function renderSeasonEloChart(cs) {
+      const canvas = document.getElementById('seasonEloChart');
+      const shell = document.getElementById('eloChartShell');
+      if (!canvas || !cs || typeof Chart === 'undefined') return;
+
+      const range = document.getElementById('eloRangeSelect')?.value || 'all';
+      const rawPts = Array.isArray(cs.eloTrend) ? cs.eloTrend.filter((p) => p && typeof p.elo === 'number') : [];
+      let pts = rawPts;
+      if (range === '7d' || range === '3d') {
+        const days = range === '7d' ? 7 : 3;
+        const cutoff = Date.now() - days * 86400000;
+        const filtered = rawPts.filter((p) => {
+          if (p.time) return new Date(p.time).getTime() >= cutoff;
+          if (p.date) return new Date(`${p.date}T12:00:00Z`).getTime() >= cutoff;
+          return true;
+        });
+        if (filtered.length >= 2) pts = filtered;
+      }
+      currentEloTrendPts = pts;
+
+      destroyChart('seasonElo');
+      if (!pts.length) {
+        updateEloTrendHeader(
+          typeof cs.currentElo === 'number' ? { elo: cs.currentElo, rankName: cs.currentRankName, label: '当前排位分' } : null,
+          null,
+          ''
+        );
+        return;
+      }
+
+      const rangeLabel = range === '7d' ? '近一周' : (range === '3d' ? '近三天' : '本季');
+      updateEloTrendHeader(pts[pts.length - 1], pts[0], rangeLabel);
+
+      const vals = pts.map((p) => p.elo);
+      const minV = Math.min(...vals);
+      const maxV = Math.max(...vals);
+      const pad = Math.max(80, Math.round((maxV - minV) * 0.16));
+
+      charts.seasonElo = new Chart(canvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: pts.map((p) => p.label || p.date || ''),
+          datasets: [{
+            data: vals,
+            borderWidth: 2.6,
+            tension: 0.28,
+            fill: true,
+            backgroundColor: 'rgba(107, 92, 231, 0.08)',
+            pointRadius: pts.length <= 12 ? 3.2 : 0,
+            pointHoverRadius: 5,
+            pointBackgroundColor: pts.map((p) => getEloSegmentColor(p.elo)),
+            borderColor: getEloSegmentColor(vals[vals.length - 1]),
+            segment: {
+              borderColor: (ctx) => getEloSegmentColor(ctx.p1?.parsed?.y ?? vals[vals.length - 1]),
+            },
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              enabled: true,
+              displayColors: false,
+              callbacks: {
+                label: (ctx) => `${fmtNum(ctx.parsed.y)} 分 · ${trRank(pts[ctx.dataIndex]?.rankName, null, ctx.parsed.y)}`,
+              },
+            },
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { maxTicksLimit: 5, font: { size: 10 }, color: '#94a3b8' },
+            },
+            y: {
+              min: Math.max(0, minV - pad),
+              max: maxV + pad,
+              grid: { color: 'rgba(148, 163, 184, 0.14)' },
+              ticks: { maxTicksLimit: 5, font: { size: 10 }, color: '#94a3b8' },
+            },
+          },
+          onHover: (_evt, elements) => {
+            if (elements && elements.length > 0 && currentEloTrendPts.length) {
+              const idx = elements[0].index;
+              updateEloTrendHeader(currentEloTrendPts[idx], currentEloTrendPts[0], rangeLabel);
+            }
+          },
+        },
+      });
+
+      if (shell && !eloChartInspectBound) {
+        eloChartInspectBound = true;
+        const resetHeader = () => {
+          shell.classList.remove('inspecting');
+          if (currentEloTrendPts.length) {
+            const curRange = document.getElementById('eloRangeSelect')?.value || 'all';
+            const rl = curRange === '7d' ? '近一周' : (curRange === '3d' ? '近三天' : '本季');
+            updateEloTrendHeader(currentEloTrendPts[currentEloTrendPts.length - 1], currentEloTrendPts[0], rl);
+          }
+        };
+        const inspectAtClientX = (clientX) => {
+          if (!currentEloTrendPts.length) return;
+          const rect = canvas.getBoundingClientRect();
+          const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+          const idx = Math.round(ratio * (currentEloTrendPts.length - 1));
+          const curRange = document.getElementById('eloRangeSelect')?.value || 'all';
+          const rl = curRange === '7d' ? '近一周' : (curRange === '3d' ? '近三天' : '本季');
+          updateEloTrendHeader(currentEloTrendPts[idx], currentEloTrendPts[0], rl);
+        };
+        shell.addEventListener('mouseleave', resetHeader);
+        shell.addEventListener('touchstart', (e) => {
+          if (e.touches?.[0]) { shell.classList.add('inspecting'); inspectAtClientX(e.touches[0].clientX); }
+        }, { passive: true });
+        shell.addEventListener('touchmove', (e) => {
+          if (shell.classList.contains('inspecting') && e.touches?.[0]) inspectAtClientX(e.touches[0].clientX);
+        }, { passive: true });
+        shell.addEventListener('touchend', resetHeader, { passive: true });
+        shell.addEventListener('touchcancel', resetHeader, { passive: true });
+      }
+    }
+
+    function renderSeasonTab(cs, reports, profile) {
+      if (!cs) return;
+      const numEl = document.getElementById('sBannerNum');
+      const cdEl = document.getElementById('sBannerCountdown');
+      const titleEl = document.getElementById('sBannerTitle');
+      const datesEl = document.getElementById('sBannerDates');
+      const peakEl = document.getElementById('sBannerPeak');
+      const progEl = document.getElementById('sBannerProgress');
+
+      if (numEl) numEl.textContent = `官方第 ${cs.seasonNum || '--'} 赛季`;
+      if (cdEl) {
+        cdEl.textContent = cs.isRestPeriod
+          ? `休赛期 · 距下季剩 ${cs.restHoursLeft || 24} 小时`
+          : `距结算剩 ${cs.daysLeft ?? '--'} 天`;
+      }
+      if (titleEl) titleEl.textContent = cs.title || cs.shortTitle || cs.seasonKey || '当前赛季';
+      if (datesEl) {
+        const sStr = `${(cs.startDate || '').replace(/-/g, '/')} ${cs.startHm || '16:00'}`;
+        const eStr = `${(cs.endDate || '').replace(/-/g, '/')} ${cs.endHm || '16:00'}`;
+        datesEl.textContent = `周期：${sStr} – ${eStr}（${cs.totalDays || 30}天）`;
+      }
+      if (peakEl) {
+        const pkElo = typeof cs.peakElo === 'number' ? fmtNum(cs.peakElo) + ' 分' : '--';
+        const pkName = trRank(cs.peakRankName || cs.currentRankName, cs.peakRank, cs.peakElo);
+        peakEl.textContent = `本季最高：${pkName} · ${pkElo}`;
+      }
+      mountRankIcon('sBannerIcon', cs.peakRankName || cs.currentRankName || profile?.lastRankedName, cs.peakRank || profile?.lastRankedRank, 52);
+      if (progEl) {
+        const pct = cs.isRestPeriod
+          ? 100
+          : Math.max(4, Math.min(100, Math.round(((cs.elapsedDays || 0) / Math.max(1, cs.totalDays || 30)) * 100)));
+        progEl.style.width = `${pct}%`;
+      }
+
+      const kpiEl = document.getElementById('seasonKpiStrip');
+      if (kpiEl) {
+        const netStr = typeof cs.netElo === 'number' ? `${cs.netElo >= 0 ? '+' : ''}${cs.netElo}` : '--';
+        const netCls = typeof cs.netElo === 'number' ? (cs.netElo >= 0 ? 'green' : 'red') : '';
+        kpiEl.innerHTML = `
+          <div><div class="kpi-lbl">总局数</div><div class="kpi-val">${cs.total || 0}</div></div>
+          <div><div class="kpi-lbl">胜 / 负</div><div class="kpi-val">${cs.wins || 0}/${cs.losses || 0}</div></div>
+          <div><div class="kpi-lbl">MVP</div><div class="kpi-val amber">${cs.mvpCount || 0}</div></div>
+          <div><div class="kpi-lbl">本季净分</div><div class="kpi-val ${netCls}">${netStr}</div></div>
+          <div><div class="kpi-lbl">胜率</div><div class="kpi-val ${(cs.winRate || 0) >= 50 ? 'green' : 'red'}">${cs.total ? cs.winRate + '%' : '--'}</div></div>
+        `;
+      }
+
+      const matesEl = document.getElementById('seasonMatesList');
+      if (matesEl) {
+        const mates = Array.isArray(cs.topTeammates) ? cs.topTeammates : [];
+        if (!mates.length) {
+          matesEl.innerHTML = '<div class="map-empty">本赛季暂无组排同队搭子记录</div>';
+        } else {
+          matesEl.innerHTML = mates.map((m, idx) => `
+            <div class="mate-row">
+              <span class="mate-rank ${idx < 3 ? 'r' + (idx + 1) : ''}">${idx + 1}</span>
+              <div class="mate-mid">
+                <div class="mate-name">${esc(m.name || m.tag)}</div>
+                <div style="font-size:11px; color:var(--text-muted);">${m.seriesCount || 0} 局（${m.wins || 0}胜 ${m.losses || 0}负）</div>
+              </div>
+              <span class="mate-pill ${(m.winRate || 0) >= 50 ? 'pos' : 'neg'}">${m.winRate || 0}%</span>
+            </div>
+          `).join('');
+        }
+      }
+
+      renderSeasonWinrateCalendar(cs);
+      renderSeasonBrawlersPanel(cs);
+      renderSeasonMapsPanel(cs);
+      renderSeasonReportsPanel(reports || [], cs);
+      ensureMapMetaLoaded();
+      if (currentTab === 'season') {
+        setTimeout(() => renderSeasonEloChart(cs), 40);
+      }
     }
 
 
@@ -4046,19 +4569,140 @@
       }
     }
 
+    let activeSeasonSlideIdx = 0;
+
+    function isoToCstDatetimeLocal(isoStr) {
+      if (!isoStr) return '';
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return '';
+      return new Date(d.getTime() + 8 * 3600 * 1000).toISOString().slice(0, 16);
+    }
+
+    function cstDatetimeLocalToIso(val) {
+      if (!val || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(val.trim())) return '';
+      const ms = new Date(`${val.trim()}:00.000Z`).getTime() - 8 * 3600 * 1000;
+      return isNaN(ms) ? '' : new Date(ms).toISOString();
+    }
+
+    function goToSeasonSlide(idx, totalCount, instant = false) {
+      const n = Math.max(1, Number(totalCount) || 1);
+      const safeIdx = Math.max(0, Math.min(n - 1, Number(idx) || 0));
+      activeSeasonSlideIdx = safeIdx;
+      const track = document.getElementById('seasonCarouselTrack');
+      if (track) {
+        const slides = track.querySelectorAll('.season-carousel-slide');
+        const target = slides[safeIdx];
+        const leftPos = target ? (target.offsetLeft - track.offsetLeft) : (safeIdx * track.clientWidth);
+        track.scrollTo({ left: leftPos, behavior: instant ? 'auto' : 'smooth' });
+      }
+      document.querySelectorAll('#seasonCarouselTabs .season-tab-chip').forEach((el, i) => {
+        el.classList.toggle('active', i === safeIdx);
+      });
+      document.querySelectorAll('#seasonCarouselDots .season-dot').forEach((el, i) => {
+        el.classList.toggle('active', i === safeIdx);
+      });
+    }
+
+    function onSeasonCarouselScroll(trackEl) {
+      if (!trackEl || !trackEl.clientWidth) return;
+      const slides = trackEl.querySelectorAll('.season-carousel-slide');
+      if (!slides.length) return;
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      const curScroll = trackEl.scrollLeft;
+      slides.forEach((sl, idx) => {
+        const dist = Math.abs((sl.offsetLeft - trackEl.offsetLeft) - curScroll);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = idx;
+        }
+      });
+      if (bestIdx !== activeSeasonSlideIdx) {
+        activeSeasonSlideIdx = bestIdx;
+        document.querySelectorAll('#seasonCarouselTabs .season-tab-chip').forEach((el, i) => {
+          el.classList.toggle('active', i === bestIdx);
+        });
+        document.querySelectorAll('#seasonCarouselDots .season-dot').forEach((el, i) => {
+          el.classList.toggle('active', i === bestIdx);
+        });
+      }
+    }
+
     function renderSeasonReportsPanel(reports, cs) {
       const container = document.getElementById('seasonReportsList');
       if (!container) return;
-      if (!reports || !reports.length) {
-        container.innerHTML = '<div class="map-empty">暂无历史赛季归档。点击上方「归档本季报告」或等待赛季结算时自动归档。</div>';
+
+      const list = [];
+      const seenKeys = new Set();
+
+      // 1) 若当前处于新赛季进行中（非休赛期），始终在最前面独立渲染一张「当前新赛季实时卡」
+      if (cs && cs.seasonKey && !cs.isRestPeriod) {
+        const curKey = String(cs.seasonKey);
+        seenKeys.add(curKey);
+        list.push({
+          season_key: curKey,
+          raw_season_key: curKey,
+          season_title: cs.title || curKey,
+          start_date: cs.startDate || '',
+          end_date: cs.endDate || '',
+          end_iso: cs.endIso || null,
+          is_current_season: true,
+          is_live_new_season: true,
+          is_settled: false,
+          is_locked: false,
+          start_elo: typeof cs.startElo === 'number' ? cs.startElo : null,
+          peak_elo: typeof cs.peakElo === 'number' ? cs.peakElo : null,
+          peak_rank_name: cs.peakRankName || null,
+          end_elo: null,
+          final_elo: null,
+          net_elo: typeof cs.netElo === 'number' ? cs.netElo : null,
+          total_matches: cs.total || 0,
+          wins: cs.wins || 0,
+          losses: cs.losses || 0,
+          draws: cs.draws || 0,
+          win_rate: cs.winRate || 0,
+          combat_stats: cs.combatStats ? { ...cs.combatStats, mvpCount: cs.mvpCount || 0 } : null,
+          top_brawlers: Array.isArray(cs.topBrawlers) ? cs.topBrawlers : [],
+          top_teammates: Array.isArray(cs.topTeammates) ? cs.topTeammates : [],
+          best_maps: Array.isArray(cs.bestMaps) ? cs.bestMaps : [],
+          worst_maps: Array.isArray(cs.worstMaps) ? cs.worstMaps : [],
+          notes: '',
+        });
+      }
+
+      // 2) 加入已结算/已归档赛季卡片（跳过与当前进行中新赛季同键的重复项）
+      for (const r of (reports || [])) {
+        if (!r || !r.season_key) continue;
+        const k = String(r.season_key);
+        if (seenKeys.has(k)) continue;
+        if (cs && cs.seasonKey && k === String(cs.seasonKey) && !cs.isRestPeriod) continue;
+        seenKeys.add(k);
+        list.push(r);
+      }
+
+      if (!list.length) {
+        container.innerHTML = '<div class="map-empty">暂无赛季卡片记录。点击右上角「归档本季报告」或等待赛季结算时自动归档。</div>';
         return;
       }
 
-      container.innerHTML = reports.map((r) => {
+      if (activeSeasonSlideIdx >= list.length) activeSeasonSlideIdx = 0;
+
+      const tabsHtml = list.length > 1
+        ? `<div id="seasonCarouselTabs" class="season-carousel-tabs">
+            ${list.map((item, idx) => {
+              const liveFlag = item.is_live_new_season ? ' · 进行中' : (item.is_settled ? ' · 已结算' : '');
+              return `<button type="button" class="season-tab-chip ${idx === activeSeasonSlideIdx ? 'active' : ''}" onclick="goToSeasonSlide(${idx}, ${list.length})">${esc(item.season_key)}${liveFlag}</button>`;
+            }).join('')}
+          </div>`
+        : '';
+
+      const slidesHtml = list.map((r) => {
         const isCurrent = Boolean(r.is_current_season || (cs && r.season_key === cs.seasonKey));
-        const isSettled = typeof r.is_settled === 'boolean'
-          ? r.is_settled
-          : (!isCurrent || Boolean(cs?.isRestPeriod));
+        const isLiveNew = Boolean(r.is_live_new_season);
+        const isSettled = isLiveNew
+          ? false
+          : (typeof r.is_settled === 'boolean' ? r.is_settled : (!isCurrent || Boolean(cs?.isRestPeriod)));
+        const isLocked = Boolean(r.is_locked || (isSettled && typeof (r.final_elo ?? r.end_elo) === 'number'));
 
         const peakElo = typeof r.peak_elo === 'number' ? r.peak_elo : null;
         const peakColor = peakElo ? getEloSegmentColor(peakElo) : 'var(--amber)';
@@ -4082,7 +4726,6 @@
         const saDpsStr = cb && typeof cb.avgDps === 'number' ? fmtNum(cb.avgDps) : '--';
 
         const top5Brawlers = (Array.isArray(r.top_brawlers) ? r.top_brawlers : []).slice(0, 5);
-        // 简洁过滤：搭子仅显示同队 >= 10 局；地图仅显示优异（>70%）或巨差（<30%）且样本 >= 2 局
         const topMates = (Array.isArray(r.top_teammates) ? r.top_teammates : [])
           .filter((m) => Number(m.seriesCount ?? ((m.wins || 0) + (m.losses || 0))) >= 10)
           .slice(0, 3);
@@ -4160,962 +4803,98 @@
             </div>`
           : '';
 
+        const statusBadgeText = isLiveNew
+          ? '进行中 · 实时'
+          : (isSettled ? (isLocked ? '已结算 · 已锁定' : '已结算') : '进行中 · 待结算');
+
+        const fixEndIso = r.cutoff_end_iso || (r.end_date ? `${r.end_date}T17:00:00+08:00` : (cs?.endIso || ''));
+        const actionBtnsHtml = isLiveNew
+          ? `<button type="button" class="link-btn" style="font-size:11px; padding:0;" onclick="openArchiveSeasonModal()">★ 归档本季</button>`
+          : `
+            <div style="display:flex; align-items:center; gap:8px;">
+              ${isSettled ? `<button type="button" class="link-btn" style="font-size:11px; padding:0;" data-key="${esc(r.season_key)}" data-title="${esc(r.season_title)}" data-end="${esc(fixEndIso)}" onclick="openFixSeasonModal(this.getAttribute('data-key'), this.getAttribute('data-title'), this.getAttribute('data-end'))">✎ 修正/锁分</button>` : `<button type="button" class="link-btn" style="font-size:11px; padding:0;" data-key="${esc(r.season_key)}" data-title="${esc(r.season_title)}" onclick="quickRefreshSeasonArchive(this.getAttribute('data-key'), this.getAttribute('data-title'))">↻ 更新归档</button>`}
+              ${r.is_legacy_key ? `<button type="button" class="link-btn" style="font-size:11px; color:var(--loss-num); padding:0;" onclick="deleteSeasonReport('${esc(r.raw_season_key)}')">清理旧格式</button>` : ''}
+            </div>`;
+
         return `
-          <div class="season-arch-card">
-            <div class="sa-top">
-              <div class="sa-left">
-                <span class="sa-key-tag">${esc(r.season_key)}</span>
-                <div style="min-width:0;">
-                  <div style="font-size:13px; font-weight:800; color:var(--text-main);">${esc(r.season_title)}</div>
-                  <div style="font-size:10px; color:var(--text-muted);">${esc((r.start_date || '').replace(/-/g, '/'))} – ${esc((r.end_date || '').replace(/-/g, '/'))}</div>
+          <div class="season-carousel-slide">
+            <div class="season-arch-card">
+              <div class="sa-top">
+                <div class="sa-left">
+                  <span class="sa-key-tag">${esc(r.season_key)}</span>
+                  <div style="min-width:0;">
+                    <div style="font-size:13px; font-weight:800; color:var(--text-main);">${esc(r.season_title)}</div>
+                    <div style="font-size:10px; color:var(--text-muted);">${esc((r.start_date || '').replace(/-/g, '/'))} – ${esc((r.end_date || '').replace(/-/g, '/'))}</div>
+                  </div>
+                </div>
+                <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex-shrink:0;">
+                  <span class="sa-status-pill ${isSettled ? 'settled' : 'pending'}">${statusBadgeText}</span>
+                  ${actionBtnsHtml}
                 </div>
               </div>
-              <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex-shrink:0;">
-                <span class="sa-status-pill ${isSettled ? 'settled' : 'pending'}">${isSettled ? '已结算' : '进行中 · 待结算'}</span>
-                ${(!isSettled && isCurrent) || (isSettled && finalElo === null) ? `<button type="button" class="link-btn" style="font-size:11px; padding:0;" data-key="${esc(r.season_key)}" data-title="${esc(r.season_title)}" onclick="quickRefreshSeasonArchive(this.getAttribute('data-key'), this.getAttribute('data-title'))">${isSettled ? '↻ 补全结算分' : '↻ 更新归档'}</button>` : ''}
-                ${r.is_legacy_key ? `<button type="button" class="link-btn" style="font-size:11px; color:var(--loss-num); padding:0;" onclick="deleteSeasonReport('${esc(r.raw_season_key)}')">清理旧格式</button>` : ''}
-              </div>
-            </div>
 
-            <div class="sa-metrics-grid">
-              <div class="sa-metric-box">
-                <div class="sa-metric-lbl">赛季最高分</div>
-                <div class="sa-metric-val" style="color:${peakColor};">${peakElo ? fmtNum(peakElo) + ' 分' : '--'}</div>
-                <div class="sa-metric-sub">${esc(peakRankText)}</div>
+              <div class="sa-metrics-grid">
+                <div class="sa-metric-box">
+                  <div class="sa-metric-lbl">赛季最高分</div>
+                  <div class="sa-metric-val" style="color:${peakColor};">${peakElo ? fmtNum(peakElo) + ' 分' : '--'}</div>
+                  <div class="sa-metric-sub">${esc(peakRankText)}</div>
+                </div>
+                <div class="sa-metric-box">
+                  <div class="sa-metric-lbl">最终分数</div>
+                  ${isSettled
+                    ? `<div class="sa-metric-val" style="color:${finalColor};">${finalElo ? fmtNum(finalElo) + ' 分' : '--'}</div>
+                       <div class="sa-metric-sub">${finalRankText ? esc(finalRankText) : '已锁定'}${netStr ? ` · ${esc(netStr)}` : ''}</div>`
+                    : `<div class="sa-metric-val pending-val">${isLiveNew ? '进行中 · 实时' : '结算后确定'}</div>
+                       <div class="sa-metric-sub">${isLiveNew ? (typeof cs?.currentElo === 'number' ? `当前 ${fmtNum(cs.currentElo)} 分` : '随新赛季对局更新') : '赛季结束时自动锁定'}</div>`
+                  }
+                </div>
+                <div class="sa-metric-box">
+                  <div class="sa-metric-lbl">排位总局数</div>
+                  <div class="sa-metric-val">${r.total_matches || 0} 局</div>
+                  <div class="sa-metric-sub">${r.wins || 0}胜 ${r.losses || 0}负${r.draws ? ` ${r.draws}平` : ''}</div>
+                </div>
+                <div class="sa-metric-box">
+                  <div class="sa-metric-lbl">赛季总胜率</div>
+                  <div class="sa-metric-val" style="color:${(r.win_rate || 0) >= 50 ? 'var(--win-num)' : 'var(--loss-num)'};">${r.total_matches ? r.win_rate + '%' : '--'}</div>
+                  <div class="sa-metric-sub">${typeof r.start_elo === 'number' ? `开季 ${fmtNum(r.start_elo)} 分` : '排位赛统计'}</div>
+                </div>
               </div>
-              <div class="sa-metric-box">
-                <div class="sa-metric-lbl">最终分数</div>
-                ${isSettled
-                  ? `<div class="sa-metric-val" style="color:${finalColor};">${finalElo ? fmtNum(finalElo) + ' 分' : '--'}</div>
-                     <div class="sa-metric-sub">${finalRankText ? esc(finalRankText) : '已锁定'}${netStr ? ` · ${esc(netStr)}` : ''}</div>`
-                  : `<div class="sa-metric-val pending-val">结算后确定</div>
-                     <div class="sa-metric-sub">赛季结束时自动锁定</div>`
-                }
-              </div>
-              <div class="sa-metric-box">
-                <div class="sa-metric-lbl">排位总局数</div>
-                <div class="sa-metric-val">${r.total_matches || 0} 局</div>
-                <div class="sa-metric-sub">${r.wins || 0}胜 ${r.losses || 0}负${r.draws ? ` ${r.draws}平` : ''}</div>
-              </div>
-              <div class="sa-metric-box">
-                <div class="sa-metric-lbl">赛季总胜率</div>
-                <div class="sa-metric-val" style="color:${(r.win_rate || 0) >= 50 ? 'var(--win-num)' : 'var(--loss-num)'};">${r.total_matches ? r.win_rate + '%' : '--'}</div>
-                <div class="sa-metric-sub">${typeof r.start_elo === 'number' ? `开季 ${fmtNum(r.start_elo)} 分` : '排位赛统计'}</div>
-              </div>
-            </div>
 
-            <div class="sa-combat-grid">
-              <div class="sa-combat-box">
-                <div class="sa-metric-lbl">MVP 率</div>
-                <div class="sa-metric-val" style="color:var(--amber);">${saMvpRate}</div>
-                <div class="sa-metric-sub">${saMvpSub}</div>
+              <div class="sa-combat-grid">
+                <div class="sa-combat-box">
+                  <div class="sa-metric-lbl">MVP 率</div>
+                  <div class="sa-metric-val" style="color:var(--amber);">${saMvpRate}</div>
+                  <div class="sa-metric-sub">${saMvpSub}</div>
+                </div>
+                <div class="sa-combat-box">
+                  <div class="sa-metric-lbl">综合 KD</div>
+                  <div class="sa-metric-val" style="color:var(--win-num);">${saKdStr}</div>
+                  <div class="sa-metric-sub">${saKdSub}</div>
+                </div>
+                <div class="sa-combat-box">
+                  <div class="sa-metric-lbl">场均 DPS</div>
+                  <div class="sa-metric-val" style="color:var(--loss-num);">${saDpsStr}</div>
+                  <div class="sa-metric-sub">每秒伤害</div>
+                </div>
               </div>
-              <div class="sa-combat-box">
-                <div class="sa-metric-lbl">综合 KD</div>
-                <div class="sa-metric-val" style="color:var(--win-num);">${saKdStr}</div>
-                <div class="sa-metric-sub">${saKdSub}</div>
-              </div>
-              <div class="sa-combat-box">
-                <div class="sa-metric-lbl">场均 DPS</div>
-                <div class="sa-metric-val" style="color:var(--loss-num);">${saDpsStr}</div>
-                <div class="sa-metric-sub">每秒伤害</div>
-              </div>
-            </div>
 
-            ${extraHtml}
-            ${r.notes ? `<div style="font-size:11px; color:var(--terracotta); margin-top:8px; padding-top:7px; border-top:1px dashed #e2e8f0;">复盘：${esc(r.notes)}</div>` : ''}
+              ${extraHtml}
+              ${r.notes ? `<div style="font-size:11px; color:var(--terracotta); margin-top:8px; padding-top:7px; border-top:1px dashed #e2e8f0;">复盘：${esc(r.notes)}</div>` : ''}
+            </div>
           </div>
         `;
       }).join('');
-    }
 
-    
-    let showSeasonCalWinrate = false;
+      const dotsHtml = list.length > 1
+        ? `<div id="seasonCarouselDots" class="season-carousel-dots">
+            ${list.map((item, idx) => `<span class="season-dot ${idx === activeSeasonSlideIdx ? 'active' : ''}" title="${esc(item.season_key)}" onclick="goToSeasonSlide(${idx}, ${list.length})"></span>`).join('')}
+          </div>`
+        : '';
 
-    function toggleSeasonCalWinrate() {
-      showSeasonCalWinrate = !showSeasonCalWinrate;
-      const gridEl = document.getElementById('seasonWinrateCalGrid');
-      const btnEl = document.getElementById('btnToggleCalWinrate');
-      if (gridEl) gridEl.classList.toggle('show-wr-nums', showSeasonCalWinrate);
-      if (btnEl) {
-        btnEl.classList.toggle('active', showSeasonCalWinrate);
-        btnEl.textContent = showSeasonCalWinrate ? '隐藏胜率' : '显示胜率';
-      }
-    }
+      container.innerHTML = `${tabsHtml}<div id="seasonCarouselTrack" class="season-carousel-track" onscroll="onSeasonCarouselScroll(this)">${slidesHtml}</div>${dotsHtml}`;
 
-    function getWinrateTierClass(wins, losses, winRate) {
-      const total = (Number(wins) || 0) + (Number(losses) || 0);
-      if (total <= 0) return '';
-      const wr = Number(winRate);
-      if (wins === losses || Math.abs(wr - 50) < 0.05) return 'sc-even';
-      if (wr > 50) {
-        if (wr >= 75) return 'sc-win-hi';
-        if (wr >= 60) return 'sc-win-mid';
-        return 'sc-win-lo';
-      }
-      if (wr <= 25) return 'sc-loss-hi';
-      if (wr < 40) return 'sc-loss-mid';
-      return 'sc-loss-lo';
-    }
-
-    function jumpToDailyDateFromCal(dateStr) {
-      if (!dateStr) return;
-      const picker = document.getElementById('datePicker');
-      if (picker) picker.value = dateStr;
-      switchMainModule('daily');
-      if (typeof loadDashboard === 'function') loadDashboard(dateStr);
-    }
-
-    function renderSeasonWinrateCalendar(cs) {
-      const gridEl = document.getElementById('seasonWinrateCalGrid');
-      const subEl = document.getElementById('seasonCalSub');
-      if (!gridEl || !cs) return;
-      gridEl.classList.toggle('show-wr-nums', showSeasonCalWinrate);
-
-      const startStr = cs.startDate || '';
-      const effEndIso = cs.customEndIso || cs.endIso || '';
-      const endStr = effEndIso && !isNaN(new Date(effEndIso).getTime())
-        ? new Date(new Date(effEndIso).getTime() + 8 * 3600 * 1000).toISOString().slice(0, 10)
-        : (cs.endDate || '');
-
-      if (!startStr || !endStr) {
-        gridEl.innerHTML = '<div style="grid-column:1/-1; text-align:center; font-size:12px; color:#94a3b8; padding:12px 0;">暂无赛季日期范围</div>';
-        return;
-      }
-
-      const dayMap = new Map();
-      for (const item of Array.isArray(cs.dailySummary) ? cs.dailySummary : []) {
-        if (item && item.date) dayMap.set(item.date, item);
-      }
-
-      const parseUtcDay = (s) => {
-        const [y, m, d] = s.split('-').map(Number);
-        return new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
-      };
-      const fmtUtcDay = (dt) => dt.toISOString().slice(0, 10);
-
-      const startDt = parseUtcDay(startStr);
-      const endDt = parseUtcDay(endStr);
-
-      const startDow = (startDt.getUTCDay() + 6) % 7;
-      const gridStart = new Date(startDt.getTime() - startDow * 86400000);
-      const endDow = (endDt.getUTCDay() + 6) % 7;
-      const gridEnd = new Date(endDt.getTime() + (6 - endDow) * 86400000);
-
-      const todayCst = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
-      const cells = [];
-      let activeDays = 0, greenDays = 0, yellowDays = 0, redDays = 0;
-
-      for (let t = gridStart.getTime(); t <= gridEnd.getTime(); t += 86400000) {
-        const curDt = new Date(t);
-        const dStr = fmtUtcDay(curDt);
-        const inSeason = dStr >= startStr && dStr <= endStr;
-        const dd = String(curDt.getUTCDate());
-        const mmdd = `${curDt.getUTCMonth() + 1}/${curDt.getUTCDate()}`;
-        const labelDay = curDt.getUTCDate() === 1 || dStr === startStr ? mmdd : dd;
-
-        if (!inSeason) {
-          cells.push(`<div class="sc-cell out-season"><span class="sc-day">${dd}</span></div>`);
-          continue;
-        }
-
-        const stat = dayMap.get(dStr);
-        const wins = Number(stat?.wins || 0);
-        const losses = Number(stat?.losses || 0);
-        const decided = wins + losses;
-        const todayCls = dStr === todayCst ? ' today-ring' : '';
-
-        if (stat && decided > 0) {
-          const wr = typeof stat.winRate === 'number' ? stat.winRate : Number(((wins / decided) * 100).toFixed(1));
-          const tierCls = getWinrateTierClass(wins, losses, wr);
-          activeDays++;
-          if (tierCls.startsWith('sc-win')) greenDays++;
-          else if (tierCls === 'sc-even') yellowDays++;
-          else redDays++;
-
-          cells.push(`
-            <div class="sc-cell has-games ${tierCls}${todayCls}" onclick="jumpToDailyDateFromCal('${dStr}')" title="${dStr} · ${wins}胜${losses}负 (${wr}%)">
-              <span class="sc-day">${labelDay}</span>
-              <span class="sc-wr">${Math.round(wr)}%</span>
-              <span class="sc-rec">${wins}W${losses}L</span>
-            </div>`);
-        } else {
-          cells.push(`
-            <div class="sc-cell${todayCls}" title="${dStr} · 暂无排位对局">
-              <span class="sc-day">${labelDay}</span>
-            </div>`);
-        }
-      }
-
-      gridEl.innerHTML = cells.join('');
-      if (subEl) {
-        subEl.textContent = activeDays > 0
-          ? `共 ${activeDays} 个排位日：绿 ${greenDays} 天 · 黄 ${yellowDays} 天 · 红 ${redDays} 天（点击直达）`
-          : '本赛季暂无排位对局记录';
-      }
-    }
-
-    function renderSeasonTab(cs, reports, p) {
-      document.getElementById('sBannerNum').textContent = `官方第 ${cs.seasonNum || 51} 赛季`;
-      document.getElementById('sBannerTitle').textContent = cs.shortTitle || cs.seasonKey;
-      const effEndIso = cs.customEndIso || cs.endIso || '';
-      const preview = effEndIso ? calcNextSeasonPreview(effEndIso) : null;
-      const isRest = cs.isRestPeriod || Boolean(preview?.isRestNow);
-      const effDaysLeft = preview ? preview.daysLeft : (cs.daysLeft ?? '--');
-      const effRestHours = preview ? preview.restHoursLeft : (cs.restHoursLeft || 24);
-
-      const countdownEl = document.getElementById('sBannerCountdown');
-      const topBadgeEl = document.getElementById('seasonBadgeTop');
-      if (isRest) {
-        countdownEl.textContent = `休赛重置期 · 剩 ${effRestHours} 小时开新季`;
-        topBadgeEl.textContent = `${cs.shortTitle || cs.seasonKey} · 休赛期(剩${effRestHours}h)`;
-        topBadgeEl.style.background = '#fef3c7';
-        topBadgeEl.style.color = '#b45309';
-      } else {
-        countdownEl.textContent = `距结算剩 ${effDaysLeft} 天 · 含1天休赛期`;
-        topBadgeEl.textContent = `${cs.shortTitle || cs.seasonKey} · 剩${effDaysLeft}天(含1天休赛)`;
-        topBadgeEl.style.background = '';
-        topBadgeEl.style.color = '';
-      }
-
-      const startHmStr = cs.startHm || '17:00';
-      const endHmStr = effEndIso && !isNaN(new Date(effEndIso).getTime())
-        ? new Date(new Date(effEndIso).getTime() + 8 * 3600 * 1000).toISOString().slice(11, 16)
-        : (cs.endHm || '17:00');
-      const effEndDate = effEndIso && !isNaN(new Date(effEndIso).getTime())
-        ? new Date(new Date(effEndIso).getTime() + 8 * 3600 * 1000).toISOString().slice(0, 10)
-        : (cs.endDate || '');
-      const nextHint = preview ? ` ｜ 休赛1天 → 下季至 ${preview.nextEndCst.slice(5)}` : '';
-      document.getElementById('sBannerDates').textContent =
-        `周期：${(cs.startDate || '').replace(/-/g, '/')} ${startHmStr} – ${effEndDate.replace(/-/g, '/')} ${endHmStr}${nextHint}`;
-      const startStr = typeof cs.startElo === 'number' ? `开季 ${fmtNum(cs.startElo)} 分` : '';
-      const curStr = typeof cs.currentElo === 'number' ? `${startStr ? startStr + ' · ' : ''}当前 ${fmtNum(cs.currentElo)} 分` : startStr;
-      const peakStr = typeof cs.peakElo === 'number' ? `本季最高 ${trRank(cs.peakRankName, cs.peakRank)} (${fmtNum(cs.peakElo)} 分)` : '';
-      document.getElementById('sBannerPeak').textContent = [curStr, peakStr].filter(Boolean).join(' · ');
-
-      const pct = cs.totalDays ? Math.round((cs.elapsedDays / cs.totalDays) * 100) : 50;
-      document.getElementById('sBannerProgress').style.width = `${Math.max(6, Math.min(100, pct))}%`;
-      mountRankIcon('sBannerIcon', cs.peakRankName || p.lastRankedName, cs.peakRank || p.lastRankedRank, 54);
-
-      const sNetStr = typeof cs.netElo === 'number' ? `${cs.netElo >= 0 ? '+' : ''}${cs.netElo}` : '--';
-      const sNetCls = typeof cs.netElo === 'number' ? (cs.netElo >= 0 ? 'green' : 'red') : '';
-
-      document.getElementById('seasonKpiStrip').innerHTML = `
-        <div><div class="kpi-lbl">本季局数</div><div class="kpi-val">${cs.total}</div></div>
-        <div><div class="kpi-lbl">胜 / 负</div><div class="kpi-val">${cs.wins}/${cs.losses}</div></div>
-        <div><div class="kpi-lbl">MVP</div><div class="kpi-val amber">${cs.mvpCount || 0}</div></div>
-        <div><div class="kpi-lbl">本季净分</div><div class="kpi-val ${sNetCls}">${sNetStr}</div></div>
-        <div><div class="kpi-lbl">胜率</div><div class="kpi-val ${cs.winRate >= 50 ? 'green' : 'red'}">${cs.total ? cs.winRate + '%' : '--'}</div></div>
-      `;
-
-      const cb = cs.combatStats || {};
-      const mvpRateStr = cs.total ? `${cb.mvpRate ?? Number((((cs.mvpCount || 0) / cs.total) * 100).toFixed(1))}%` : '--';
-      const kdStr = typeof cb.kd === 'number' ? cb.kd : '--';
-      const kdSub = typeof cb.avgKills === 'number' ? `<div class="sc-sub">场均 ${cb.avgKills}-${cb.avgDeaths}</div>` : '';
-      const dpsStr = typeof cb.avgDps === 'number' ? fmtNum(cb.avgDps) : '--';
-      let cbEl = document.getElementById('seasonCombatStrip');
-      if (!cbEl) {
-        cbEl = document.createElement('div');
-        cbEl.id = 'seasonCombatStrip';
-        cbEl.className = 'season-combat-strip';
-        document.getElementById('seasonKpiStrip').after(cbEl);
-      }
-      cbEl.innerHTML = `
-        <div><div class="kpi-lbl">MVP 率</div><div class="kpi-val amber">${mvpRateStr}</div></div>
-        <div><div class="kpi-lbl">综合 KD</div><div class="kpi-val green">${kdStr}</div>${kdSub}</div>
-        <div><div class="kpi-lbl">场均 DPS</div><div class="kpi-val red">${dpsStr}</div></div>
-      `;
-
-      // 渲染本季主力英雄（动态滚动 + 排序切换 + 出场地图统计）
-      renderSeasonBrawlersPanel(cs);
-
-      // 排位搭子（排名徽章 + 彩色胶囊）
-      const matesEl = document.getElementById('seasonMatesList');
-      const mates = cs.topTeammates || [];
-      matesEl.innerHTML = mates.length
-        ? mates.slice(0, 5).map((m, i) => `
-            <div class="mate-row">
-              <div class="mate-rank ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</div>
-              <div class="mate-mid">
-                <div class="mate-name">${esc(m.name)}</div>
-                <div style="font-size:11px; color:var(--text-muted);">同队 ${m.seriesCount} 局 · ${m.wins} 胜 ${m.losses} 负</div>
-              </div>
-              <span class="mate-pill ${m.winRate >= 50 ? 'pos' : 'neg'}">${m.winRate}% 胜率</span>
-            </div>
-          `).join('')
-        : '<div style="text-align:center; color:var(--text-muted); font-size:12px; padding:14px;">本季以单排为主，和好友开黑会自动上榜</div>';
-
-      // 渲染本季地图表现（动态滚动 + 胜率高低切换 + 地图头像 + 常用英雄）
-      renderSeasonMapsPanel(cs);
-
-      // 官方赛季归档列表（含最高分、结算最终分、常用英雄前五与可展开搭子/地图）
-      renderSeasonReportsPanel(reports, cs);
-
-      renderSeasonWinrateCalendar(cs);
-
-      if (currentTab === 'season') {
-        setTimeout(() => renderSeasonEloChart(cs), 50);
-      }
-    }
-
-    // 按荒野乱斗排位分数段对应排位段位色：传奇=红(#e11d48)，大师=绿(#10b981)，职业=黑(#18181b)
-    function getEloSegmentColor(elo) {
-      const v = Number(elo || 0);
-      if (v >= 11250) return '#18181b'; // 职业 Pro（黑）
-      if (v >= 8250)  return '#10b981'; // 大师 Masters（绿）
-      if (v >= 6000)  return '#e11d48'; // 传奇 Legendary（红）
-      if (v >= 4500)  return '#c026d3'; // 神话 Mythic（品红/紫）
-      if (v >= 3000)  return '#0ea5e9'; // 钻石 Diamond（天蓝）
-      if (v >= 2000)  return '#eab308'; // 黄金 Gold（金黄）
-      if (v >= 1000)  return '#94a3b8'; // 白银 Silver（银灰）
-      return '#d97742';                 // 青铜 Bronze（铜棕）
-    }
-
-    function hexToRgba(hex, alpha) {
-      const h = String(hex || '#635bff').replace('#', '');
-      if (h.length !== 6) return `rgba(99, 91, 255, ${alpha})`;
-      const r = parseInt(h.slice(0, 2), 16);
-      const g = parseInt(h.slice(2, 4), 16);
-      const b = parseInt(h.slice(4, 6), 16);
-      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-    }
-
-    function getEloRankLabel(elo) {
-      const v = Number(elo || 0);
-      if (v >= 11250) return '职业';
-      if (v >= 8250)  return '大师';
-      if (v >= 6000)  return '传奇';
-      if (v >= 4500)  return '神话';
-      if (v >= 3000)  return '钻石';
-      if (v >= 2000)  return '黄金';
-      if (v >= 1000)  return '白银';
-      return '青铜';
-    }
-
-    function onEloRangeChange() {
-      if (dashData?.currentSeason) renderSeasonEloChart(dashData.currentSeason);
-    }
-
-    // 长按查分交互状态
-    let eloChartState = {
-      points: [],
-      defaultBigText: '--',
-      defaultBigColor: '',
-      defaultRankText: '--',
-      defaultRankColor: '',
-      defaultSubHtml: '等待排位分变动数据',
-      inspecting: false,
-      activeIdx: -1,
-    };
-    let eloGestureBound = false;
-    let eloPressTimer = null;
-    let eloPressOrigin = { x: 0, y: 0 };
-
-    function updateEloHeaderDisplay(inspectIdx) {
-      const bigEl = document.getElementById('sTrendBigElo');
-      const rankTagEl = document.getElementById('sTrendRankTag');
-      const subMetaEl = document.getElementById('sTrendSubMeta');
-      if (!bigEl || !rankTagEl || !subMetaEl) return;
-
-      if (inspectIdx < 0 || !eloChartState.points[inspectIdx]) {
-        bigEl.textContent = eloChartState.defaultBigText;
-        bigEl.style.color = eloChartState.defaultBigColor || '';
-        rankTagEl.textContent = eloChartState.defaultRankText;
-        if (eloChartState.defaultRankColor) {
-          rankTagEl.style.color = eloChartState.defaultRankColor;
-          rankTagEl.style.background = hexToRgba(eloChartState.defaultRankColor, 0.13);
-        } else {
-          rankTagEl.style.color = '';
-          rankTagEl.style.background = '';
-        }
-        subMetaEl.innerHTML = eloChartState.defaultSubHtml;
-        return;
-      }
-
-      const pt = eloChartState.points[inspectIdx];
-      const prevPt = inspectIdx > 0 ? eloChartState.points[inspectIdx - 1] : null;
-      const col = getEloSegmentColor(pt.elo);
-      bigEl.textContent = fmtNum(pt.elo);
-      bigEl.style.color = col;
-      rankTagEl.textContent = trRank(pt.rankName, null, pt.elo);
-      rankTagEl.style.color = col;
-      rankTagEl.style.background = hexToRgba(col, 0.14);
-
-      let stepHtml = '';
-      if (prevPt && typeof prevPt.elo === 'number') {
-        const diff = pt.elo - prevPt.elo;
-        const cls = diff > 0 ? 'delta-pos' : (diff < 0 ? 'delta-neg' : 'delta-flat');
-        stepHtml = `<span>·</span><span class="${cls}">较上点 ${diff >= 0 ? '+' : ''}${diff}</span>`;
-      }
-      const timeStr = pt.fullLabel || pt.label || pt.date || '';
-      subMetaEl.innerHTML = `<span style="color:var(--text-main);">${esc(timeStr)}</span>${stepHtml}<span>·</span><span>松手恢复</span>`;
-    }
-
-    function findNearestEloPointIdx(clientX) {
-      const ch = charts.seasonElo;
-      if (!ch || !ch.canvas) return -1;
-      const meta = ch.getDatasetMeta(0);
-      if (!meta || !meta.data || !meta.data.length) return -1;
-      const rect = ch.canvas.getBoundingClientRect();
-      const x = clientX - rect.left;
-      let bestIdx = 0;
-      let bestDist = Infinity;
-      meta.data.forEach((pt, i) => {
-        const d = Math.abs(pt.x - x);
-        if (d < bestDist) {
-          bestDist = d;
-          bestIdx = i;
-        }
-      });
-      return bestIdx;
-    }
-
-    function activateEloInspectAt(clientX) {
-      if (!charts.seasonElo || !eloChartState.points.length) return;
-      const shell = document.getElementById('eloChartShell');
-      eloChartState.inspecting = true;
-      if (shell) shell.classList.add('inspecting');
-      try { if (navigator.vibrate) navigator.vibrate(10); } catch (_) {}
-      const idx = findNearestEloPointIdx(clientX);
-      eloChartState.activeIdx = idx;
-      updateEloHeaderDisplay(idx);
-      charts.seasonElo.draw();
-    }
-
-    function moveEloInspectAt(clientX) {
-      if (!eloChartState.inspecting || !charts.seasonElo) return;
-      const idx = findNearestEloPointIdx(clientX);
-      if (idx !== eloChartState.activeIdx && idx >= 0) {
-        eloChartState.activeIdx = idx;
-        updateEloHeaderDisplay(idx);
-        charts.seasonElo.draw();
-      }
-    }
-
-    function clearEloInspect() {
-      if (eloPressTimer) { clearTimeout(eloPressTimer); eloPressTimer = null; }
-      const wasInspecting = eloChartState.inspecting;
-      eloChartState.inspecting = false;
-      eloChartState.activeIdx = -1;
-      const shell = document.getElementById('eloChartShell');
-      if (shell) shell.classList.remove('inspecting');
-      if (wasInspecting) {
-        updateEloHeaderDisplay(-1);
-        if (charts.seasonElo) charts.seasonElo.draw();
-      }
-    }
-
-    function bindEloLongPressGestures() {
-      if (eloGestureBound) return;
-      const shell = document.getElementById('eloChartShell');
-      if (!shell) return;
-      eloGestureBound = true;
-
-      shell.addEventListener('contextmenu', (e) => e.preventDefault());
-
-      // 移动端：长按 260ms 激活查分并允许左右拖动；普通点击或上下滑动绝不误触
-      shell.addEventListener('touchstart', (e) => {
-        if (!e.touches || e.touches.length !== 1 || !eloChartState.points.length) return;
-        const t = e.touches[0];
-        eloPressOrigin = { x: t.clientX, y: t.clientY };
-        if (eloPressTimer) clearTimeout(eloPressTimer);
-        eloPressTimer = setTimeout(() => {
-          eloPressTimer = null;
-          activateEloInspectAt(eloPressOrigin.x);
-        }, 260);
-      }, { passive: true });
-
-      shell.addEventListener('touchmove', (e) => {
-        if (!e.touches || e.touches.length !== 1) return;
-        const t = e.touches[0];
-        if (eloChartState.inspecting) {
-          e.preventDefault();
-          moveEloInspectAt(t.clientX);
-        } else if (eloPressTimer) {
-          const dist = Math.hypot(t.clientX - eloPressOrigin.x, t.clientY - eloPressOrigin.y);
-          if (dist > 10) {
-            clearTimeout(eloPressTimer);
-            eloPressTimer = null;
-          }
-        }
-      }, { passive: false });
-
-      shell.addEventListener('touchend', clearEloInspect);
-      shell.addEventListener('touchcancel', clearEloInspect);
-
-      // 桌面端：鼠标按住 260ms 激活查分并可左右拖动查看
-      shell.addEventListener('mousedown', (e) => {
-        if (e.button !== 0 || !eloChartState.points.length) return;
-        eloPressOrigin = { x: e.clientX, y: e.clientY };
-        if (eloPressTimer) clearTimeout(eloPressTimer);
-        eloPressTimer = setTimeout(() => {
-          eloPressTimer = null;
-          activateEloInspectAt(eloPressOrigin.x);
-        }, 260);
-      });
-
-      window.addEventListener('mousemove', (e) => {
-        if (eloChartState.inspecting) {
-          moveEloInspectAt(e.clientX);
-        } else if (eloPressTimer) {
-          const dist = Math.hypot(e.clientX - eloPressOrigin.x, e.clientY - eloPressOrigin.y);
-          if (dist > 10) {
-            clearTimeout(eloPressTimer);
-            eloPressTimer = null;
-          }
-        }
-      });
-
-      window.addEventListener('mouseup', clearEloInspect);
-    }
-
-    // 仿极简金融净值图插件：默认高亮峰值（段位色）；长按时切换为实时跟手竖线 + 光晕圆环 + 顶部浮标
-    const peakSpotlightPlugin = {
-      id: 'peakSpotlightPlugin',
-      afterDatasetsDraw(chart) {
-        if (chart.canvas.id !== 'seasonEloChart') return;
-        const { ctx, chartArea } = chart;
-        const meta = chart.getDatasetMeta(0);
-        const dataset = chart.data.datasets[0];
-        if (!meta || !meta.data || !meta.data.length || !dataset) return;
-
-        let targetIdx = 0;
-        let targetVal = -Infinity;
-        const isInspect = eloChartState.inspecting && eloChartState.activeIdx >= 0 && eloChartState.activeIdx < meta.data.length;
-
-        if (isInspect) {
-          targetIdx = eloChartState.activeIdx;
-          targetVal = dataset.data[targetIdx];
-        } else {
-          dataset.data.forEach((v, i) => {
-            if (typeof v === 'number' && v >= targetVal) {
-              targetVal = v;
-              targetIdx = i;
-            }
-          });
-        }
-
-        const pt = meta.data[targetIdx];
-        if (!pt || !Number.isFinite(targetVal)) return;
-
-        const accent = getEloSegmentColor(targetVal);
-        ctx.save();
-
-        // 1. 垂直细线直达底轴（长按时从顶部贯穿到底轴，默认从点向下）
-        const lineTopY = isInspect ? chartArea.top + 16 : pt.y + 6;
-        const lineGrad = ctx.createLinearGradient(pt.x, lineTopY, pt.x, chartArea.bottom);
-        lineGrad.addColorStop(0, hexToRgba(accent, isInspect ? 0.65 : 0.52));
-        lineGrad.addColorStop(1, hexToRgba(accent, 0.08));
-        ctx.beginPath();
-        ctx.moveTo(pt.x, lineTopY);
-        ctx.lineTo(pt.x, chartArea.bottom);
-        ctx.lineWidth = isInspect ? 1.8 : 1.6;
-        ctx.strokeStyle = lineGrad;
-        ctx.stroke();
-
-        // 2. 外圈柔和光晕
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, isInspect ? 14 : 12.5, 0, Math.PI * 2);
-        ctx.fillStyle = hexToRgba(accent, 0.18);
-        ctx.fill();
-
-        // 3. 白底段位色核心圆环
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, isInspect ? 6 : 5.2, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffffff';
-        ctx.fill();
-        ctx.lineWidth = 2.6;
-        ctx.strokeStyle = accent;
-        ctx.stroke();
-
-        // 4. 顶部标注：长按时固定在顶部防手指遮挡；默认仅在峰值上方画极简文字
-        if (isInspect) {
-          const item = eloChartState.points[targetIdx] || {};
-          const pillText = `${fmtNum(targetVal)} 分 · ${item.fullLabel || item.label || ''}`;
-          ctx.font = '700 10.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-          const tw = ctx.measureText(pillText).width;
-          const pw = tw + 14;
-          const ph = 20;
-          let px = pt.x - pw / 2;
-          if (px < chartArea.left + 2) px = chartArea.left + 2;
-          if (px + pw > chartArea.right - 2) px = chartArea.right - 2 - pw;
-          const py = Math.max(2, chartArea.top - 10);
-
-          ctx.fillStyle = accent;
-          ctx.beginPath();
-          if (typeof ctx.roundRect === 'function') ctx.roundRect(px, py, pw, ph, 10);
-          else ctx.rect(px, py, pw, ph);
-          ctx.fill();
-
-          ctx.fillStyle = '#ffffff';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(pillText, px + pw / 2, py + ph / 2 + 0.5);
-        } else {
-          const text = `峰值 ${fmtNum(targetVal)}`;
-          ctx.font = '700 10.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-          const tw = ctx.measureText(text).width;
-          let tx = pt.x;
-          const minX = chartArea.left + tw / 2 + 4;
-          const maxX = chartArea.right - tw / 2 - 4;
-          if (tx < minX) tx = minX;
-          if (tx > maxX) tx = maxX;
-          const ty = Math.max(chartArea.top + 10, pt.y - 16);
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillStyle = accent;
-          ctx.fillText(text, tx, ty);
-        }
-
-        ctx.restore();
-      },
-    };
-
-    function formatShortEloLabel(rawLabel) {
-      const s = String(rawLabel || '').trim();
-      const m = s.match(/(\d{2}-\d{2})/);
-      if (m) return m[1];
-      return s.slice(0, 6);
-    }
-
-    function parseEloItemTimestamp(item) {
-      if (item?.time) {
-        const ts = new Date(item.time).getTime();
-        if (!isNaN(ts)) return ts;
-      }
-      if (item?.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date)) {
-        return new Date(`${item.date}T12:00:00+08:00`).getTime();
-      }
-      const m = String(item?.label || '').match(/(\d{2})-(\d{2})(?:\s+(\d{2}):(\d{2}))?/);
-      if (m) {
-        const yr = new Date().getFullYear();
-        const hh = m[3] || '12';
-        const mm = m[4] || '00';
-        const ts = new Date(`${yr}-${m[1]}-${m[2]}T${hh}:${mm}:00+08:00`).getTime();
-        if (!isNaN(ts)) return ts;
-      }
-      return null;
-    }
-
-    function renderSeasonEloChart(cs) {
-      if (typeof Chart === 'undefined' || !cs) return;
-      clearEloInspect();
-      destroyChart('seasonElo');
-      bindEloLongPressGestures();
-
-      // 前端再次严格去重：只要排位分和上一个点相同就不打点
-      const rawTrend = Array.isArray(cs.eloTrend) ? cs.eloTrend : [];
-      const dedup = [];
-      for (const item of rawTrend) {
-        if (typeof item?.elo !== 'number') continue;
-        if (!dedup.length || dedup[dedup.length - 1].elo !== item.elo) {
-          dedup.push({
-            ...item,
-            fullLabel: item.label || item.date || '',
-            _ts: parseEloItemTimestamp(item),
-          });
-        }
-      }
-
-      const rangeMode = document.getElementById('eloRangeSelect')?.value || 'all';
-      let shown = dedup;
-      let emptyWindowNote = '';
-
-      if ((rangeMode === '7d' || rangeMode === '3d') && dedup.length > 0) {
-        const days = rangeMode === '3d' ? 3 : 7;
-        const latestTs = dedup.reduce((acc, x) => (x._ts && x._ts > acc ? x._ts : acc), 0);
-        const refNow = isDemo && latestTs ? latestTs : Date.now();
-        const cutoff = refNow - days * 86400000;
-        const filtered = dedup.filter((x) => x._ts !== null && x._ts >= cutoff);
-        if (filtered.length > 0) {
-          shown = filtered;
-        } else {
-          // 所选时间窗内无分变时，保留最新 1 个真实点，绝不伪造平直线
-          shown = [dedup[dedup.length - 1]];
-          emptyWindowNote = rangeMode === '3d' ? '近3天无分变' : '近7天无分变';
-        }
-      }
-
-      let points = [...shown];
-      if (points.length === 0 && typeof cs.currentElo === 'number') {
-        points = [{ elo: cs.currentElo, label: '当前', fullLabel: '当前实时', rankName: cs.currentRankName || '' }];
-      }
-
-      const labels = points.map((t) => formatShortEloLabel(t.label || t.date));
-      const values = points.map((t) => t.elo);
-
-      // 更新卡片顶部默认摘要
-      const latestElo = values.length ? values[values.length - 1] : cs.currentElo;
-      const firstElo = values.length ? values[0] : latestElo;
-      const rangeDelta = typeof latestElo === 'number' && typeof firstElo === 'number' ? latestElo - firstElo : cs.netElo;
-      const peakVal = values.length ? Math.max(...values) : (cs.peakElo || latestElo);
-      const latestColor = typeof latestElo === 'number' ? getEloSegmentColor(latestElo) : '';
-
-      const dNum = typeof rangeDelta === 'number' ? rangeDelta : 0;
-      const pctStr = firstElo > 0 ? `${dNum >= 0 ? '+' : ''}${((dNum / firstElo) * 100).toFixed(1)}%` : '';
-      const dCls = dNum > 0 ? 'delta-pos' : (dNum < 0 ? 'delta-neg' : 'delta-flat');
-      const dText = emptyWindowNote || (typeof rangeDelta === 'number' ? `${dNum >= 0 ? '+' : ''}${dNum} 分${pctStr ? ` (${pctStr})` : ''}` : '--');
-
-      eloChartState.points = points;
-      eloChartState.defaultBigText = typeof latestElo === 'number' ? fmtNum(latestElo) : '--';
-      eloChartState.defaultBigColor = '';
-      eloChartState.defaultRankText = typeof latestElo === 'number' ? trRank(cs.currentRankName, null, latestElo) : '--';
-      eloChartState.defaultRankColor = latestColor;
-      eloChartState.defaultSubHtml = `<span class="${emptyWindowNote ? 'delta-flat' : dCls}">${dText}</span><span>·</span><span>最高 ${peakVal ? fmtNum(peakVal) : '--'}</span><span>·</span><span>${points.length} 次分变</span>`;
-      updateEloHeaderDisplay(-1);
-
-      const canvas = document.getElementById('seasonEloChart');
-      const minData = values.length ? Math.min(...values) : 0;
-      const maxData = values.length ? Math.max(...values) : 6000;
-      const pad = Math.max(120, Math.round((maxData - minData) * 0.22));
-      const minV = Math.max(0, Math.floor((minData - pad) / 100) * 100);
-      const maxV = Math.ceil((maxData + pad) / 100) * 100;
-
-      const defaultStrokeColor = typeof latestElo === 'number' ? getEloSegmentColor(latestElo) : '#635bff';
-
-      // 按段位色生成自上而下逐渐变淡直至透明的垂直线性渐变（带缓存，同段位相邻段零接缝）
-      const eloGradCache = {};
-      const makeEloAreaGradient = (scriptCtx, hexColor) => {
-        const ch = scriptCtx?.chart || charts.seasonElo;
-        const c2d = ch?.ctx || canvas.getContext('2d');
-        const area = ch?.chartArea;
-        if (!c2d || !area) return hexToRgba(hexColor, 0.14);
-        let yTop = area.top;
-        if (ch?.scales?.y && Number.isFinite(maxData)) {
-          const peakY = ch.scales.y.getPixelForValue(maxData);
-          if (Number.isFinite(peakY)) {
-            yTop = Math.max(area.top, Math.min(area.bottom - 24, peakY - 6));
-          }
-        }
-        const yBot = area.bottom;
-        const key = `${hexColor}_${Math.round(yTop)}_${Math.round(yBot)}`;
-        if (!eloGradCache[key]) {
-          const grad = c2d.createLinearGradient(0, yTop, 0, yBot);
-          grad.addColorStop(0, hexToRgba(hexColor, 0.26));
-          grad.addColorStop(0.55, hexToRgba(hexColor, 0.09));
-          grad.addColorStop(1, hexToRgba(hexColor, 0.0));
-          eloGradCache[key] = grad;
-        }
-        return eloGradCache[key];
-      };
-
-      charts.seasonElo = new Chart(canvas, {
-        type: 'line',
-        plugins: [peakSpotlightPlugin],
-        data: {
-          labels: labels.length ? labels : ['暂无'],
-          datasets: [{
-            data: values.length ? values : [0],
-            borderColor: defaultStrokeColor,
-            backgroundColor: (ctx) => makeEloAreaGradient(ctx, defaultStrokeColor),
-            borderWidth: 2.3,
-            tension: 0.24,
-            fill: true,
-            segment: {
-              borderColor: (ctx) => {
-                const v0 = values[ctx.p0DataIndex] ?? 0;
-                const v1 = values[ctx.p1DataIndex] ?? v0;
-                return getEloSegmentColor(Math.max(v0, v1));
-              },
-              backgroundColor: (ctx) => {
-                const v0 = values[ctx.p0DataIndex] ?? 0;
-                const v1 = values[ctx.p1DataIndex] ?? v0;
-                return makeEloAreaGradient(ctx, getEloSegmentColor(Math.max(v0, v1)));
-              },
-            },
-            pointRadius: 0,
-            pointHoverRadius: 0,
-          }],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          animation: false,
-          events: [], // 关闭 Chart.js 默认点击弹窗，全权交由长按 260ms 手势接管
-          layout: { padding: { top: 24, right: 10, left: 2, bottom: 2 } },
-          plugins: {
-            legend: { display: false },
-            tooltip: { enabled: false },
-          },
-          scales: {
-            x: {
-              border: { display: false },
-              grid: { display: false },
-              ticks: {
-                color: '#94a3b8',
-                maxTicksLimit: 6,
-                autoSkip: true,
-                maxRotation: 0,
-                font: { size: 10, weight: '600' },
-              },
-            },
-            y: {
-              suggestedMin: minV,
-              suggestedMax: maxV,
-              border: { display: false },
-              grid: { color: 'rgba(226, 232, 240, 0.35)', drawTicks: false },
-              ticks: {
-                color: '#94a3b8',
-                maxTicksLimit: 5,
-                padding: 8,
-                font: { size: 10, weight: '600' },
-                callback: (v) => fmtNum(v),
-              },
-            },
-          },
-        },
-      });
-    }
-
-    function openAdjustModal() {
-      if (!dashData) return;
-      document.getElementById('adjDateDisplay').value = dashData.selectedDate;
-      document.getElementById('adjEloInput').value = dashData.daySummary.isEloOverridden ? dashData.daySummary.eloDelta : '';
-      document.getElementById('adjNoteInput').value = dashData.daySummary.note || '';
-      document.getElementById('adjustModal').classList.remove('hidden');
-    }
-
-    async function saveDailyAdjustment() {
-      const date = document.getElementById('adjDateDisplay').value;
-      const eloVal = document.getElementById('adjEloInput').value;
-      const note = document.getElementById('adjNoteInput').value;
-      if (isDemo) {
-        closeModal('adjustModal');
-        dashData.daySummary.eloDelta = eloVal === '' ? dashData.daySummary.autoEloDelta : Number(eloVal);
-        dashData.daySummary.isEloOverridden = eloVal !== '';
-        dashData.daySummary.note = note;
-        renderDashboard(dashData); toast('已更新'); return;
-      }
-      try {
-        const resp = await fetch('/api/brawl?action=adjust', {
-          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
-          body: JSON.stringify({ date, eloOverride: eloVal, note }),
-        });
-        const d = await resp.json();
-        if (!resp.ok) throw new Error(d.error || '保存失败');
-        closeModal('adjustModal'); toast('已保存'); await loadDashboard(date);
-      } catch (e) { toast(e.message); }
-    }
-
-    function updateSeasonEndPreview() {
-      const box = document.getElementById('seasonEndPreviewBox');
-      const rawVal = (document.getElementById('seasonEndInput')?.value || '').trim();
-      if (!box) return;
-      if (!rawVal) {
-        box.innerHTML = '留空将恢复官方默认日历（每月第三个周四 17:00 换季）';
-        return;
-      }
-      const endIso = new Date(`${rawVal}:00+08:00`).toISOString();
-      const pv = calcNextSeasonPreview(endIso);
-      if (!pv) return;
-      box.innerHTML = `
-        <div>• <strong>本季结算</strong>：${pv.restStartCst}</div>
-        <div>• <strong>1 天休赛重置期</strong>：${pv.restStartCst} – ${pv.restEndCst}</div>
-        <div>• <strong>下季自动开始</strong>：${pv.restEndCst}</div>
-        <div>• <strong>下季自动结束</strong>：<span style="color:var(--purple); font-weight:800;">${pv.nextEndCst}</span></div>
-      `;
-    }
-
-    
-    async function openDevConsole() {
-      const modal = document.getElementById('devConsoleModal');
-      if (!modal) return;
-      modal.classList.remove('hidden');
-      const cs = dashData?.currentSeason;
-      const descEl = document.getElementById('devGlobalSeasonDesc');
-      const modeEl = document.getElementById('devKpiSeasonMode');
-      const resetBtn = document.getElementById('btnDevResetSeason');
-      if (cs?.customEndIso) {
-        const cstStr = new Date(new Date(cs.customEndIso).getTime() + 8 * 3600 * 1000).toISOString().replace('T', ' ').slice(0, 16);
-        if (modeEl) { modeEl.textContent = '已覆写'; modeEl.classList.add('is-override'); }
-        if (descEl) descEl.innerHTML = `当前全站统一截止：<strong style="color:#0f172a;">${cstStr}</strong>（北京时间），所有用户与关注选手已自动同步。`;
-        if (resetBtn) resetBtn.classList.remove('hidden');
-      } else {
-        if (modeEl) { modeEl.textContent = '官方默认'; modeEl.classList.remove('is-override'); }
-        if (descEl) descEl.textContent = `当前跟随官方默认日历（${cs?.endDate || '--'} ${cs?.endHm || '17:00'} 结束）。`;
-        if (resetBtn) resetBtn.classList.add('hidden');
-      }
-      if (!sessionToken || isDemo) return;
-      try {
-        const resp = await fetch('/api/brawl?action=dev_overview', {
-          headers: { Authorization: `Bearer ${sessionToken}` },
-        });
-        const d = await resp.json();
-        if (!resp.ok) throw new Error(d.error || '加载失败');
-        const trackedEl = document.getElementById('devKpiTracked');
-        const latEl = document.getElementById('devKpiLatency');
-        if (trackedEl) trackedEl.textContent = `${d.trackedCount ?? 0} 人`;
-        if (latEl) latEl.textContent = `${d.latencyMs ?? '--'} ms`;
-      } catch (e) {
-        toast(e.message);
-      }
-    }
-
-    async function resetGlobalSeasonEnd() {
-      if (isDemo || !sessionToken) return;
-      try {
-        const resp = await fetch('/api/brawl?action=save_season_end', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
-          body: JSON.stringify({ endIso: '' }),
-        });
-        const d = await resp.json();
-        if (!resp.ok) throw new Error(d.error || '重置失败');
-        try { localStorage.removeItem('bs_custom_season_end_iso'); } catch (_) {}
-        closeModal('devConsoleModal');
-        toast('已恢复官方默认换季日历并全站同步');
-        await loadDashboard();
-      } catch (e) {
-        toast(e.message);
-      }
-    }
-
-    function openSeasonEndModal() {
-      const cs = dashData?.currentSeason;
-      const inp = document.getElementById('seasonEndInput');
-      const effIso = cs?.customEndIso || '';
-      if (inp) {
-        if (effIso && !isNaN(new Date(effIso).getTime())) {
-          const cst = new Date(new Date(effIso).getTime() + 8 * 3600 * 1000);
-          inp.value = cst.toISOString().slice(0, 16);
-        } else if (cs?.endDate) {
-          inp.value = `${cs.endDate}T17:00`;
-        }
-      }
-      updateSeasonEndPreview();
-      document.getElementById('seasonEndModal').classList.remove('hidden');
-    }
-
-    async function saveCustomSeasonEnd() {
-      const rawVal = (document.getElementById('seasonEndInput')?.value || '').trim();
-      // 输入视为北京时间 (UTC+8)，转成标准 ISO 时间戳保存
-      const endIso = rawVal ? new Date(`${rawVal}:00+08:00`).toISOString() : '';
-      if (isDemo) {
-        closeModal('seasonEndModal');
-        toast('演示模式已更新结束时间');
-        return;
-      }
-      try {
-        const resp = await fetch('/api/brawl?action=save_season_end', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
-          body: JSON.stringify({ endIso }),
-        });
-        const d = await resp.json();
-        if (!resp.ok) throw new Error(d.error || '保存失败');
-        try {
-          if (endIso) localStorage.setItem('bs_custom_season_end_iso', endIso);
-          else localStorage.removeItem('bs_custom_season_end_iso');
-        } catch (_) {}
-        closeModal('seasonEndModal');
-        if (d.warning) {
-          toast('已生效（建议在 Supabase 加 custom_season_end_iso 列实现永久保存）');
-        } else {
-          toast(endIso ? '已更新并全站同步本赛季结束时间' : '已恢复默认换季日历并全站同步');
-        }
-        await loadDashboard();
-      } catch (e) {
-        toast(e.message);
+      if (activeSeasonSlideIdx > 0) {
+        requestAnimationFrame(() => goToSeasonSlide(activeSeasonSlideIdx, list.length, true));
       }
     }
 
@@ -5123,7 +4902,27 @@
       const cs = dashData?.currentSeason;
       document.getElementById('arcSeasonKey').value = cs?.seasonKey || 'S51';
       document.getElementById('arcSeasonTitle').value = cs?.title || '第 51 赛季';
+      const endEl = document.getElementById('arcSeasonEndInput');
+      if (endEl) endEl.value = isoToCstDatetimeLocal(cs?.endIso || '');
+      const forceEl = document.getElementById('arcSeasonForce');
+      if (forceEl) forceEl.checked = false;
       document.getElementById('arcSeasonNotes').value = '';
+      document.getElementById('archiveModal').classList.remove('hidden');
+    }
+
+    function openFixSeasonModal(seasonKey, seasonTitle, endIsoOrDate) {
+      const existing = (dashData?.seasonReports || []).find((r) => r.season_key === seasonKey);
+      document.getElementById('arcSeasonKey').value = seasonKey || '';
+      document.getElementById('arcSeasonTitle').value = seasonTitle || existing?.season_title || seasonKey || '';
+      const endEl = document.getElementById('arcSeasonEndInput');
+      if (endEl) {
+        let initIso = existing?.cutoff_end_iso || endIsoOrDate || '';
+        if (/^\d{4}-\d{2}-\d{2}$/.test(initIso)) initIso = `${initIso}T17:00:00+08:00`;
+        endEl.value = isoToCstDatetimeLocal(initIso);
+      }
+      const forceEl = document.getElementById('arcSeasonForce');
+      if (forceEl) forceEl.checked = true;
+      document.getElementById('arcSeasonNotes').value = existing?.notes || '';
       document.getElementById('archiveModal').classList.remove('hidden');
     }
 
@@ -5131,15 +4930,24 @@
       const seasonKey = document.getElementById('arcSeasonKey').value.trim();
       const seasonTitle = document.getElementById('arcSeasonTitle').value.trim();
       const notes = document.getElementById('arcSeasonNotes').value.trim();
+      const endInputVal = document.getElementById('arcSeasonEndInput')?.value || '';
+      const force = Boolean(document.getElementById('arcSeasonForce')?.checked);
+      const endIso = cstDatetimeLocalToIso(endInputVal);
+      if (endInputVal && !endIso) {
+        toast('截止时间格式无效，请重新选择');
+        return;
+      }
       if (isDemo) { closeModal('archiveModal'); toast('演示模式已归档'); return; }
       try {
+        const payload = { seasonKey, seasonTitle, notes, force };
+        if (endIso) payload.endIso = endIso;
         const resp = await fetch('/api/brawl?action=archive_season', {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
-          body: JSON.stringify({ seasonKey, seasonTitle, notes }),
+          body: JSON.stringify(payload),
         });
         const d = await resp.json();
         if (!resp.ok) throw new Error(d.error || '归档失败');
-        closeModal('archiveModal'); toast('已按官方赛季永久归档'); await loadDashboard();
+        closeModal('archiveModal'); toast(force ? '已按截止时间重算并锁定赛季' : '已按官方赛季永久归档'); await loadDashboard();
       } catch (e) { toast(e.message); }
     }
 
