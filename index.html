@@ -3789,6 +3789,63 @@
         }).join('');
       }
 
+    function renderSeasonTab(cs, reports, profile) {
+      if (!cs) return;
+      const p = profile || dashData?.profile || {};
+      const numEl = document.getElementById('sBannerNum');
+      const cdEl = document.getElementById('sBannerCountdown');
+      const titleEl = document.getElementById('sBannerTitle');
+      const datesEl = document.getElementById('sBannerDates');
+      const peakEl = document.getElementById('sBannerPeak');
+      const progEl = document.getElementById('sBannerProgress');
+
+      if (numEl) numEl.textContent = `官方第 ${cs.seasonNum || ''} 赛季`;
+      if (cdEl) {
+        cdEl.textContent = cs.isRestPeriod
+          ? `休赛期 · 剩 ${cs.restHoursLeft || 24} 小时`
+          : `距换季剩 ${cs.daysLeft ?? '--'} 天(含1天休赛)`;
+      }
+      if (titleEl) titleEl.textContent = cs.shortTitle || cs.seasonKey || '当前赛季';
+      if (datesEl) datesEl.textContent = `周期：${cs.startDate || '-'} – ${cs.endDate || '-'}`;
+      if (peakEl) {
+        const pElo = typeof cs.peakElo === 'number' ? `${fmtNum(cs.peakElo)} 分` : '-- 分';
+        const pRank = cs.peakRankName ? ` · ${trRank(cs.peakRankName, cs.peakRank, cs.peakElo)}` : '';
+        peakEl.textContent = `本季最高：${pElo}${pRank}`;
+      }
+      mountRankIcon('sBannerIcon', cs.currentRankName || p.lastRankedName, p.lastRankedRank, 52);
+
+      if (progEl) {
+        const total = Math.max(1, Number(cs.totalDays) || 30);
+        const elapsed = Math.max(0, Math.min(total, Number(cs.elapsedDays) || 0));
+        progEl.style.width = `${Math.round((elapsed / total) * 100)}%`;
+      }
+
+      const kpiEl = document.getElementById('seasonKpiStrip');
+      if (kpiEl) {
+        const netVal = typeof cs.netElo === 'number' ? `${cs.netElo >= 0 ? '+' : ''}${cs.netElo}` : '--';
+        const netCls = typeof cs.netElo === 'number' ? (cs.netElo >= 0 ? 'green' : 'red') : '';
+        const wrCls = (cs.winRate || 0) >= 50 ? 'green' : 'red';
+        kpiEl.innerHTML = `
+          <div><div class="kpi-lbl">排位场次</div><div class="kpi-val">${cs.total || 0}</div></div>
+          <div><div class="kpi-lbl">胜 / 负</div><div class="kpi-val">${cs.wins || 0}/${cs.losses || 0}</div></div>
+          <div><div class="kpi-lbl">MVP</div><div class="kpi-val amber">${cs.mvpCount || 0}</div></div>
+          <div><div class="kpi-lbl">赛季净分</div><div class="kpi-val ${netCls}">${netVal}</div></div>
+          <div><div class="kpi-lbl">胜率</div><div class="kpi-val ${wrCls}">${cs.total ? cs.winRate + '%' : '--'}</div></div>
+        `;
+      }
+
+      const bigEloEl = document.getElementById('sTrendBigElo');
+      if (bigEloEl) {
+        bigEloEl.textContent = typeof cs.currentElo === 'number' ? `${fmtNum(cs.currentElo)} 分` : '--';
+      }
+
+      if (typeof renderSeasonBrawlersPanel === 'function') renderSeasonBrawlersPanel(cs);
+      if (typeof renderSeasonMapsPanel === 'function') renderSeasonMapsPanel(cs);
+      if (typeof renderSeasonReportsPanel === 'function') renderSeasonReportsPanel(reports, cs);
+      if (typeof renderSeasonWinrateCalendar === 'function') renderSeasonWinrateCalendar(cs);
+      if (typeof renderSeasonEloChart === 'function') setTimeout(() => renderSeasonEloChart(cs), 50);
+    }
+
       renderSeasonTab(cs, data.seasonReports || [], p);
     }
 
