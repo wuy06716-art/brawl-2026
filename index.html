@@ -6161,6 +6161,327 @@
           switchMainModule('daily');
         }
       }
+
+    let seasonCalShowWinrate = false;
+    let eloRangeMode = 'all';
+
+    function getEloSegmentColor(elo) {
+      const v = Number(elo);
+      if (!Number.isFinite(v) || v <= 0) return 'var(--text-main)';
+      if (v >= 11250) return '#06b6d4';
+      if (v >= 8250) return '#9333ea';
+      if (v >= 6000) return '#e11d48';
+      if (v >= 4500) return '#c026d3';
+      if (v >= 3000) return '#0284c7';
+      if (v >= 2000) return '#d97706';
+      if (v >= 1000) return '#64748b';
+      return '#9a3412';
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+
+    function openAdjustModal() {
+      if (!dashData) return;
+      const dStr = dashData.selectedDate || document.getElementById('datePicker')?.value || '';
+      const ds = dashData.daySummary || {};
+      document.getElementById('adjDateDisplay').value = dStr;
+      document.getElementById('adjEloInput').value =
+        typeof ds.eloDelta === 'number' ? ds.eloDelta : '';
+      document.getElementById('adjNoteInput').value = ds.note || '';
+      openModal('adjustModal');
+    }
+
+    async function saveDailyAdjustment() {
+      const dateStr = document.getElementById('adjDateDisplay').value;
+      const rawElo = document.getElementById('adjEloInput').value.trim();
+      const note = document.getElementById('adjNoteInput').value;
+      const eloOverride = rawElo === '' ? null : Number(rawElo);
+
+      if (isDemo) {
+        if (dashData?.daySummary) {
+          dashData.daySummary.eloDelta = eloOverride;
+          dashData.daySummary.note = note;
+        }
+        closeModal('adjustModal');
+        renderDashboard(dashData);
+        toast('已更新演示数据');
+        return;
+      }
+
+      try {
+        const resp = await fetch('/api/brawl?action=adjust', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
+          body: JSON.stringify({ date: dateStr, eloOverride, note }),
+        });
+        const d = await resp.json();
+        if (!resp.ok) throw new Error(d.error || '保存失败');
+        closeModal('adjustModal');
+        toast('已保存当日校准与复盘');
+        await loadDashboard(dateStr);
+      } catch (e) {
+        toast(e.message);
+      }
+    }
+
+    function toCstDatetimeLocalValue(isoStr) {
+      if (!isoStr) return '';
+      const dt = new Date(isoStr);
+      if (isNaN(dt.getTime())) return '';
+      const cst = new Date(dt.getTime() + 8 * 3600 * 1000);
+      return cst.toISOString().slice(0, 16);
+    }
+
+    function updateSeasonEndPreview() {
+      const box = document.getElementById('seasonEndPreviewBox');
+      const val = document.getElementById('seasonEndInput')?.value || '';
+      if (!box) return;
+      if (!val) {
+        box.textContent = '留空将恢复官方默认日历（每月第 3 个周四 17:00 CST 换季，含 24 小时休赛期）。';
+        return;
+      }
+      const iso = new Date(`${val}:00+08:00`).toISOString();
+      const prev = calcNextSeasonPreview(iso);
+      if (!prev) {
+        box.textContent = '时间格式无效，请重新选择。';
+        return;
+      }
+      box.innerHTML = `休赛期：<strong>${esc(prev.restStartCst)}</strong> – <strong>${esc(prev.restEndCst)}</strong><br/>预计下季结束：<strong>${esc(prev.nextEndCst)}</strong>（距当前约 ${prev.daysLeft} 天）`;
+    }
+
+    function openSeasonEndModal() {
+      const cs = dashData?.currentSeason;
+      const inp = document.getElementById('seasonEndInput');
+      if (inp) {
+        inp.value = cs?.customEndIso ? toCstDatetimeLocalValue(cs.customEndIso) : '';
+      }
+      updateSeasonEndPreview();
+      openModal('seasonEndModal');
+    }
+
+    async function saveCustomSeasonEnd() {
+      const val = document.getElementById('seasonEndInput')?.value?.trim() || '';
+      const endIso = val ? new Date(`${val}:00+08:00`).toISOString() : '';
+      if (val && isNaN(new Date(endIso).getTime())) {
+        toast('请选择有效的结束时间');
+        return;
+      }
+      try {
+        const resp = await fetch('/api/brawl?action=save_season_end', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
+          body: JSON.stringify({ endIso }),
+        });
+        const d = await resp.json();
+        if (!resp.ok) throw new Error(d.error || '保存失败');
+        closeModal('seasonEndModal');
+        toast('已同步全站赛季结束时间');
+        await loadDashboard();
+      } catch (e) {
+        toast(e.message);
+      }
+    }
+
+    async function resetGlobalSeasonEnd() {
+      try {
+        const resp = await fetch('/api/brawl?action=save_season_end', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
+          body: JSON.stringify({ endIso: '' }),
+        });
+        const d = await resp.json();
+        if (!resp.ok) throw new Error(d.error || '恢复失败');
+        closeModal('seasonEndModal');
+        toast('已恢复官方默认赛季日历');
+        await loadDashboard();
+      } catch (e) {
+        toast(e.message);
+      }
+    }
+
+    async function openDevConsole() {
+      openModal('devConsoleModal');
+      const trackedEl = document.getElementById('devKpiTracked');
+      const latEl = document.getElementById('devKpiLatency');
+      const modeEl = document.getElementById('devKpiSeasonMode');
+      const descEl = document.getElementById('devGlobalSeasonDesc');
+      const resetBtn = document.getElementById('btnDevResetSeason');
+      if (trackedEl) trackedEl.textContent = '加载中...';
+      if (latEl) latEl.textContent = '-- ms';
+
+      try {
+        const resp = await fetch('/api/brawl?action=dev_overview', {
+          headers: { Authorization: `Bearer ${sessionToken}` },
+        });
+        const d = await resp.json();
+        if (!resp.ok) throw new Error(d.error || '获取概览失败');
+        if (trackedEl) trackedEl.textContent = `${fmtNum(d.trackedCount ?? 0)} 人`;
+        if (latEl) latEl.textContent = `${d.latencyMs ?? '--'} ms`;
+        const isCustom = Boolean(d.globalSeasonEndIso);
+        if (modeEl) {
+          modeEl.textContent = isCustom ? '自定义' : '官方默认';
+          modeEl.classList.toggle('is-override', isCustom);
+        }
+        if (descEl) {
+          descEl.textContent = isCustom
+            ? `当前已自定义结束时间：${formatCstFull(d.globalSeasonEndIso)}（北京时间）`
+            : '当前跟随官方默认日历（每月第3个周四 17:00）';
+        }
+        if (resetBtn) resetBtn.classList.toggle('hidden', !isCustom);
+      } catch (e) {
+        if (trackedEl) trackedEl.textContent = '失败';
+        toast(e.message);
+      }
+    }
+
+    function onEloRangeChange() {
+      eloRangeMode = document.getElementById('eloRangeSelect')?.value || 'all';
+      if (dashData?.currentSeason) {
+        renderSeasonEloChart(dashData.currentSeason);
+      }
+    }
+
+    function renderSeasonEloChart(cs) {
+      const canvas = document.getElementById('seasonEloChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+      destroyChart('seasonElo');
+
+      const rawTrend = Array.isArray(cs?.eloTrend) ? cs.eloTrend : [];
+      const nowMs = Date.now();
+      const filtered = rawTrend.filter((pt) => {
+        if (eloRangeMode === 'all') return true;
+        const tMs = new Date(pt.time).getTime();
+        if (isNaN(tMs)) return true;
+        const days = eloRangeMode === '7d' ? 7 : 3;
+        return (nowMs - tMs) <= days * 86400000;
+      });
+
+      const list = filtered.length ? filtered : rawTrend;
+      const bigEl = document.getElementById('sTrendBigElo');
+      const rankTagEl = document.getElementById('sTrendRankTag');
+      const subEl = document.getElementById('sTrendSubMeta');
+
+      if (!list.length) {
+        if (bigEl) bigEl.textContent = typeof cs?.currentElo === 'number' ? `${fmtNum(cs.currentElo)} 分` : '--';
+        if (rankTagEl) rankTagEl.textContent = trRank(cs?.currentRankName, null, cs?.currentElo);
+        if (subEl) subEl.textContent = '暂无排位分数变动打点';
+        return;
+      }
+
+      const firstElo = list[0].elo;
+      const lastElo = list[list.length - 1].elo;
+      const diff = lastElo - firstElo;
+      if (bigEl) bigEl.textContent = `${fmtNum(lastElo)} 分`;
+      if (rankTagEl) rankTagEl.textContent = trRank(list[list.length - 1].rankName || cs?.currentRankName, null, lastElo);
+      if (subEl) {
+        const cls = diff > 0 ? 'delta-pos' : (diff < 0 ? 'delta-neg' : 'delta-flat');
+        const sign = diff > 0 ? '+' : '';
+        subEl.innerHTML = `区间变动 <span class="${cls}">${sign}${diff} 分</span> · 共 ${list.length} 个记录点`;
+      }
+
+      const ctx = canvas.getContext('2d');
+      charts.seasonElo = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: list.map((x) => x.label),
+          datasets: [{
+            label: '排位分',
+            data: list.map((x) => x.elo),
+            borderColor: getEloSegmentColor(lastElo),
+            backgroundColor: 'rgba(107, 92, 231, 0.08)',
+            borderWidth: 2.5,
+            pointRadius: list.length > 25 ? 1.5 : 3,
+            tension: 0.25,
+            fill: true,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { maxTicksLimit: 5, font: { size: 10 } }, grid: { display: false } },
+            y: { ticks: { font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.16)' } },
+          },
+        },
+      });
+    }
+
+    function toggleSeasonCalWinrate() {
+      seasonCalShowWinrate = !seasonCalShowWinrate;
+      const btn = document.getElementById('btnToggleCalWinrate');
+      if (btn) {
+        btn.classList.toggle('active', seasonCalShowWinrate);
+        btn.textContent = seasonCalShowWinrate ? '隐藏胜率' : '显示胜率';
+      }
+      if (dashData?.currentSeason) {
+        renderSeasonWinrateCalendar(dashData.currentSeason);
+      }
+    }
+
+    function renderSeasonWinrateCalendar(cs) {
+      const grid = document.getElementById('seasonWinrateCalGrid');
+      if (!grid || !cs) return;
+      grid.classList.toggle('show-wr-nums', seasonCalShowWinrate);
+
+      const byDate = {};
+      for (const d of (cs.dailySummary || [])) {
+        if (d?.date) byDate[d.date] = d;
+      }
+
+      const startDt = cs.startDate ? new Date(`${cs.startDate}T12:00:00Z`) : new Date(Date.now() - 29 * 86400000);
+      const endDt = cs.endDate ? new Date(`${cs.endDate}T12:00:00Z`) : new Date(startDt.getTime() + 29 * 86400000);
+      const firstDowMon0 = (startDt.getUTCDay() + 6) % 7;
+
+      const cells = [];
+      for (let i = 0; i < firstDowMon0; i++) {
+        cells.push(`<div class="sc-cell out-season"></div>`);
+      }
+
+      const todayStr = dashData?.todayCst || '';
+      const cur = new Date(startDt.getTime());
+      while (cur.getTime() <= endDt.getTime()) {
+        const dStr = cur.toISOString().slice(0, 10);
+        const dayNum = cur.getUTCDate();
+        const info = byDate[dStr];
+        const games = info?.seriesCount || 0;
+        const w = info?.wins || 0;
+        const l = info?.losses || 0;
+        const wr = (w + l) > 0 ? ((w / (w + l)) * 100) : null;
+
+        let tierCls = '';
+        if (wr !== null) {
+          if (wr > 75) tierCls = 'sc-win-hi';
+          else if (wr > 60) tierCls = 'sc-win-mid';
+          else if (wr > 50) tierCls = 'sc-win-lo';
+          else if (wr === 50) tierCls = 'sc-even';
+          else if (wr >= 40) tierCls = 'sc-loss-lo';
+          else if (wr >= 25) tierCls = 'sc-loss-mid';
+          else tierCls = 'sc-loss-hi';
+        }
+
+        const todayCls = dStr === todayStr ? 'today-ring' : '';
+        const hasCls = games > 0 ? 'has-games' : '';
+        const clickAttr = games > 0 ? `onclick="switchMainModule('daily'); loadDashboard('${dStr}');"` : '';
+        const wrText = wr !== null ? `${wr.toFixed(0)}%` : `${games}局`;
+        const recText = `${w}W/${l}L`;
+
+        cells.push(`
+          <div class="sc-cell ${tierCls} ${todayCls} ${hasCls}" ${clickAttr} title="${dStr} · ${games}局 (${w}胜${l}负)">
+            <span class="sc-day">${dayNum}</span>
+            <span class="sc-wr">${esc(wrText)}</span>
+            <span class="sc-rec">${esc(recText)}</span>
+          </div>
+        `);
+        cur.setUTCDate(cur.getUTCDate() + 1);
+      }
+
+      grid.innerHTML = cells.join('');
+    }
     });
   </script>
 
