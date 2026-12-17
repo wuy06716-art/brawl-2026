@@ -2247,7 +2247,13 @@ async function buildAndSaveSeasonReport(tag, seasonKey, customTitle, notes, cust
     }
   }
   if (typeof peakElo === 'number' && peakElo >= 6000 && (!peakRankName || String(peakRankName).toUpperCase().includes('MYTHIC'))) {
-    peakRankName = peakElo >= 11500 ? 'PRO' : (peakElo >= 10000 ? 'MASTERS' : (peakElo >= 7000 ? 'LEGENDARY III' : (peakElo >= 6500 ? 'LEGENDARY II' : 'LEGENDARY I')));
+    peakRankName = peakElo >= 11250
+      ? 'PRO'
+      : (peakElo >= 10250 ? 'MASTERS III'
+      : (peakElo >= 9250 ? 'MASTERS II'
+      : (peakElo >= 8250 ? 'MASTERS I'
+      : (peakElo >= 7500 ? 'LEGENDARY III'
+      : (peakElo >= 6750 ? 'LEGENDARY II' : 'LEGENDARY I')))));
   }
   const netElo = isSettled && startElo !== null && endElo !== null ? endElo - startElo : null;
 
