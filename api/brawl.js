@@ -10,7 +10,7 @@ const crypto = require('crypto');
 const PROXY_BASE = 'https://bsproxy.royaleapi.dev/v1';
 const CST_OFFSET_MS = 8 * 3600 * 1000;
 
-// ---------- 官方排位赛季精确日历（默认每月第三个周四 17:00 CST；支持自主设定结束时间，严格按「休赛 1 天 + 持续 30 天」滚动推算） ----------
+// ---------- 官方排位赛季精确日历（默认官方日历；设定结束时间后严格按「休赛 1 天 + 持续 30 天」双向推算） ----------
 
 const SEASON_DURATION_MS = 30 * 86400000; // 每赛季持续 30 天
 const REST_DURATION_MS = 1 * 86400000;    // 中间休赛 1 天
@@ -24,7 +24,7 @@ function getThirdThursdayUtc(year, month1Based) {
   return new Date(Date.UTC(year, month1Based - 1, thirdThuDate, 9, 0, 0));
 }
 
-// 根据用户设定的赛季结束时间，反推其对应的官方赛季编号（如 2026-12-16 16:00 -> 减 25 天落在 2026-11 -> S51）
+// 根据用户设定的赛季结束时间，反推其对应的官方赛季编号（例如 2026-12-16 16:00 -> S51；2027-01-16 16:00 -> S52）
 function getAnchorSeasonNum(anchorEndMs) {
   const approxStartCst = new Date(anchorEndMs - 25 * 86400000 + CST_OFFSET_MS);
   const sy = approxStartCst.getUTCFullYear();
@@ -37,6 +37,25 @@ function getDefaultSeasonStartUtcByNum(seasonNum) {
   const y = 2026 + Math.floor((totalMonths - 1) / 12);
   const m = ((totalMonths - 1) % 12 + 12) % 12 + 1;
   return getThirdThursdayUtc(y, m);
+}
+
+// 无自定义结束时间时的默认边界：始终严格不重叠（S51: 11/19 17:00 ~ 12/16 17:00，休赛1天，S52: 12/17 17:00 ~ 01/16 17:00）
+function getDefaultSeasonBoundsByNum(seasonNum) {
+  const startUtc = getDefaultSeasonStartUtcByNum(seasonNum);
+  const nextStartUtc = getDefaultSeasonStartUtcByNum(seasonNum + 1);
+  // 若下个月第三个周四距离本月开季 <= 31 天（如 S51 11/19 -> 12/17 为 28 天），则按次月第三个周四减 1 天休赛作为结束时间，避免跨进下赛季
+  // 否则按 30 天正赛 + 1 天休赛计算
+  const gapMs = nextStartUtc.getTime() - startUtc.getTime();
+  let endUtc;
+  let restEndUtc;
+  if (gapMs <= CYCLE_MS) {
+    restEndUtc = nextStartUtc;
+    endUtc = new Date(nextStartUtc.getTime() - REST_DURATION_MS);
+  } else {
+    endUtc = new Date(startUtc.getTime() + SEASON_DURATION_MS);
+    restEndUtc = new Date(endUtc.getTime() + REST_DURATION_MS);
+  }
+  return { startUtc, endUtc, restEndUtc };
 }
 
 function buildSeasonPayload(seasonNum, startUtc, endUtc, restEndUtc, refNowMs, customEndIso) {
@@ -88,52 +107,90 @@ function buildSeasonPayload(seasonNum, startUtc, endUtc, restEndUtc, refNowMs, c
   };
 }
 
+// 统一核心：给定锚点结束时间 customEndIso，双向精确计算任意赛季 num 的起止时间（30天正赛 + 1天休赛）
+function getCustomSeasonBoundsByNum(num, customEndIso) {
+  const anchorEndMs = new Date(customEndIso).getTime();
+  if (isNaN(anchorEndMs)) return null;
+  const anchorSeasonNum = getAnchorSeasonNum(anchorEndMs);
+  const anchorRestEndMs = anchorEndMs + REST_DURATION_MS;
+
+  // S51 实际开季为 2026-11-19 17:00 CST；其他赛季按严格 30 天反推开季时间
+  const defStart51Ms = getDefaultSeasonStartUtcByNum(51).getTime();
+  const anchorStartMs = anchorSeasonNum === 51 && defStart51Ms < anchorEndMs
+    ? defStart51Ms
+    : (anchorEndMs - SEASON_DURATION_MS);
+
+  if (num === anchorSeasonNum) {
+    return {
+      startUtc: new Date(anchorStartMs),
+      endUtc: new Date(anchorEndMs),
+      restEndUtc: new Date(anchorRestEndMs),
+    };
+  }
+  if (num > anchorSeasonNum) {
+    const offset = num - anchorSeasonNum - 1;
+    const startMs = anchorRestEndMs + offset * CYCLE_MS;
+    const endMs = startMs + SEASON_DURATION_MS;
+    const restEndMs = startMs + CYCLE_MS;
+    return {
+      startUtc: new Date(startMs),
+      endUtc: new Date(endMs),
+      restEndUtc: new Date(restEndMs),
+    };
+  }
+  // num < anchorSeasonNum（例如用户把结束时间设在 S52 2027-01-16 16:00，查询 S51 时也自动倒推回 12/16 16:00！）
+  const backSteps = anchorSeasonNum - num;
+  const restEndMs = anchorStartMs - (backSteps - 1) * CYCLE_MS;
+  const endMs = restEndMs - REST_DURATION_MS;
+  const startMs = num === 51 && defStart51Ms < endMs
+    ? defStart51Ms
+    : (endMs - SEASON_DURATION_MS);
+  return {
+    startUtc: new Date(startMs),
+    endUtc: new Date(endMs),
+    restEndUtc: new Date(restEndMs),
+  };
+}
+
 function getRankedSeasonByDate(dateObj, customEndIso = null) {
   const dt = dateObj instanceof Date ? dateObj : new Date(dateObj);
   const nowMs = dt.getTime();
 
-  // 一旦配置了自主结束时间，严格按「本季结束 -> 休赛 1 天 -> 新赛季持续 30 天」线性推算
   if (customEndIso) {
     const anchorEndMs = new Date(customEndIso).getTime();
     if (!isNaN(anchorEndMs)) {
       const anchorSeasonNum = getAnchorSeasonNum(anchorEndMs);
-      const anchorRestEndMs = anchorEndMs + REST_DURATION_MS;
-      const defaultAnchorStartMs = getDefaultSeasonStartUtcByNum(anchorSeasonNum).getTime();
-      const anchorStartMs = defaultAnchorStartMs < anchorEndMs
-        ? defaultAnchorStartMs
-        : (anchorEndMs - SEASON_DURATION_MS);
+      const anchorBounds = getCustomSeasonBoundsByNum(anchorSeasonNum, customEndIso);
+      const anchorStartMs = anchorBounds.startUtc.getTime();
+      const anchorRestEndMs = anchorBounds.restEndUtc.getTime();
 
       if (nowMs >= anchorStartMs && nowMs < anchorRestEndMs) {
         return buildSeasonPayload(
           anchorSeasonNum,
-          new Date(anchorStartMs),
-          new Date(anchorEndMs),
-          new Date(anchorRestEndMs),
+          anchorBounds.startUtc,
+          anchorBounds.endUtc,
+          anchorBounds.restEndUtc,
           nowMs,
           customEndIso
         );
       }
-
       if (nowMs >= anchorRestEndMs) {
         const cycleOffset = Math.floor((nowMs - anchorRestEndMs) / CYCLE_MS);
         const seasonNum = anchorSeasonNum + 1 + cycleOffset;
-        const startMs = anchorRestEndMs + cycleOffset * CYCLE_MS;
-        const endMs = startMs + SEASON_DURATION_MS;
-        const restEndMs = startMs + CYCLE_MS;
-        return buildSeasonPayload(
-          seasonNum,
-          new Date(startMs),
-          new Date(endMs),
-          new Date(restEndMs),
-          nowMs,
-          customEndIso
-        );
+        const b = getCustomSeasonBoundsByNum(seasonNum, customEndIso);
+        return buildSeasonPayload(seasonNum, b.startUtc, b.endUtc, b.restEndUtc, nowMs, customEndIso);
       }
-      // 若查询的历史日期早于 anchorStartMs，则回退到默认官方日历
+      // 历史日期早于 anchorStartMs 时按周期向前回溯
+      const backOffset = Math.floor((anchorStartMs - 1 - nowMs) / CYCLE_MS) + 1;
+      const seasonNum = anchorSeasonNum - backOffset;
+      const b = getCustomSeasonBoundsByNum(seasonNum, customEndIso);
+      if (nowMs >= b.startUtc.getTime() && nowMs < b.restEndUtc.getTime()) {
+        return buildSeasonPayload(seasonNum, b.startUtc, b.endUtc, b.restEndUtc, nowMs, customEndIso);
+      }
     }
   }
 
-  // 默认日历：每月第三个周四 17:00 CST 开季，持续 30 天 + 休赛 1 天
+  // 默认日历：每月第三个周四 17:00 CST 开季
   const cst = new Date(nowMs + CST_OFFSET_MS);
   let y = cst.getUTCFullYear();
   let m = cst.getUTCMonth() + 1;
@@ -141,12 +198,10 @@ function getRankedSeasonByDate(dateObj, customEndIso = null) {
   if (nowMs < startUtc.getTime()) {
     m -= 1;
     if (m < 1) { m = 12; y -= 1; }
-    startUtc = getThirdThursdayUtc(y, m);
   }
-  const endUtc = new Date(startUtc.getTime() + SEASON_DURATION_MS);
-  const restEndUtc = new Date(endUtc.getTime() + REST_DURATION_MS);
   const seasonNum = (y - 2026) * 12 + m + 40;
-  return buildSeasonPayload(seasonNum, startUtc, endUtc, restEndUtc, nowMs, null);
+  const def = getDefaultSeasonBoundsByNum(seasonNum);
+  return buildSeasonPayload(seasonNum, def.startUtc, def.endUtc, def.restEndUtc, nowMs, null);
 }
 
 function getRankedSeasonByKey(seasonKey, customEndIso = null, explicitEndIso = null) {
@@ -162,41 +217,15 @@ function getRankedSeasonByKey(seasonKey, customEndIso = null, explicitEndIso = n
   }
 
   let base = null;
-  if (customEndIso && !isNaN(new Date(customEndIso).getTime())) {
-    const anchorEndMs = new Date(customEndIso).getTime();
-    const anchorSeasonNum = getAnchorSeasonNum(anchorEndMs);
-    const anchorRestEndMs = anchorEndMs + REST_DURATION_MS;
-
-    if (num === anchorSeasonNum) {
-      const defStartMs = getDefaultSeasonStartUtcByNum(num).getTime();
-      const startMs = defStartMs < anchorEndMs ? defStartMs : (anchorEndMs - SEASON_DURATION_MS);
-      base = buildSeasonPayload(
-        num,
-        new Date(startMs),
-        new Date(anchorEndMs),
-        new Date(anchorRestEndMs),
-        Date.now(),
-        customEndIso
-      );
-    } else if (num > anchorSeasonNum) {
-      const offset = num - anchorSeasonNum - 1;
-      const startMs = anchorRestEndMs + offset * CYCLE_MS;
-      const endMs = startMs + SEASON_DURATION_MS;
-      base = buildSeasonPayload(
-        num,
-        new Date(startMs),
-        new Date(endMs),
-        new Date(startMs + CYCLE_MS),
-        Date.now(),
-        customEndIso
-      );
+  if (customEndIso) {
+    const cb = getCustomSeasonBoundsByNum(num, customEndIso);
+    if (cb) {
+      base = buildSeasonPayload(num, cb.startUtc, cb.endUtc, cb.restEndUtc, Date.now(), customEndIso);
     }
   }
-
   if (!base) {
-    const startUtc = getDefaultSeasonStartUtcByNum(num);
-    const endUtc = new Date(startUtc.getTime() + SEASON_DURATION_MS);
-    base = buildSeasonPayload(num, startUtc, endUtc, new Date(endUtc.getTime() + REST_DURATION_MS), Date.now(), null);
+    const def = getDefaultSeasonBoundsByNum(num);
+    base = buildSeasonPayload(num, def.startUtc, def.endUtc, def.restEndUtc, Date.now(), null);
   }
 
   if (explicitEndIso) {
@@ -1775,7 +1804,7 @@ async function syncPlayerToDb(tag) {
     }).catch(() => null);
   }
 
-  // 自动检测已结算赛季是否需要归档或锁定最终结算分（含进入休赛期的当前赛季 + 上一官方赛季；已按正确截止时间锁定的赛季永久不再被新赛季覆盖）
+  // 自动检测已结算赛季是否需要归档或锁定最终结算分（含进入休赛期的当前赛季 + 上一官方赛季）
   const syncCustomEnd = await resolveEffectiveSeasonEndIso(tag);
   const curSeason = getRankedSeasonByDate(now, syncCustomEnd);
   const prevSeasonKey = `S${curSeason.seasonNum - 1}`;
@@ -1792,14 +1821,17 @@ async function syncPlayerToDb(tag) {
     const prevRow = Array.isArray(prevEx) && prevEx[0] ? prevEx[0] : null;
     const prevDaily = Array.isArray(prevRow?.daily_summary) ? prevRow.daily_summary : [];
     const prevMeta = prevDaily.find((x) => x && x._meta === 'combat_stats') || null;
-    const cutoffMismatch = Boolean(
-      syncCustomEnd &&
-      prevSeasonInfo.customEndIso === syncCustomEnd &&
-      prevMeta?.cutoffEndIso !== prevSeasonInfo.endIso
+    const prevCutoffMs = prevMeta?.cutoffEndIso ? new Date(prevMeta.cutoffEndIso).getTime() : NaN;
+    const curStartMs = new Date(curSeason.startIso).getTime();
+    const invalidPrevCutoff = Boolean(
+      !prevMeta?.cutoffEndIso ||
+      isNaN(prevCutoffMs) ||
+      prevCutoffMs > curStartMs ||
+      (syncCustomEnd && prevMeta.cutoffEndIso !== prevSeasonInfo.endIso)
     );
-    const prevAlreadyLocked = Boolean(prevRow && prevRow.end_elo !== null && prevMeta?.locked && !cutoffMismatch);
-    if (!prevAlreadyLocked) {
-      seasonsToFinalize.push({ season: prevSeasonInfo, forceRecalc: cutoffMismatch });
+    const prevMissingFinal = !prevRow || prevRow.end_elo === null || !prevMeta?.locked;
+    if (prevMissingFinal || invalidPrevCutoff) {
+      seasonsToFinalize.push({ season: prevSeasonInfo, forceRecalc: true });
     }
   } catch (_) {}
 
@@ -1815,7 +1847,7 @@ async function syncPlayerToDb(tag) {
       const exMeta = rawExDaily.find((x) => x && x._meta === 'combat_stats') || null;
       const isTargetSettled = Date.now() >= new Date(targetSeason.endIso).getTime();
 
-      if (!forceRecalc && exRow && isTargetSettled && (exMeta?.locked || (exRow.end_elo !== null && exMeta))) {
+      if (!forceRecalc && exRow && isTargetSettled && exMeta?.locked && exRow.end_elo !== null) {
         continue;
       }
 
@@ -1828,18 +1860,15 @@ async function syncPlayerToDb(tag) {
       const hasData = (latestBattles && latestBattles.length > 0) || (latestSnaps && latestSnaps.length > 0);
       if (!hasData) continue;
 
-      const needFinalize = forceRecalc || !exRow || exRow.end_elo === null || !exMeta || !exMeta.locked;
-      if (needFinalize) {
-        await buildAndSaveSeasonReport(
-          tag,
-          targetSeason.key,
-          forceRecalc ? targetSeason.title : (exRow?.season_title || targetSeason.title),
-          exRow?.notes ?? null,
-          syncCustomEnd,
-          forceRecalc ? targetSeason.endIso : (exMeta?.cutoffEndIso || targetSeason.endIso),
-          forceRecalc
-        );
-      }
+      await buildAndSaveSeasonReport(
+        tag,
+        targetSeason.key,
+        forceRecalc ? targetSeason.title : (exRow?.season_title || targetSeason.title),
+        exRow?.notes ?? null,
+        syncCustomEnd,
+        targetSeason.endIso,
+        forceRecalc
+      );
     } catch (_) {}
   }
 
@@ -2067,7 +2096,15 @@ function normalizeSeasonReports(rawReports, currentSeason = null, customEndIso =
     const isOfficial = /^S\d+$/i.test(r.season_key || '');
     const rawDaily = Array.isArray(r.daily_summary) ? r.daily_summary : [];
     const metaEntry = rawDaily.find((x) => x && x._meta === 'combat_stats') || null;
-    const sInfo = getRankedSeasonByKey(r.season_key, customEndIso, metaEntry?.cutoffEndIso || null);
+    const curStartMs = currentSeason?.startIso ? new Date(currentSeason.startIso).getTime() : Infinity;
+    const metaCutoffMs = metaEntry?.cutoffEndIso ? new Date(metaEntry.cutoffEndIso).getTime() : NaN;
+    const validMetaCutoff = Boolean(
+      metaEntry?.locked &&
+      typeof r.end_elo === 'number' &&
+      !isNaN(metaCutoffMs) &&
+      (currentSeason && r.season_key === currentSeason.key ? true : metaCutoffMs <= curStartMs)
+    );
+    const sInfo = getRankedSeasonByKey(r.season_key, customEndIso, validMetaCutoff ? metaEntry.cutoffEndIso : null);
     const officialKey = sInfo.key;
     const isCurrent = Boolean(currentSeason && officialKey === currentSeason.key);
     const isSettled = isCurrent
@@ -2081,7 +2118,7 @@ function normalizeSeasonReports(rawReports, currentSeason = null, customEndIso =
       : (r.start_date && isOfficial ? r.start_date : sInfo.startDateCst);
     const endDate = isCurrent
       ? currentSeason.endDateCst
-      : (metaEntry?.cutoffEndIso ? sInfo.endDateCst : (r.end_date && isOfficial ? r.end_date : sInfo.endDateCst));
+      : sInfo.endDateCst;
 
     const settledEndElo = isSettled && typeof r.end_elo === 'number' ? r.end_elo : null;
     const settledNetElo = isSettled && typeof r.net_elo === 'number' ? r.net_elo : null;
@@ -2151,7 +2188,8 @@ async function buildAndSaveSeasonReport(tag, seasonKey, customTitle, notes, cust
   }
 
   const curSeasonNow = getRankedSeasonByDate(new Date(), effCustomEnd);
-  const resolvedEndIso = explicitEndIso || (!force ? exMeta?.cutoffEndIso : null) || null;
+  const canReuseLockedCutoff = Boolean(!force && exRow && exRow.end_elo !== null && exMeta?.locked && exMeta?.cutoffEndIso);
+  const resolvedEndIso = explicitEndIso || (canReuseLockedCutoff ? exMeta.cutoffEndIso : null) || null;
   const parsedKeyInfo = getRankedSeasonByKey(seasonKey, effCustomEnd, resolvedEndIso);
   const sInfo = (parsedKeyInfo.key === curSeasonNow.key && !explicitEndIso) ? curSeasonNow : parsedKeyInfo;
   const isSettled = Date.now() >= new Date(sInfo.endIso).getTime();
@@ -2188,6 +2226,14 @@ async function buildAndSaveSeasonReport(tag, seasonKey, customTitle, notes, cust
       );
       if (typeof fbSnap?.[0]?.ranked_elo === 'number') endElo = fbSnap[0].ranked_elo;
     } catch (_) {}
+  }
+  if (isSettled && endElo === null && battles.length > 0) {
+    for (let bi = battles.length - 1; bi >= 0; bi--) {
+      if (typeof battles[bi]?.raw_elo_after === 'number') {
+        endElo = battles[bi].raw_elo_after;
+        break;
+      }
+    }
   }
   let peakElo = null;
   let peakRankName = null;
@@ -2356,7 +2402,7 @@ async function handleDashboard(req, res) {
     ),
     sbSelectAll(
       'snapshots',
-      `player_tag=eq.${encodeURIComponent(tag)}&captured_at=gte.${encodeURIComponent(curSeason.startIso)}&captured_at=lt.${encodeURIComponent(curSeason.endIso)}&order=captured_at.asc`
+      `player_tag=eq.${encodeURIComponent(tag)}&captured_at=gte.${encodeURIComponent(curBattleFetchStartIso)}&captured_at=lt.${encodeURIComponent(curSeason.endIso)}&order=captured_at.asc`
     ),
     livePlayerPromise,
     getLiveProfileCache(tag),
@@ -2448,20 +2494,72 @@ async function handleDashboard(req, res) {
 
   const dayAgg = aggregateBySeries(daySeries);
 
-  // 当前官方排位赛季统计 + 分数走势曲线（eloTrend）：严格按上一赛季锁定截止时间过滤新赛季对局
-  const savedPrevReport = (Array.isArray(rawSeasonReports) ? rawSeasonReports : []).find(
-    (r) => getRankedSeasonByKey(r.season_key).key === prevSeasonInfo.key
+  // 先确保上一赛季（已结算）已按精确结束时间截断并锁定最终分，彻底防止新赛季（如 17 号）对局串入上一赛季
+  let effectiveRawReports = Array.isArray(rawSeasonReports) ? [...rawSeasonReports] : [];
+  const curStartMs = new Date(curSeason.startIso).getTime();
+  const prevEndDefaultMs = new Date(prevSeasonInfo.endIso).getTime();
+
+  if (!curSeason.isRestPeriod) {
+    const existingPrev = effectiveRawReports.find((r) => getRankedSeasonByKey(r.season_key, customEndIso).key === prevSeasonInfo.key);
+    const exPrevMeta = Array.isArray(existingPrev?.daily_summary)
+      ? existingPrev.daily_summary.find((x) => x && x._meta === 'combat_stats')
+      : null;
+    const savedCutoffMs = exPrevMeta?.cutoffEndIso ? new Date(exPrevMeta.cutoffEndIso).getTime() : NaN;
+    const prevCutoffCorrupted = Boolean(
+      !exPrevMeta?.cutoffEndIso ||
+      isNaN(savedCutoffMs) ||
+      savedCutoffMs > curStartMs ||
+      (customEndIso && exPrevMeta.cutoffEndIso !== prevSeasonInfo.endIso)
+    );
+    const needFinalizePrev = !existingPrev || existingPrev.end_elo === null || !exPrevMeta?.locked || prevCutoffCorrupted;
+    if (needFinalizePrev) {
+      try {
+        const hasPrevBattles = await sbRequest(
+          `battles?select=battle_date_cst&player_tag=eq.${encodeURIComponent(tag)}&battle_time=gte.${encodeURIComponent(prevSeasonInfo.startIso)}&battle_time=lt.${encodeURIComponent(prevSeasonInfo.endIso)}&is_ranked=eq.true&limit=1`
+        );
+        const hasPrevSnaps = await sbRequest(
+          `snapshots?select=ranked_elo&player_tag=eq.${encodeURIComponent(tag)}&captured_at=gte.${encodeURIComponent(prevSeasonInfo.startIso)}&captured_at=lt.${encodeURIComponent(prevSeasonInfo.endIso)}&ranked_elo=not.is.null&limit=1`
+        );
+        if ((hasPrevBattles && hasPrevBattles.length > 0) || (hasPrevSnaps && hasPrevSnaps.length > 0)) {
+          const finalizedPrev = await buildAndSaveSeasonReport(
+            tag,
+            prevSeasonInfo.key,
+            prevSeasonInfo.title,
+            existingPrev?.notes ?? null,
+            customEndIso,
+            prevSeasonInfo.endIso,
+            true
+          );
+          if (finalizedPrev) {
+            effectiveRawReports = [
+              ...effectiveRawReports.filter((r) => r.season_key !== finalizedPrev.season_key),
+              finalizedPrev,
+            ];
+          }
+        }
+      } catch (_) {}
+    }
+  }
+
+  // 当前官方排位赛季统计 + 分数走势曲线（eloTrend）：
+  // 凡是在上一赛季结束时间（effectivePrevEndIso）之后打的所有排位对局（含 17 号全天），一律归入新赛季！
+  const savedPrevReport = effectiveRawReports.find(
+    (r) => getRankedSeasonByKey(r.season_key, customEndIso).key === prevSeasonInfo.key
   );
   const savedPrevMeta = Array.isArray(savedPrevReport?.daily_summary)
     ? savedPrevReport.daily_summary.find((x) => x && x._meta === 'combat_stats')
     : null;
-  const effectivePrevEndIso = savedPrevMeta?.cutoffEndIso || prevSeasonInfo.endIso;
-  const curSeasonEffectiveStartIso = new Date(
-    Math.max(new Date(curSeason.startIso).getTime(), new Date(effectivePrevEndIso).getTime())
-  ).toISOString();
-  const currentSeasonBattles = (currentSeasonBattlesRaw || []).filter(
-    (b) => new Date(b.battle_time).getTime() >= new Date(curSeasonEffectiveStartIso).getTime()
-  );
+  const savedPrevCutoffMs = savedPrevMeta?.cutoffEndIso ? new Date(savedPrevMeta.cutoffEndIso).getTime() : NaN;
+  const effectivePrevEndMs = (!isNaN(savedPrevCutoffMs) && savedPrevCutoffMs <= curStartMs)
+    ? savedPrevCutoffMs
+    : prevEndDefaultMs;
+  const curSeasonBattleStartMs = curSeason.isRestPeriod ? curStartMs : effectivePrevEndMs;
+  const curSeasonEndMs = new Date(curSeason.endIso).getTime();
+
+  const currentSeasonBattles = (currentSeasonBattlesRaw || []).filter((b) => {
+    const bt = new Date(b.battle_time).getTime();
+    return bt >= curSeasonBattleStartMs && bt < curSeasonEndMs;
+  });
 
   const currentSeasonSeries = groupBattlesIntoSeries(currentSeasonBattles, null, null);
   let curWins = 0, curLosses = 0, curDraws = 0, curMvp = 0, curDuration = 0;
@@ -2474,7 +2572,19 @@ async function handleDashboard(req, res) {
   }
   const curSeasonAgg = aggregateBySeries(currentSeasonSeries);
 
-  const seasonEloSnaps = (currentSeasonSnaps || []).filter((sn) => typeof sn.ranked_elo === 'number');
+  // 新赛季快照窗口：从新赛季开季时间起（若玩家在开季前几小时就打了首局，则同步兼容到首局前 10 分钟，但不混入休赛日上一季残留分）
+  const firstCurBattleMs = currentSeasonBattles.length
+    ? new Date(currentSeasonBattles[0].battle_time).getTime()
+    : Infinity;
+  const snapWindowStartMs = curSeason.isRestPeriod
+    ? curStartMs
+    : Math.max(effectivePrevEndMs, Math.min(curStartMs, firstCurBattleMs - 10 * 60 * 1000));
+
+  const seasonEloSnaps = (currentSeasonSnaps || []).filter((sn) => {
+    if (typeof sn.ranked_elo !== 'number') return false;
+    const t = new Date(sn.captured_at).getTime();
+    return t >= snapWindowStartMs && t < curSeasonEndMs;
+  });
   const eloTrend = [];
   for (const sn of seasonEloSnaps) {
     const cstDt = new Date(new Date(sn.captured_at).getTime() + CST_OFFSET_MS);
@@ -2508,14 +2618,13 @@ async function handleDashboard(req, res) {
   const seasonStartElo = eloTrend.length ? eloTrend[0].elo : null;
   const seasonNetElo = seasonStartElo !== null && typeof curRankedElo === 'number' ? curRankedElo - seasonStartElo : null;
 
-  let effectiveRawReports = Array.isArray(rawSeasonReports) ? [...rawSeasonReports] : [];
-  // 1) 若当前赛季正处于休赛期（刚结束），自动归档并锁定本季
+  // 若当前赛季刚结束并处于休赛期，自动归档锁定本季
   if (curSeason.isRestPeriod && (currentSeasonSeries.length > 0 || seasonEloSnaps.length > 0)) {
     const existingCur = effectiveRawReports.find((r) => getRankedSeasonByKey(r.season_key, customEndIso).key === curSeason.key);
     const exCurMeta = Array.isArray(existingCur?.daily_summary)
       ? existingCur.daily_summary.find((x) => x && x._meta === 'combat_stats')
       : null;
-    if (!existingCur || (existingCur.end_elo === null && !exCurMeta?.locked)) {
+    if (!existingCur || existingCur.end_elo === null || !exCurMeta?.locked) {
       try {
         const finalized = await buildAndSaveSeasonReport(
           tag,
@@ -2523,51 +2632,11 @@ async function handleDashboard(req, res) {
           existingCur?.season_title || curSeason.title,
           existingCur?.notes ?? null,
           customEndIso,
-          exCurMeta?.cutoffEndIso || curSeason.endIso,
-          false
+          curSeason.endIso,
+          true
         );
         if (finalized) {
           effectiveRawReports = [finalized, ...effectiveRawReports.filter((r) => r.season_key !== finalized.season_key)];
-        }
-      } catch (_) {}
-    }
-  }
-  // 2) 若已进入新赛季，确保上一赛季已按精确结束时间归档锁定（防止新赛季对局串入上一赛季）
-  if (!curSeason.isRestPeriod) {
-    const existingPrev = effectiveRawReports.find((r) => getRankedSeasonByKey(r.season_key, customEndIso).key === prevSeasonInfo.key);
-    const exPrevMeta = Array.isArray(existingPrev?.daily_summary)
-      ? existingPrev.daily_summary.find((x) => x && x._meta === 'combat_stats')
-      : null;
-    const prevCutoffMismatch = Boolean(
-      customEndIso &&
-      prevSeasonInfo.customEndIso === customEndIso &&
-      exPrevMeta?.cutoffEndIso !== prevSeasonInfo.endIso
-    );
-    const needFinalizePrev = prevCutoffMismatch || !existingPrev || existingPrev.end_elo === null || !exPrevMeta?.locked;
-    if (needFinalizePrev) {
-      try {
-        const hasPrevBattles = await sbRequest(
-          `battles?select=battle_date_cst&player_tag=eq.${encodeURIComponent(tag)}&battle_time=gte.${encodeURIComponent(prevSeasonInfo.startIso)}&battle_time=lt.${encodeURIComponent(prevSeasonInfo.endIso)}&is_ranked=eq.true&limit=1`
-        );
-        const hasPrevSnaps = await sbRequest(
-          `snapshots?select=ranked_elo&player_tag=eq.${encodeURIComponent(tag)}&captured_at=gte.${encodeURIComponent(prevSeasonInfo.startIso)}&captured_at=lt.${encodeURIComponent(prevSeasonInfo.endIso)}&ranked_elo=not.is.null&limit=1`
-        );
-        if ((hasPrevBattles && hasPrevBattles.length > 0) || (hasPrevSnaps && hasPrevSnaps.length > 0)) {
-          const finalizedPrev = await buildAndSaveSeasonReport(
-            tag,
-            prevSeasonInfo.key,
-            prevCutoffMismatch ? prevSeasonInfo.title : (existingPrev?.season_title || prevSeasonInfo.title),
-            existingPrev?.notes ?? null,
-            customEndIso,
-            prevCutoffMismatch ? prevSeasonInfo.endIso : (exPrevMeta?.cutoffEndIso || prevSeasonInfo.endIso),
-            prevCutoffMismatch
-          );
-          if (finalizedPrev) {
-            effectiveRawReports = [
-              ...effectiveRawReports.filter((r) => r.season_key !== finalizedPrev.season_key),
-              finalizedPrev,
-            ];
-          }
         }
       } catch (_) {}
     }
@@ -3342,24 +3411,26 @@ module.exports = async function handler(req, res) {
         });
       } catch (_) {}
 
+      const currentSeasonNow = getRankedSeasonByDate(new Date(), validIso);
       let settledReport = null;
-      if (validIso && Date.now() >= new Date(validIso).getTime()) {
-        try {
-          const endMs = new Date(validIso).getTime();
-          const settledSeason = getRankedSeasonByDate(new Date(endMs - 3600000), validIso);
+      try {
+        // 无论设的是已结束的上一赛季还是当前新赛季的结束时间，立刻按精确截断点重算并锁定上一已结算赛季
+        const targetToSettle = currentSeasonNow.isRestPeriod
+          ? currentSeasonNow
+          : getRankedSeasonByKey(`S${currentSeasonNow.seasonNum - 1}`, validIso);
+        if (targetToSettle && Date.now() >= new Date(targetToSettle.endIso).getTime()) {
           settledReport = await buildAndSaveSeasonReport(
             tag,
-            settledSeason.key,
-            settledSeason.title,
+            targetToSettle.key,
+            targetToSettle.title,
             null,
             validIso,
-            validIso,
+            targetToSettle.endIso,
             true
           );
-        } catch (_) {}
-      }
+        }
+      } catch (_) {}
 
-      const currentSeasonNow = getRankedSeasonByDate(new Date(), validIso);
       return res.status(200).json({
         ok: true,
         customSeasonEndIso: validIso,
