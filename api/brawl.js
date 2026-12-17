@@ -130,23 +130,56 @@ function getRankedSeasonByDate(dateObj, customEndIso = null) {
   };
 }
 
-function getRankedSeasonByKey(seasonKey) {
+function getRankedSeasonByKey(seasonKey, customEndIso = null, explicitEndIso = null) {
+  let base;
   if (/^S(\d+)$/i.test(seasonKey || '')) {
     const num = Number(RegExp.$1);
     const totalMonths = num - 40;
     const y = 2026 + Math.floor((totalMonths - 1) / 12);
     const m = ((totalMonths - 1) % 12 + 12) % 12 + 1;
     const mid = new Date(getThirdThursdayUtc(y, m).getTime() + 7 * 86400000);
-    return getRankedSeasonByDate(mid);
-  }
-  if (/^(\d{4})-(\d{2})$/.test(seasonKey || '')) {
+    base = getRankedSeasonByDate(mid);
+  } else if (/^(\d{4})-(\d{2})$/.test(seasonKey || '')) {
     // 兼容旧版 YYYY-MM，按该月 1 号所处的官方赛季转换（如 2026-12-01 属于 S51）
     const y = Number(RegExp.$1);
     const m = Number(RegExp.$2);
     const d1 = new Date(Date.UTC(y, m - 1, 2, 12, 0, 0));
-    return getRankedSeasonByDate(d1);
+    base = getRankedSeasonByDate(d1);
+  } else {
+    base = getRankedSeasonByDate(new Date(), customEndIso);
   }
-  return getRankedSeasonByDate(new Date());
+
+  const defaultEndMs = new Date(base.endIso).getTime();
+  const startMs = new Date(base.startIso).getTime();
+  const candidateIso = explicitEndIso || customEndIso;
+  if (candidateIso) {
+    const cand = new Date(candidateIso);
+    const candMs = cand.getTime();
+    const withinRange = explicitEndIso
+      ? (!isNaN(candMs) && candMs > startMs)
+      : (!isNaN(candMs) && candMs > startMs && Math.abs(candMs - defaultEndMs) <= 10 * 86400000);
+    if (withinRange) {
+      const endCstDt = new Date(candMs + CST_OFFSET_MS);
+      const endDateCst = endCstDt.toISOString().slice(0, 10);
+      const endHmCst = endCstDt.toISOString().slice(11, 16);
+      const restEndUtc = new Date(candMs + 86400000);
+      const restEndHmCst = new Date(restEndUtc.getTime() + CST_OFFSET_MS).toISOString().slice(11, 16);
+      const isRestPeriod = Date.now() >= candMs && Date.now() < restEndUtc.getTime();
+      return {
+        ...base,
+        title: `第 ${base.seasonNum} 赛季 (${base.startDateCst.slice(5).replace('-', '/')} – ${endDateCst.slice(5).replace('-', '/')})`,
+        endIso: cand.toISOString(),
+        restEndIso: restEndUtc.toISOString(),
+        isRestPeriod,
+        endDateCst,
+        endHmCst,
+        restEndHmCst,
+        totalDays: Math.max(1, Math.round((candMs - startMs) / 86400000)),
+        customEndIso: candidateIso,
+      };
+    }
+  }
+  return base;
 }
 
 // ---------- 通用工具 ----------
@@ -1183,26 +1216,38 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo, liv
     if (row.is_ranked) continue;
     const rt = String(row.battle_type || '').toLowerCase();
     if (rt === 'friendly' || rt === 'challenge' || rt === 'championshipchallenge' || rt === 'tournament') continue;
-    if (typeof row.trophy_change !== 'number') continue;
     const key = getBKey(row);
     if (!key) continue;
 
-    let afterT = runningAfterTrophies.get(key);
-    if (typeof afterT !== 'number') {
-      const lb = (typeof row.brawler_id === 'number' && brawlerMapById.get(row.brawler_id))
-        || (row.brawler_name && brawlerMapByName.get(String(row.brawler_name).toUpperCase()))
-        || null;
-      if (lb && typeof lb.trophies === 'number') {
-        afterT = lb.trophies;
-      }
+    const meInTeam = Array.isArray(row.teammates) ? row.teammates.find((t) => t && t.is_me) : null;
+    const recordedPreTrophy = (typeof meInTeam?.trophies === 'number' && meInTeam.trophies >= 0) ? meInTeam.trophies : null;
+    const delta = typeof row.trophy_change === 'number' ? row.trophy_change : null;
+    if (recordedPreTrophy === null && delta === null) continue;
+
+    const lb = (typeof row.brawler_id === 'number' && brawlerMapById.get(row.brawler_id))
+      || (row.brawler_name && brawlerMapByName.get(String(row.brawler_name).toUpperCase()))
+      || null;
+
+    if (recordedPreTrophy !== null) {
+      const afterT = typeof delta === 'number' ? (recordedPreTrophy + delta) : recordedPreTrophy;
+      preMatchTrophyByIdx.set(i, {
+        before: recordedPreTrophy,
+        after: afterT,
+        current: typeof lb?.trophies === 'number' ? lb.trophies : afterT,
+        highest: typeof lb?.highestTrophies === 'number' ? lb.highestTrophies : null,
+        delta,
+      });
+      runningAfterTrophies.set(key, recordedPreTrophy);
+      continue;
     }
 
-    const delta = typeof row.trophy_change === 'number' ? row.trophy_change : null;
+    let afterT = runningAfterTrophies.get(key);
+    if (typeof afterT !== 'number' && lb && typeof lb.trophies === 'number') {
+      afterT = lb.trophies;
+    }
+
     if (typeof afterT === 'number') {
       const beforeT = typeof delta === 'number' ? (afterT - delta) : afterT;
-      const lb = (typeof row.brawler_id === 'number' && brawlerMapById.get(row.brawler_id))
-        || (row.brawler_name && brawlerMapByName.get(String(row.brawler_name).toUpperCase()))
-        || null;
       preMatchTrophyByIdx.set(i, {
         before: beforeT,
         after: afterT,
@@ -1210,7 +1255,6 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo, liv
         highest: typeof lb?.highestTrophies === 'number' ? lb.highestTrophies : null,
         delta,
       });
-      // 再往前一局（时间更早的一局）打完时的奖杯，就是本局开打前的奖杯 `beforeT`
       runningAfterTrophies.set(key, beforeT);
     }
   }
@@ -1499,6 +1543,7 @@ function groupBattlesIntoSeries(rawBattles, currentRankedElo, prevRankedElo, liv
 
 async function syncPlayerToDb(tag) {
   const { player, battlelog } = await fetchBrawlApi(tag);
+  saveLiveProfileCache(tag, player).catch(() => null);
   const now = new Date();
   const { dateStr } = toCstInfo(now);
   const rm = extractRankedMeta(player);
@@ -1696,13 +1741,25 @@ async function syncPlayerToDb(tag) {
     }).catch(() => null);
   }
 
-  // 自动检测已结算赛季是否需要归档或锁定最终结算分（含进入休赛期的当前赛季 + 上一官方赛季）
+  // 自动检测已结算赛季是否需要归档或锁定最终结算分（含进入休赛期的当前赛季 + 上一官方赛季；已锁定赛季永久不再被新赛季覆盖）
   const syncCustomEnd = await resolveEffectiveSeasonEndIso(tag);
   const curSeason = getRankedSeasonByDate(now, syncCustomEnd);
-  const prevSeason = getRankedSeasonByKey(`S${curSeason.seasonNum - 1}`);
+  const prevSeasonKey = `S${curSeason.seasonNum - 1}`;
   const seasonsToFinalize = [];
   if (curSeason.isRestPeriod) seasonsToFinalize.push(curSeason);
-  seasonsToFinalize.push(prevSeason);
+
+  try {
+    const prevEx = await sbRequest(
+      `season_reports?player_tag=eq.${encodeURIComponent(tag)}&season_key=eq.${encodeURIComponent(prevSeasonKey)}&limit=1`
+    );
+    const prevRow = Array.isArray(prevEx) && prevEx[0] ? prevEx[0] : null;
+    const prevDaily = Array.isArray(prevRow?.daily_summary) ? prevRow.daily_summary : [];
+    const prevMeta = prevDaily.find((x) => x && x._meta === 'combat_stats') || null;
+    const prevAlreadyLocked = Boolean(prevRow && prevRow.end_elo !== null && prevMeta);
+    if (!prevAlreadyLocked) {
+      seasonsToFinalize.push(getRankedSeasonByKey(prevSeasonKey, syncCustomEnd, prevMeta?.cutoffEndIso || null));
+    }
+  } catch (_) {}
 
   for (const targetSeason of seasonsToFinalize) {
     try {
@@ -1710,6 +1767,14 @@ async function syncPlayerToDb(tag) {
         `season_reports?player_tag=eq.${encodeURIComponent(tag)}&season_key=eq.${encodeURIComponent(targetSeason.key)}&limit=1`
       );
       const exRow = Array.isArray(existing) && existing[0] ? existing[0] : null;
+      const rawExDaily = Array.isArray(exRow?.daily_summary) ? exRow.daily_summary : [];
+      const exMeta = rawExDaily.find((x) => x && x._meta === 'combat_stats') || null;
+      const isTargetSettled = Date.now() >= new Date(targetSeason.endIso).getTime();
+
+      if (exRow && isTargetSettled && (exMeta?.locked || (exRow.end_elo !== null && exMeta))) {
+        continue;
+      }
+
       const latestBattles = await sbRequest(
         `battles?select=battle_date_cst&player_tag=eq.${encodeURIComponent(tag)}&battle_time=gte.${encodeURIComponent(targetSeason.startIso)}&battle_time=lt.${encodeURIComponent(targetSeason.endIso)}&is_ranked=eq.true&order=battle_time.desc&limit=1`
       );
@@ -1719,26 +1784,16 @@ async function syncPlayerToDb(tag) {
       const hasData = (latestBattles && latestBattles.length > 0) || (latestSnaps && latestSnaps.length > 0);
       if (!hasData) continue;
 
-      const latestBattleDate = latestBattles?.[0]?.battle_date_cst || '';
-      const latestSnapElo = typeof latestSnaps?.[0]?.ranked_elo === 'number' ? latestSnaps[0].ranked_elo : null;
-      const rawExDaily = Array.isArray(exRow?.daily_summary) ? exRow.daily_summary : [];
-      const firstExDay = rawExDaily.find((x) => x && !x._meta && x.date);
-      const savedLastDate = firstExDay ? firstExDay.date : '';
-      const hasCombatMeta = rawExDaily.some((x) => x && x._meta === 'combat_stats');
-      const needFinalize =
-        !exRow ||
-        exRow.end_elo === null ||
-        !hasCombatMeta ||
-        (latestSnapElo !== null && exRow.end_elo !== latestSnapElo) ||
-        (latestBattleDate && latestBattleDate > savedLastDate);
-
+      const needFinalize = !exRow || exRow.end_elo === null || !exMeta;
       if (needFinalize) {
         await buildAndSaveSeasonReport(
           tag,
           targetSeason.key,
           exRow?.season_title || targetSeason.title,
           exRow?.notes || '',
-          syncCustomEnd
+          syncCustomEnd,
+          exMeta?.cutoffEndIso || (targetSeason.customEndIso ? targetSeason.endIso : null),
+          false
         );
       }
     } catch (_) {}
@@ -2018,6 +2073,8 @@ function normalizeSeasonReports(rawReports, currentSeason = null) {
       worst_maps: Array.isArray(r.worst_maps) ? r.worst_maps : [],
       daily_summary: cleanDaily,
       combat_stats: combatStats,
+      is_locked: Boolean(metaEntry?.locked || (isSettled && settledEndElo !== null)),
+      cutoff_end_iso: metaEntry?.cutoffEndIso || null,
     };
     // 如果官方 key 已存在，优先保留官方 Sxx 记录
     if (!byOfficialKey[officialKey] || isOfficial) {
@@ -2031,14 +2088,29 @@ function normalizeSeasonReports(rawReports, currentSeason = null) {
   });
 }
 
-async function buildAndSaveSeasonReport(tag, seasonKey, customTitle, notes, customEndIso = null) {
+async function buildAndSaveSeasonReport(tag, seasonKey, customTitle, notes, customEndIso = null, explicitEndIso = null, force = false) {
   let effCustomEnd = customEndIso;
   if (effCustomEnd === null) {
     effCustomEnd = await resolveEffectiveSeasonEndIso(tag);
   }
+  const targetKey = getRankedSeasonByKey(seasonKey).key;
+  let exRow = null;
+  try {
+    const exArr = await sbRequest(
+      `season_reports?player_tag=eq.${encodeURIComponent(tag)}&season_key=eq.${encodeURIComponent(targetKey)}&limit=1`
+    );
+    exRow = Array.isArray(exArr) && exArr[0] ? exArr[0] : null;
+  } catch (_) {}
+  const exDaily = Array.isArray(exRow?.daily_summary) ? exRow.daily_summary : [];
+  const exMeta = exDaily.find((x) => x && x._meta === 'combat_stats') || null;
+  if (!force && exRow && exRow.end_elo !== null && exMeta?.locked) {
+    return exRow;
+  }
+
   const curSeasonNow = getRankedSeasonByDate(new Date(), effCustomEnd);
-  const parsedKeyInfo = getRankedSeasonByKey(seasonKey);
-  const sInfo = parsedKeyInfo.key === curSeasonNow.key ? curSeasonNow : parsedKeyInfo;
+  const resolvedEndIso = explicitEndIso || (!force ? exMeta?.cutoffEndIso : null) || null;
+  const parsedKeyInfo = getRankedSeasonByKey(seasonKey, effCustomEnd, resolvedEndIso);
+  const sInfo = (parsedKeyInfo.key === curSeasonNow.key && !explicitEndIso) ? curSeasonNow : parsedKeyInfo;
   const isSettled = Date.now() >= new Date(sInfo.endIso).getTime();
 
   const battles = await sbSelectAll(
@@ -2104,7 +2176,7 @@ async function buildAndSaveSeasonReport(tag, seasonKey, customTitle, notes, cust
   const reportRow = {
     player_tag: tag,
     season_key: sInfo.key,
-    season_title: customTitle || sInfo.title,
+    season_title: force ? (customTitle || sInfo.title) : (customTitle || exRow?.season_title || sInfo.title),
     start_date: sInfo.startDateCst,
     end_date: sInfo.endDateCst,
     total_matches: seriesList.length,
@@ -2125,8 +2197,10 @@ async function buildAndSaveSeasonReport(tag, seasonKey, customTitle, notes, cust
       ...agg.dailySummary,
       {
         _meta: 'combat_stats',
-        mvpCount,
         ...(agg.combatStats || {}),
+        mvpCount,
+        locked: Boolean(isSettled && endElo !== null),
+        cutoffEndIso: sInfo.endIso,
       },
     ],
     notes: String(finalNotes || ''),
@@ -2205,10 +2279,14 @@ async function handleDashboard(req, res) {
   const nextDayDate = new Date(new Date(`${targetDate}T12:00:00Z`).getTime() + 86400000).toISOString().slice(0, 10);
   const customEndIso = await resolveEffectiveSeasonEndIso(tag);
   const curSeason = getRankedSeasonByDate(new Date(), customEndIso);
+  const prevSeasonInfo = getRankedSeasonByKey(`S${curSeason.seasonNum - 1}`, customEndIso);
+  const curBattleFetchStartIso = new Date(
+    Math.min(new Date(curSeason.startIso).getTime(), new Date(prevSeasonInfo.endIso).getTime()) - 48 * 3600 * 1000
+  ).toISOString();
 
   const livePlayerPromise = fetchPlayerOnly(tag).catch(() => null);
 
-  const [players, windowBattles, recentDaysRaw, daySnaps, prevSnapRaw, adjRaw, rawSeasonReports, currentSeasonBattles, currentSeasonSnaps, livePlayer, cachedLive] = await Promise.all([
+  const [players, windowBattles, recentDaysRaw, daySnaps, prevSnapRaw, adjRaw, rawSeasonReports, currentSeasonBattlesRaw, currentSeasonSnaps, livePlayer, cachedLive] = await Promise.all([
     sbRequest(`tracked_players?player_tag=eq.${encodeURIComponent(tag)}&limit=1`),
     sbSelectAll(
       'battles',
@@ -2231,7 +2309,7 @@ async function handleDashboard(req, res) {
     ),
     sbSelectAll(
       'battles',
-      `player_tag=eq.${encodeURIComponent(tag)}&battle_time=gte.${encodeURIComponent(curSeason.startIso)}&battle_time=lt.${encodeURIComponent(curSeason.endIso)}&is_ranked=eq.true&order=battle_time.asc`
+      `player_tag=eq.${encodeURIComponent(tag)}&battle_time=gte.${encodeURIComponent(curBattleFetchStartIso)}&battle_time=lt.${encodeURIComponent(curSeason.endIso)}&is_ranked=eq.true&order=battle_time.asc`
     ),
     sbSelectAll(
       'snapshots',
@@ -2327,12 +2405,27 @@ async function handleDashboard(req, res) {
 
   const dayAgg = aggregateBySeries(daySeries);
 
-  // 当前官方排位赛季统计 + 分数走势曲线（eloTrend）
+  // 当前官方排位赛季统计 + 分数走势曲线（eloTrend）：严格按上一赛季锁定截止时间过滤新赛季对局
+  const savedPrevReport = (Array.isArray(rawSeasonReports) ? rawSeasonReports : []).find(
+    (r) => getRankedSeasonByKey(r.season_key).key === prevSeasonInfo.key
+  );
+  const savedPrevMeta = Array.isArray(savedPrevReport?.daily_summary)
+    ? savedPrevReport.daily_summary.find((x) => x && x._meta === 'combat_stats')
+    : null;
+  const effectivePrevEndIso = savedPrevMeta?.cutoffEndIso || prevSeasonInfo.endIso;
+  const curSeasonEffectiveStartIso = new Date(
+    Math.max(new Date(curSeason.startIso).getTime(), new Date(effectivePrevEndIso).getTime())
+  ).toISOString();
+  const currentSeasonBattles = (currentSeasonBattlesRaw || []).filter(
+    (b) => new Date(b.battle_time).getTime() >= new Date(curSeasonEffectiveStartIso).getTime()
+  );
+
   const currentSeasonSeries = groupBattlesIntoSeries(currentSeasonBattles, null, null);
-  let curWins = 0, curLosses = 0, curMvp = 0, curDuration = 0;
+  let curWins = 0, curLosses = 0, curDraws = 0, curMvp = 0, curDuration = 0;
   for (const s of currentSeasonSeries) {
     if (s.outcome === 'victory') curWins++;
     else if (s.outcome === 'defeat') curLosses++;
+    else curDraws++;
     if (s.is_star_player) curMvp++;
     curDuration += s.duration || 0;
   }
@@ -2375,14 +2468,19 @@ async function handleDashboard(req, res) {
   let effectiveRawReports = Array.isArray(rawSeasonReports) ? [...rawSeasonReports] : [];
   if (curSeason.isRestPeriod && (currentSeasonSeries.length > 0 || seasonEloSnaps.length > 0)) {
     const existingCur = effectiveRawReports.find((r) => getRankedSeasonByKey(r.season_key).key === curSeason.key);
-    if (!existingCur || existingCur.end_elo === null) {
+    const exCurMeta = Array.isArray(existingCur?.daily_summary)
+      ? existingCur.daily_summary.find((x) => x && x._meta === 'combat_stats')
+      : null;
+    if (!existingCur || (existingCur.end_elo === null && !exCurMeta?.locked)) {
       try {
         const finalized = await buildAndSaveSeasonReport(
           tag,
           curSeason.key,
           existingCur?.season_title || curSeason.title,
           existingCur?.notes ?? null,
-          customEndIso
+          customEndIso,
+          exCurMeta?.cutoffEndIso || (customEndIso ? curSeason.endIso : null),
+          false
         );
         if (finalized) {
           effectiveRawReports = [finalized, ...effectiveRawReports.filter((r) => r.season_key !== finalized.season_key)];
@@ -2457,7 +2555,9 @@ async function handleDashboard(req, res) {
       total: currentSeasonSeries.length,
       wins: curWins,
       losses: curLosses,
+      draws: curDraws,
       mvpCount: curMvp,
+      startElo: seasonStartElo,
       durationSeconds: curDuration,
       winRate: curWins + curLosses > 0 ? Number(((curWins / (curWins + curLosses)) * 100).toFixed(1)) : 0,
       combatStats: curSeasonAgg.combatStats,
@@ -3181,7 +3281,10 @@ module.exports = async function handler(req, res) {
       const body = await readJsonBody(req);
       const seasonKey = String(body.seasonKey || '').trim() || getRankedSeasonByDate(new Date()).key;
       const notesParam = body.keepNotes ? null : body.notes;
-      const saved = await buildAndSaveSeasonReport(tag, seasonKey, body.seasonTitle, notesParam);
+      const rawEndIso = String(body.endIso || '').trim();
+      const explicitEndIso = rawEndIso && !isNaN(new Date(rawEndIso).getTime()) ? new Date(rawEndIso).toISOString() : null;
+      const force = Boolean(body.force);
+      const saved = await buildAndSaveSeasonReport(tag, seasonKey, body.seasonTitle, notesParam, null, explicitEndIso, force);
       return res.status(200).json({ ok: true, report: saved });
     }
 
