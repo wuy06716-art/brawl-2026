@@ -2710,6 +2710,19 @@
       return parsed.zhName;
     }
 
+
+    function getEloSegmentColor(elo) {
+      const v = Number(elo);
+      if (!Number.isFinite(v) || v <= 0) return 'var(--text-main)';
+      if (v >= 11250) return '#06b6d4';
+      if (v >= 8250) return '#9333ea';
+      if (v >= 6000) return '#e11d48';
+      if (v >= 4500) return '#c026d3';
+      if (v >= 3000) return '#0284c7';
+      if (v >= 2000) return '#d97706';
+      if (v >= 1000) return '#64748b';
+      return '#9a3412';
+    }
     function trFame(raw) {
       if (!raw) return '未解锁';
       const u = String(raw).toUpperCase();
@@ -6161,6 +6174,7 @@
           switchMainModule('daily');
         }
       }
+    });
 
     let seasonCalShowWinrate = false;
     let eloRangeMode = 'all';
